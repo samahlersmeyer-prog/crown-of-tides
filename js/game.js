@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  const MAX_SCORE = 231;
+  const MAX_SCORE = 245;
 
   const ITEMS = {
     ring: { name: 'Signet ring', desc: 'Your signet ring, carved with the leaping stag of Thornmere. Proof of who you are, to anyone willing to look.' },
@@ -55,7 +55,7 @@
 
   const newState = (rand = Math.random) => ({
     room: 'beach', x: 160, y: 172, inv: [], score: 0, won: false,
-    flags: { liar: rand() < 0.5 ? 'granite' : 'basalt', safe: rand() < 0.5 ? 'left' : 'right' }
+    flags: { liar: rand() < 0.5 ? 'granite' : 'basalt', safe: rand() < 0.5 ? 'left' : 'right', lore: Math.floor(rand() * 3), steps: Math.floor(rand() * 3), count: Math.floor(rand() * 3), route: Math.floor(rand() * 6) }
   });
 
   // ---- helpers ----
@@ -353,7 +353,7 @@
             return say(['bram', APPRAISE[i] || 'Not much call for that, I\'m afraid.']);
           }
         },
-        { id: 'book', name: 'guidebook', rect: [190, 106, 22, 12], at: [170, 180], look: () => say('A battered pamphlet on the counter: "A TRAVELLER\'S GUIDE TO THE TIDEWATER ISLES."', '"The Isle of Mists: home of the Oracle. Do not follow the lights. The Isle of Clocks: home of the Clockmakers, whose forge-fire never dies. Sentinel Isle: two stone guardians, one of whom always lies. The Coral Strand: where the mer-folk answer only to music."'), hand: () => say(['bram', 'That\'s the shop copy. Read, don\'t take.']) },
+        { id: 'book', name: 'guidebook', rect: [190, 106, 22, 12], at: [170, 180], look: () => say('A battered pamphlet on the counter: "A TRAVELLER\'S GUIDE TO THE TIDEWATER ISLES."', '"The Isle of Mists: home of the Oracle. Do not follow the lights. The Isle of Clocks: home of the Clockmakers, whose forge-fire never dies. Sentinel Isle: two stone guardians, one of whom always lies. The Coral Strand: where the mer-folk answer only to music."', 'On the back, in faded ink: "SMUGGLERS\' SIGNS. Every isle has its mark, cut wherever smugglers have been: a crown for the Crown, a curl of mist for the Mists, a gear for the Clocks, a spire for the Sentinels, a shell for the Strand."'), hand: () => say(['bram', 'That\'s the shop copy. Read, don\'t take.']) },
         { id: 'shelf', name: 'shelves', rect: [80, 20, 140, 100], look: () => say('Ship in a bottle. Shrunken coconut. A mermaid\'s comb, price on request. A sign: "YOU BREAK IT, YOU SWIM FOR IT."'), hand: () => say('Bram clears his throat meaningfully.') },
         { id: 'fish', name: 'stuffed fish', rect: [240, 20, 72, 32], look: () => say('It stares at you with glassy disapproval. You stare back. You lose.') }
       ]
@@ -919,11 +919,11 @@
       name: "Smugglers' Tunnel", isle: 'crown',
       walk: [16, 160, 300, 194],
       block: [[138, 150, 64, 30]],
-      enter: s => { pts(s, 'tunnel', 3); return once(s, 'seen_tunnel', ['Your light shows a narrow tunnel. Just ahead, a crack in the floor drops into nothing at all. Good thing you brought a light.']); },
+      enter: s => { pts(s, 'tunnel', 3); return once(s, 'seen_tunnel', ['Your light shows a narrow tunnel. Just ahead, a crack in the floor drops into nothing at all. Good thing you brought a light.', 'Beyond the crack, worn steps climb into the dark. Something is scratched on the wall beside you.']); },
       spots: [
         { id: 'back', name: 'way out to the cliffs', rect: [0, 120, 16, 80], at: [20, 176], exit: { to: 'cliffs', x: 225, y: 152 } },
-        { id: 'stairs', name: 'stairs up', rect: [200, 30, 100, 120], at: [230, 166], exit: { to: 'cellar', x: 30, y: 176 } },
-        { id: 'scrawl', name: 'scratched writing', rect: [10, 30, 80, 70], look: () => say('Old smugglers\' graffiti: "GRUMBO WOZ ERE." And below: "NO HE WOZNT. — GRUMBO\'S MUM."') },
+        { id: 'stairs', name: 'stairs up', rect: [200, 30, 100, 120], at: [230, 166], exit: { to: 'cellar', x: 30, y: 176 }, walk: s => flag(s, 'warren') ? null : enterWarren(s) },
+        { id: 'scrawl', name: 'scratched writing', rect: [10, 30, 80, 70], look: s => say('Old smugglers\' graffiti: "GRUMBO WOZ ERE." And below: "NO HE WOZNT. — GRUMBO\'S MUM."', 'Under that, cut deeper and with more care, a rhyme: ' + rhyme(s)) },
         { id: 'chasm', name: 'chasm', rect: [138, 128, 64, 52], look: () => say('A crack in the floor, black and bottomless. You keep well clear.'), hand: s => brink(s, 'chasm', 'You kneel and reach into the crack. Cold air breathes up from below, and the edge crumbles under your knee.\n\nYou scramble back. It would be a very long way down.', 'You reach down into the chasm to see how deep it goes. You find out personally.') }
       ]
     },
@@ -1085,13 +1085,88 @@
   }
 
   function climb(s, side) {
-    if (side === s.flags.safe) return { say: ['You climb the ' + side + ' stair. It winds up and up around the spire, solid as the island itself.'], go: { to: 'ledge', x: 44, y: 172 } };
+    if (side === s.flags.safe) {
+      if (flag(s, 'land3')) return { say: ['You climb the ' + side + ' stair, past the three landings you have already beaten, and try not to look smug about it.'], go: LEDGE };
+      return { say: ['You climb the ' + side + ' stair. It winds up around the spire, solid as the island itself, as far as the first landing.', 'There the builders stopped being helpful.'], choose: landing(s) };
+    }
     return { die: 'You climb the ' + side + ' stair. Halfway up, the step under your foot crumbles to dust, and then the next, and then all of them.\n\nFrom below, faintly, you hear one of the sentinels laughing.' };
+  }
+
+  // ---- the Riddle Stair: three landings above the sentinels; every game draws its own puzzles ----
+  const LEDGE = { to: 'ledge', x: 44, y: 172 };
+  const DOWN = ['down', 'Climb back down'];
+  // Landing one is answered from the smugglers' signs in Bram's guidebook.
+  const LORE = [['gear', 'STEP WHERE THE FIRE NEVER DIES.'], ['mist', 'STEP WHERE THE LIGHTS MUST NOT BE FOLLOWED.'], ['shell', 'STEP WHERE ONLY MUSIC IS ANSWERED.']];
+  const SIGNS = [['crown', 'The step with a crown'], ['mist', 'The step with a curl of mist'], ['gear', 'The step with a gear'], ['shell', 'The step with a shell']];
+  // Landing two: only one carving tells the truth. BEASTS[v] boasts, the next one is honest, the third accuses.
+  const BEASTS = ['gull', 'crab', 'fish'];
+  // Landing three: the gaps between the numbers grow by one each time.
+  const COUNTS = [[[1, 2, 4, 7, 11], 16, [14, 15, 16, 18]], [[2, 3, 5, 8, 12], 17, [15, 16, 17, 20]], [[1, 3, 6, 10, 15], 21, [18, 20, 21, 25]]];
+  // The Warren under the cliffs: three forks, and the smugglers' rhyme gives the order.
+  const MARKS = { skull: 'a skull', anchor: 'an anchor', gull: 'a gull', crab: 'a crab' };
+  const ROUTES = [['skull', 'anchor', 'gull'], ['gull', 'crab', 'skull'], ['anchor', 'gull', 'crab'], ['crab', 'skull', 'anchor'], ['gull', 'skull', 'crab'], ['anchor', 'crab', 'skull']];
+  const pickOf = (a, i) => a[(i || 0) % a.length];
+  const route = s => pickOf(ROUTES, s.flags.route);
+  const rhyme = s => { const [a, b, c] = route(s).map(m => MARKS[m].toUpperCase()); return `"FIRST ${a}, THEN ${b}, LAST ${c}. ALL ELSE IS A LONG WALK. THE BARE ROCK IS A SHORT DROP."`; };
+  // The right answer to a puzzle in this game (the hint book and the tests use it).
+  function answer(s, id) {
+    if (id === 'land1') return pickOf(LORE, s.flags.lore)[0];
+    if (id === 'land2') return BEASTS[((s.flags.steps || 0) + 1) % 3];
+    if (id === 'land3') return String(pickOf(COUNTS, s.flags.count)[1]);
+    if (id === 'warren') return route(s)[s.flags.wstep || 0];
+    return null;
+  }
+  function landing(s) {
+    if (!flag(s, 'land1')) return { id: 'land1', prompt: 'THE FIRST LANDING\n\nThe stair ends at a gap. Four stepping stones cross it, each cut with a smugglers\' sign. Above them is carved:\n\n“' + pickOf(LORE, s.flags.lore)[1] + '”', options: SIGNS.concat([DOWN]) };
+    if (!flag(s, 'land2')) {
+      const v = (s.flags.steps || 0) % 3, [x, y, z] = [BEASTS[v], BEASTS[(v + 1) % 3], BEASTS[(v + 2) % 3]].map(b => b.toUpperCase());
+      return { id: 'land2', prompt: `THE SECOND LANDING\n\nThree steps lead on, carved with a gull, a crab and a fish. Over them: “ONLY ONE OF US TELLS THE TRUTH. ONLY ONE OF US WILL HOLD YOU.”\n\nThe ${x} step says: “I WILL HOLD YOU.”\nThe ${y} step says: “I WILL NOT HOLD YOU.”\nThe ${z} step says: “THE ${x} WILL NOT HOLD YOU.”`, options: BEASTS.map(b => [b, 'The ' + b + ' step']).concat([DOWN]) };
+    }
+    const [seq, , opts] = pickOf(COUNTS, s.flags.count);
+    return { id: 'land3', prompt: `THE THIRD LANDING\n\nThe last flight is numbered, step by step, in a mason\'s neat hand: ${seq.join(', ')}... and then four steps side by side, each with a different number. Three of them are painted plaster.`, options: opts.map(n => [String(n), 'The step marked ' + n]).concat([DOWN]) };
+  }
+  const LAND_WIN = {
+    land1: 'You think of the pamphlet on Bram\'s counter, and step onto the stone with the right sign. It holds like bedrock. The other three, you now notice, are floating.',
+    land2: 'Only one of them can be honest. If the boaster held, the modest one would be honest as well. So the modest step is the liar, and a step that lies about dropping you will hold. It does not so much as creak.',
+    land3: 'One more than the last gap, every time. You step on the number that keeps the count, and the spire lets you pass.'
+  };
+  function landingChoice(id) {
+    return (s, o) => {
+      if (o === 'down') return say('You climb back down to the sentinels. They watch you come. One of them is certainly smirking.');
+      if (o !== answer(s, id)) {
+        const r = brink(s, 'landing', 'You put a foot on it. The step shivers, and a crack runs across it from edge to edge.\n\nYou snatch your foot back onto the landing. That was not the one. You had better be sure of the next.', 'You step out boldly. The step was painted plaster over nothing at all, and the sea is a very long way down.\n\nThe builders did say to think first.');
+        if (!r.die) r.choose = landing(s);
+        return r;
+      }
+      set(s, id); pts(s, id, 3);
+      if (id === 'land3') return { say: [LAND_WIN[id], 'Above you the stair narrows to a ledge. Something up there is chewing.'], go: LEDGE };
+      return { say: [LAND_WIN[id]], choose: landing(s) };
+    };
+  }
+  function fork(s) {
+    const n = s.flags.wstep || 0;
+    return { id: 'warren', prompt: ['The stairs do not go up. They go into the Warren: smugglers\' diggings, forking and forking again.\n\nFive openings face you. Four have a mark scratched over them. The fifth is bare rock.', 'A second fork, exactly like the first. That is the idea.\n\nFour marks and a bare opening.', 'A third fork. Somewhere close, you can smell wine.\n\nFour marks and a bare opening.'][n],
+      options: Object.keys(MARKS).map(m => [m, 'The passage marked with ' + MARKS[m]]).concat([['bare', 'The unmarked passage'], ['back', 'Turn back']]) };
+  }
+  function enterWarren(s) { s.flags.wstep = 0; return { choose: fork(s) }; }
+  function warrenChoice(s, o) {
+    if (o === 'back') return say('You follow your own footprints back to the scratched writing. No shame in it.');
+    if (o === 'bare') {
+      const r = brink(s, 'warren', 'You take two steps into the unmarked passage. Your light finds no floor ahead, only the edge of one.\n\nYou back out. The smugglers left that one unmarked for a reason.', 'You stride into the unmarked passage. It is unmarked because nobody who went down it ever came back to scratch anything.\n\nA short drop, as promised.');
+      if (!r.die) r.choose = fork(s);
+      return r;
+    }
+    if (o !== answer(s, 'warren')) { s.flags.wstep = 0; return say('The passage winds, forks, doubles back on itself and, a good while later, delivers you to the scratched writing where you started.', 'A long walk, as promised. The smugglers must have had a way of remembering.'); }
+    s.flags.wstep = (s.flags.wstep || 0) + 1;
+    if (s.flags.wstep < 3) return { say: ['The passage runs straight and dry, and the marks of old lanterns stain the roof. This is the way they came.'], choose: fork(s) };
+    set(s, 'warren'); pts(s, 'warren', 5);
+    return { say: ['The last passage climbs, turns once, and ends at a wall of barrels. You have come through the Warren.', 'With a stub of chalk from the floor you mark the three turnings on your way. You will not need the rhyme again.'], go: { to: 'cellar', x: 30, y: 176 } };
   }
 
   const leaveChoice = { id: 'leave', prompt: 'Leave the tower with Elowen, and the king still asleep?', options: [['go', 'Yes, it\'s over'], ['stay', 'No, not yet']] };
 
   const CHOICES = {
+    land1: landingChoice('land1'), land2: landingChoice('land2'), land3: landingChoice('land3'), warren: warrenChoice,
     ferry: (s, o) => o === 'stay' ? say(['nell', 'Suit yourself.'])
       : { say: ['The ferrywoman pushes off, and the mists swallow you up.'], go: ISLES[o] },
     leave: (s, o) => {
@@ -1231,6 +1306,9 @@
     }
     if (!f('pts_aerie')) {
       if (!f('pts_sentq') && s.room !== 'ledge') return H('How do I get past the sentinels?', 'Ask a question whose answer is a lie either way.', 'Ask either sentinel what the OTHER one would say. Then climb the opposite stair.');
+      if (!f('land1') && s.room !== 'ledge') return H('What is the first landing asking?', 'Every isle has a smugglers\' sign. There is a pamphlet on Bram\'s counter; read the back of it.', 'Pick the stepping stone with ' + { gear: 'a gear (the Isle of Clocks, where the forge-fire never dies)', mist: 'a curl of mist (the Isle of Mists, where you must not follow the lights)', shell: 'a shell (the Coral Strand, where the mer-folk answer only to music)' }[answer(s, 'land1')] + '.');
+      if (!f('land2') && s.room !== 'ledge') return H('Which step on the second landing?', 'Only one carving tells the truth. Try each step as the safe one and count how many are telling the truth.', 'Take the ' + answer(s, 'land2') + ' step. It says it will NOT hold you, and it is lying, so it will.');
+      if (!f('land3') && s.room !== 'ledge') return H('Which number on the third landing?', 'Look at how much bigger each number is than the one before.', 'The gaps grow by one each time. Step on ' + answer(s, 'land3') + '.');
       if (!f('goat')) return H('How do I get past the goat?', 'The goat has standards, and they involve pastry.', 'Give Marla\'s sweet bun to the goat.');
     }
     if (!f('fed')) return H('How do I deal with the roc?', 'Hungry babies make angry mothers.', 'Give the silver fish to the roc chick.');
@@ -1241,6 +1319,7 @@
     }
     if (!f('got_mirror')) return H('What do I do on the Coral Strand?', 'The guidebook says the mer-folk answer only to music.', 'Use the silver whistle on the lagoon. Then show Queen Nerissa your signet ring.');
     if (!f('door_open')) return H('How do I get into the castle?', 'The Oracle mentioned a door that opens to a song.', 'Use the silver whistle on the carved door at the Singing Cliffs. You\'ll need a light inside.');
+    if (!f('warren') && !f('got_keys')) return H('How do I get through the Warren under the cliffs?', 'The smugglers left themselves a reminder, scratched on the tunnel wall.', 'Look at the scratched writing in the tunnel. In this game the way is: ' + route(s).map(m => MARKS[m]).join(', then ') + '. Never take the unmarked passage.');
     if (!f('got_keys')) return H('What should I do in the cellar?', 'The guard is asleep. His belt isn\'t guarded.', 'Use the Hand on the key ring at the sleeping guard\'s belt. Don\'t touch or talk to the guard himself.');
     if (!f('hound')) return H('How do I get past the hound?', 'Fennick said to sing it to anything with teeth.', 'Use the song sheet on the hound.');
     if (!f('letter_found')) return H('Where is the proof of Varrick\'s plot?', 'A steward keeps his secrets in his study. You have his guard\'s keys.', 'Use the key ring on the study door, go in, and use the Hand on the desk.');
@@ -1483,7 +1562,7 @@
     ['you say politely', 'Polite to a Fault'], ['friendly shake', 'Wakey Wakey'], ['I object!', 'Objection Overruled'],
     ['punch the groom', 'Wedding Crasher'], ['wave the letter at Varrick', 'What Letter?'], ['talk about this', 'Negotiations Fail'],
     ['charge Varrick', 'Sea Urchin'], ['hold it up at Varrick', 'Wrong Prop'], ['slip past the hound', 'Tiptoe Fail'],
-    ['stair. Halfway up', 'The Wrong Stair']
+    ['stair. Halfway up', 'The Wrong Stair'], ['painted plaster over nothing', 'Leap of Logic'], ['stride into the unmarked passage', 'A Short Drop']
   ];
   const deathTitle = text => { const d = DEATHS.find(([k]) => text.includes(k)); return d ? d[1] : null; };
 
@@ -1532,6 +1611,6 @@
     return e ? e(s) : null;
   }
 
-  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints, path, freeAt, DEATHS, deathTitle, DEFAULTS };
+  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(this);

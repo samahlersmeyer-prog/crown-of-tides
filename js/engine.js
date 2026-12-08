@@ -106,9 +106,11 @@
 
   function nextMsg() {
     hush();
-    if (!queue.length) { $('msg').hidden = true; busy = false; const f = afterMsgs; afterMsgs = null; if (f) f(); return; }
+    if (!queue.length) { A.live.talker = null; $('msg').hidden = true; busy = false; const f = afterMsgs; afterMsgs = null; if (f) f(); return; }
     busy = true;
     const line = queue.shift(), who = Array.isArray(line) ? line[0] : null, text = nameIt(Array.isArray(line) ? line[1] : line);
+    const speaker = who === 'rowan' ? null : who;
+    if (speaker !== A.live.talker) { A.live.talker = speaker; A.live.since = performance.now() / 1000; }
     const pc = $('portrait'), p = pc.getContext('2d');
     p.clearRect(0, 0, pc.width, pc.height);
     pc.hidden = !(who && A.portrait(p, who));
@@ -549,10 +551,12 @@
   $('e-again').addEventListener('click', newGame);
 
   // ---------- render loop ----------
+  A.live.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const t = now / 1000;
+    A.live.t = t; A.live.still = s.flags.clock ? [] : ['baker', 'fishmonger'];   // the Isle of Clocks stands frozen until its clock runs
     document.body.classList.toggle('cine', !!scene);
     if (typeof scene === 'function') scene(cx, s, t);
     else {

@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Crown of Tides">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M2 12 3 4l3 4 2-5 2 5 3-4 1 8z%22 fill=%22%23e2b23a%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=1207j">
+<link rel="stylesheet" href="css/style.css?v=1207k">
 </head>
 <body>
 <main class="frame">
@@ -22,14 +22,6 @@
   <div class="stage">
     <canvas id="screen" width="320" height="200" aria-label="Game screen"></canvas>
 
-    <div id="msg" class="msg" hidden tabindex="-1" role="dialog" aria-live="polite">
-      <canvas id="portrait" width="112" height="112" hidden></canvas>
-      <div class="msg-body">
-        <span id="msg-who" class="msg-who" hidden></span>
-        <p id="msg-text"></p>
-        <span class="msg-hint">Tap to continue</span>
-      </div>
-    </div>
     <button id="intro-skip" class="skip">Skip intro</button>
 
     <section id="title" class="panel title" hidden>
@@ -154,6 +146,14 @@
     </section>
   </div>
 
+  <div id="msg" class="msg" hidden tabindex="-1" role="dialog" aria-live="polite">
+    <canvas id="portrait" width="112" height="112" hidden></canvas>
+    <div class="msg-body">
+      <span id="msg-who" class="msg-who" hidden></span>
+      <p id="msg-text"></p>
+      <span class="msg-hint">Tap to continue</span>
+    </div>
+  </div>
   <nav id="icons" class="icons" aria-label="Actions">
     <button data-verb="walk" aria-pressed="true" title="Walk"><svg viewBox="0 0 24 24"><path d="M9 3h4v8l5 2c1.5.6 2 1.6 2 3v2H6V12z"/><path d="M6 21h14"/></svg><span>Walk</span></button>
     <button data-verb="look" title="Look"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Look</span></button>
@@ -167,12 +167,12 @@
   </nav>
   </div>
 </main>
-<script src="js/game.js?v=1207j"></script>
-<script src="js/music.js?v=1207j"></script>
-<script src="js/vga.js?v=1207j"></script>
-<script src="js/art.js?v=1207j"></script>
-<script src="js/painted.js?v=1207j"></script>
-<script src="js/board.js?v=1207j"></script>
-  <script src="js/engine.js?v=1207j"></script>
+<script src="js/game.js?v=1207k"></script>
+<script src="js/music.js?v=1207k"></script>
+<script src="js/vga.js?v=1207k"></script>
+<script src="js/art.js?v=1207k"></script>
+<script src="js/painted.js?v=1207k"></script>
+<script src="js/board.js?v=1207k"></script>
+  <script src="js/engine.js?v=1207k"></script>
 </body>
 </html>

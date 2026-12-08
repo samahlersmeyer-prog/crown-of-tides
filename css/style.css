@@ -163,3 +163,9 @@ body.mouse .msg-hint { visibility: hidden; }
 body.mouse .msg-hint::after { content: 'Click to continue'; visibility: visible; float: right; }
 /* Landscape phones: the chart is sized by height so the whole map and its footer fit without scrolling. */
 @media (max-height: 520px) and (orientation: landscape) { .map { padding: 6px; } #mapcv { height: calc(100vh - 70px); height: calc(100dvh - 70px); width: auto; } }
+
+/* Portrait phones: the message sits over the icon bar and the space under it, so the scene and whoever is speaking stay in view. */
+@media (max-width: 700px) and (orientation: portrait) {
+  body:not(.cine) .msg { top: calc(100% - 66px); transform: translateX(-50%); width: 100%; max-height: none; animation: msg-in .18s cubic-bezier(.2,.8,.2,1); }
+}
+@keyframes msg-in { from { opacity: 0; } }

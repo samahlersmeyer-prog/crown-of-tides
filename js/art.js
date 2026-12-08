@@ -1359,6 +1359,7 @@
     pickle: c => { c.save(); c.translate(12, 12); c.rotate(-0.6); ell(c, '#c83a1a', 0, 0, 9, 4); ell(c, '#e85a2a', -2, -1, 5, 2); for (let k = -6; k <= 6; k += 4) R(c, '#8a1a0a', k, 1, 1, 1); c.restore(); poly(c, '#ffb040', [18, 4, 21, 1, 20, 6]); },
     kelp: c => { c.strokeStyle = '#2f6a3a'; c.lineWidth = 3; c.beginPath(); c.moveTo(5, 22); c.bezierCurveTo(14, 16, 4, 10, 16, 2); c.stroke(); c.strokeStyle = '#4a8a4a'; c.lineWidth = 1; c.beginPath(); c.moveTo(6, 21); c.bezierCurveTo(14, 15, 5, 10, 16, 3); c.stroke(); R(c, '#bfe6f0', 18, 14, 2, 2); },
     letter: c => { R(c, '#f4ead2', 3, 5, 18, 14); poly(c, '#d8ccb0', [3, 5, 12, 13, 21, 5]); circ(c, '#8c1d26', 12, 13, 3); },
+    guide: c => { R(c, '#2f6a8a', 5, 3, 14, 18); R(c, '#1f4a66', 5, 3, 3, 18); R(c, '#f4ead2', 9, 6, 8, 5); R(c, '#8a7a5a', 10, 8, 6, 0.8); circ(c, '#e2b23a', 13, 16, 2.5); poly(c, '#8c1d26', [13, 13.5, 14, 16, 12, 16]); },
     seaglass: c => { circ(c, 'rgba(120,230,190,.3)', 12, 12, 10); poly(c, '#3fae8a', [6, 9, 14, 5, 20, 11, 17, 19, 8, 18]); poly(c, '#8fe0c0', [8, 10, 13, 7, 16, 10, 10, 13]); R(c, '#e8fff6', 9, 9, 3, 1); },
     parchment: c => { R(c, '#f4ead2', 5, 3, 13, 18); R(c, '#d8ccb0', 5, 3, 13, 2); R(c, '#d8ccb0', 5, 19, 13, 2); c.save(); c.translate(17, 17); c.rotate(-0.7); R(c, '#2a2a2a', -1, -7, 3, 10); R(c, '#111', -1, 2, 3, 2); c.restore(); },
     reply: c => { R(c, '#f4ead2', 3, 6, 18, 13); for (let i = 0; i < 3; i++) R(c, '#8a7a5a', 6, 9 + i * 3, 12 - i * 3, 0.8); R(c, '#2f8a7a', 3, 15, 18, 2); circ(c, '#2f8a7a', 16, 16, 2.5); },

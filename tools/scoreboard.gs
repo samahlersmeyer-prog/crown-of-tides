@@ -16,7 +16,7 @@ function doPost(e) {
   var id = String(d.id || '').replace(/[^a-z0-9: à-ɏ]/g, '').slice(0, 24);
   if (!name || !id) return ContentService.createTextOutput('bad');
   var num = function (v, max) { v = Math.floor(Number(v)); return isFinite(v) ? Math.max(0, Math.min(max, v)) : 0; };
-  var row = { id: id, name: name, score: num(d.score, 231), ending: d.ending === 'long' || d.ending === 'short' ? d.ending : '', secs: num(d.secs, 360000), deaths: num(d.deaths, 28), updated: new Date().toISOString() };
+  var row = { id: id, name: name, score: num(d.score, 999), ending: d.ending === 'long' || d.ending === 'short' ? d.ending : '', secs: num(d.secs, 360000), deaths: num(d.deaths, 99), updated: new Date().toISOString() };
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     var props = PropertiesService.getScriptProperties(), key = 'row:' + id;

@@ -41,10 +41,12 @@ function toTower(s) {
   const was = recording; recording = false;
   const r = play(s, [['granite', 'talk'], ['@choose', 'ask_granite', 'other']]);
   const said = r.say[0][1].includes('LEFT') ? 'left' : 'right';
-  play(s, [[said === 'left' ? 'right' : 'left', 'walk']]);
+  // above the sentinels: three landings, each with its own puzzle for this game
+  let up = play(s, [[said === 'left' ? 'right' : 'left', 'walk']]);
+  for (const id of ['land1', 'land2', 'land3']) { assert.strictEqual(up.choose && up.choose.id, id, 'expected ' + id); up = step(s, ['@choose', id, G.answer(s, id)]); }
   recording = was;
-  // the sentinel riddle depends on the game's random layout, so the solver gets it as a function
-  if (recording) SOLUTION.push(['sentbase', (st, attempt) => attempt(st, c => G.act(c, c.flags.safe, 'walk'))]);
+  // the sentinel riddle and the landings depend on the game's random layout, so the solver gets them as a function
+  if (recording) SOLUTION.push(['sentbase', (st, attempt) => attempt(st, c => G.act(c, c.flags.safe, 'walk'), ch => G.answer(st, ch.id))]);
   assert.strictEqual(s.room, 'ledge');
   assert(!play(s, [['up', 'walk']]).go, 'the goat should block the ledge');
   play(s, [['goat', 'item', 'bun'], ['up', 'walk'],
@@ -58,7 +60,16 @@ function toTower(s) {
     ['south', 'walk'], ['shore', 'walk'], ['hester', 'talk'], ['@choose', 'talk_hester', 'gull'], ['down', 'walk'],
     ['@sail', 'clocks'], ['@sail', 'crown'], ['shore', 'walk'], ['@reply'], ['down', 'walk'],
     ['west', 'walk'], ['west', 'walk'], ['west', 'walk'],
-    ['door', 'item', 'whistle'], ['door', 'walk'], ['stairs', 'walk'], ['stone', 'hand'], ['keys', 'hand'],
+    ['door', 'item', 'whistle'], ['door', 'walk']]);
+  // the Warren: three forks, in the order of this game's rhyme
+  { const was = recording; recording = false;
+    assert(play(s, [['scrawl', 'look']]).say[1].includes('FIRST'), 'the scrawl should give the rhyme');
+    let r = play(s, [['stairs', 'walk']]);
+    for (let i = 0; i < 3; i++) { assert.strictEqual(r.choose && r.choose.id, 'warren'); r = step(s, ['@choose', 'warren', G.answer(s, 'warren')]); }
+    assert.strictEqual(s.room, 'cellar', 'the Warren should come out in the cellar');
+    recording = was;
+    if (recording) SOLUTION.push(['tunnel', (st, attempt) => { if (st.flags.warren) return attempt(st, c => G.act(c, 'stairs', 'walk')); const way = [0, 1, 2]; attempt(st, c => { let r = G.act(c, 'stairs', 'walk'); for (const i of way) { if (!r.choose) break; r = G.choose(c, 'warren', G.answer(c, 'warren')); } return r; }); }]); }
+  play(s, [['stone', 'hand'], ['keys', 'hand'],
     ['back', 'walk'], ['back', 'walk'], ['east', 'walk'], ['east', 'walk'], ['fountain', 'item', 'coin'], ['west', 'walk'], ['west', 'walk'], ['door', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'],
     ['hound', 'item', 'songsheet'], ['study', 'item', 'keys'], ['study', 'walk'], ['desk', 'hand'], ['out', 'walk'],
     ['kitchen', 'walk'], ['bertha', 'item', 'ring'], ['out', 'walk'],
@@ -92,6 +103,38 @@ for (const liar of ['granite', 'basalt']) for (const safe of ['left', 'right']) 
     const ans = G.choose(u, 'ask_' + who, 'other').say[0][1];
     assert(ans.includes((safe === 'left' ? 'right' : 'left').toUpperCase()), `${liar}/${safe}/${who}: ${ans}`);
   }
+}
+
+// The Riddle Stair and the Warren: every random layout is solvable, a wrong answer warns before it kills, and a wrong turn only costs a walk.
+for (let lore = 0; lore < 3; lore++) for (let steps = 0; steps < 3; steps++) for (let count = 0; count < 3; count++) {
+  const u = G.newState(); u.room = 'sentbase'; Object.assign(u.flags, { lore, steps, count });
+  let r = G.act(u, u.flags.safe, 'walk');
+  for (const id of ['land1', 'land2', 'land3']) {
+    assert.strictEqual(r.choose.id, id);
+    const right = G.answer(u, id), ids = r.choose.options.map(o => o[0]);
+    assert(ids.includes(right) && ids.includes('down'), `${id}: answer ${right} must be on offer`);
+    if (id === 'land2') {   // exactly one carving is honest when the answer step holds, and never for the other two
+      const B = ['gull', 'crab', 'fish'], [x, y] = [B[steps], B[(steps + 1) % 3]];
+      const honest = safe => [safe === x, safe !== y, safe !== x].filter(Boolean).length;
+      assert.deepStrictEqual(B.filter(b => honest(b) === 1), [right]);
+    }
+    const v = JSON.parse(JSON.stringify(u)), wrong = ids.find(o => o !== right && o !== 'down');
+    const w1 = G.choose(v, id, wrong); assert(w1.say && !w1.die && w1.choose.id === id, 'first wrong step should warn and ask again');
+    assert(G.choose(v, id, wrong).die, 'second wrong step should kill');
+    r = G.choose(u, id, right);
+  }
+  assert(r.go && r.go.to === 'ledge');
+  assert(G.act(u, u.flags.safe, 'walk').go, 'a solved stair lets you straight up');
+}
+for (let route = 0; route < 6; route++) {
+  const u = G.newState(); u.room = 'tunnel'; u.flags.route = route;
+  let r = G.act(u, 'stairs', 'walk');
+  const lost = JSON.parse(JSON.stringify(u)), bad = r.choose.options.map(o => o[0]).find(o => !['bare', 'back', G.answer(u, 'warren')].includes(o));
+  const l = G.choose(lost, 'warren', bad); assert(l.say && !l.die && !l.go && !l.choose, 'a wrong turn walks you back to the start');
+  const b1 = G.choose(lost, 'warren', 'bare'); assert(b1.say && !b1.die, 'the unmarked passage warns first'); assert(G.choose(lost, 'warren', 'bare').die);
+  for (let i = 0; i < 3; i++) r = G.choose(u, 'warren', G.answer(u, 'warren'));
+  assert(r.go && r.go.to === 'cellar' && u.flags.warren);
+  u.room = 'tunnel'; assert(G.act(u, 'stairs', 'walk').go, 'once solved, the stairs just go up');
 }
 
 // Deaths that must happen.
@@ -189,9 +232,40 @@ for (const s0 of [fresh(), (() => { const z = fresh(); toTower(z); return z; })(
 { const src = require('fs').readFileSync(__dirname + '/../js/game.js', 'utf8'), used = new Set();
   const texts = src.split('\n').filter(l => /die: '|brink\(s, '\w+', '|death \|\| '|LAGOON_DEATH = '/.test(l)).map(l => l.slice(l.search(/die: |brink\(|LAGOON_DEATH = /)).replace(/\\'/g, "'"));
   assert.strictEqual(src.split('\n').filter(l => /\{ die: /.test(l)).length, 2, 'a death that does not warn first (only brink itself and the riddle stair may)');
-  assert(texts.length >= 28, 'found only ' + texts.length + ' deaths');
+  assert(texts.length >= 30, 'found only ' + texts.length + ' deaths');
   for (const x of texts) { const hits = G.DEATHS.filter(([k]) => x.includes(k)); assert.strictEqual(hits.length, 1, 'death needs exactly one title: ' + x.slice(0, 60)); used.add(hits[0][1]); }
   assert.strictEqual(used.size, G.DEATHS.length, 'unused death titles'); }
+// The narrator has its own line for every click: no hotspot or item may fall back to a stock reply.
+{ const stock = Object.values(G.DEFAULTS), flat = r => (r.say || []).map(l => Array.isArray(l) ? l[1] : l);
+  for (const [rid, room] of Object.entries(G.ROOMS)) for (const sp of room.spots) for (const v of ['look', 'hand', 'talk']) {
+    const st = G.newState(); st.room = rid; if (!G.findSpot(st, sp.id)) continue;
+    const r = G.act(st, sp.id, v);
+    assert(r.die || r.go || r.choose || r.map || (flat(r).length && !flat(r).some(x => stock.includes(x))), `stock reply: ${v} ${rid}.${sp.id}`);
+  }
+  for (const id of Object.keys(G.ITEMS)) {
+    const st = G.newState(); st.inv = [id];
+    for (const v of ['hand', 'talk']) assert(!/^(You turn it over in your hands|Talking to your belongings)/.test(flat(G.invAct(st, id, v))[0] || ''), `stock reply: ${v} on item ${id}`);
+    st.room = 'beach'; assert(!stock.includes(flat(G.act(st, 'wreck', 'item', id))[0]) || id === 'compass', `stock reply: ${id} used on something`);
+  } }
+// Lines that describe something the story changes must change with it, and people are never called "it".
+{ const flat = r => (r.say || []).map(l => Array.isArray(l) ? l[1] : l).join(' ');
+  for (const [room, spot, verb, f] of [['clockharbor', 'clockface', 'talk', 'clock'], ['clockharbor', 'folk', 'hand', 'clock'], ['clocktower', 'pendulum', 'hand', 'clock'], ['lighthouse', 'lamp', 'talk', 'lit'], ['corridor', 'study', 'hand', 'hound']]) {
+    const a = G.newState(); a.room = room; const b = G.newState(); b.room = room; b.flags[f] = true;
+    if (G.findSpot(a, spot) && G.findSpot(b, spot)) assert.notStrictEqual(flat(G.act(a, spot, verb)), flat(G.act(b, spot, verb)), `${room}.${spot} ${verb} ignores ${f}`);
+  }
+  const e = G.newState(); e.room = 'cellar'; e.inv = ['feather'];
+  assert(!/\bit (isn't|has|is)\b|Whatever that is/.test(flat(G.act(e, 'guard', 'item', 'feather'))), 'a person was called "it"');
+  // a guessed stair must not hide the landing hints
+  const h = G.newState(); h.room = 'sentbase'; h.inv = Object.keys(G.ITEMS).filter(i => i !== 'emptylantern');   // everything earlier done; stair guessed, first landing solved
+  h.flags = new Proxy({ pts_sentq: false, land2: false, land3: false, pts_aerie: false, warn_landing: false, steps: 0, count: 0 }, { get: (o, k) => k in o ? o[k] : true });
+  assert(/second landing/.test(G.hints(h).q), 'hint book stuck on the sentinels: ' + G.hints(h).q);
+  // the scoreboard must accept a perfect score and a full death album
+  const gs = require('fs').readFileSync(__dirname + '/../tools/scoreboard.gs', 'utf8');
+  assert(+gs.match(/num\(d\.score, (\d+)\)/)[1] >= G.MAX_SCORE && +gs.match(/num\(d\.deaths, (\d+)\)/)[1] >= G.DEATHS.length, 'scoreboard.gs caps are below the game totals');
+  // finger slop: a near miss on a small hotspot counts, but never drags you into the sea
+  const t = G.newState(); t.room = 'beach';
+  assert.strictEqual(G.hitSpot(t, 186, 150, 10).id, 'bottle'); assert.strictEqual(G.hitSpot(t, 186, 150), null);
+  assert.strictEqual(G.hitSpot(t, 160, 122, 10), null, 'slop must not pull a tap onto the sea'); }
 // Every item needs a drawing: the bag draws each one, and a missing icon once locked it for good.
 { const art = require('fs').readFileSync(__dirname + '/../js/art.js', 'utf8'), from = art.indexOf('const items = {');
   for (const id of Object.keys(G.ITEMS)) assert(new RegExp('\\n    ' + id + ': c =>').test(art.slice(from)), 'no icon drawn for item: ' + id); }

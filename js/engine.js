@@ -50,8 +50,14 @@
   const sfx = {
     score: () => tone([523, 659, 784, 1047], 'square', 0.08),
     die: () => tone([392, 330, 262, 196, 131], 'triangle', 0.22, 0.08),
-    win: () => tone([523, 523, 784, 659, 784, 1047, 1047], 'square', 0.16)
+    win: () => tone([523, 523, 784, 659, 784, 1047, 1047], 'square', 0.16),
+    tick: () => tone([880], 'square', 0.03, 0.025),
+    page: () => tone([330], 'triangle', 0.04, 0.03),
+    take: () => tone([659, 880], 'triangle', 0.07, 0.06),
+    door: () => tone([196, 147], 'triangle', 0.09, 0.05)
   };
+  // Every button answers with a tick, so a tap never lands in silence.
+  document.addEventListener('click', e => { if (e.target.closest('button')) sfx.tick(); }, true);
 
   const themeFor = () => {
     const r = s.room;
@@ -109,22 +115,32 @@
     $('msg-who').textContent = who ? nameIt(SPEAKER[who] || '') : '';
     $('msg-who').hidden = !who;
     $('msg-text').textContent = who ? `“${text}”` : text;
-    $('msg').hidden = false; $('msg').focus();
+    const box = $('msg'); box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';   // replay the pop for every line
+    box.hidden = false; box.focus();
     // Speech only: the voice carries the line and moves on by itself; the box still shows who is talking.
     const solo = talkMode === 'speech';
     const line0 = queue.length;
     const spoke = speak(who || 'narrator', text, solo ? () => { if (!$('msg').hidden && queue.length === line0) setTimeout(() => { if (queue.length === line0 && !$('msg').hidden) nextMsg(); }, 350); } : null);
     $('msg').classList.toggle('voice-only', solo && spoke);
   }
-  $('msg').addEventListener('click', nextMsg);
+  let heldAt = 0;   // lifting the finger after a hold must not also turn the page it just opened
+  const page = () => { if (performance.now() - heldAt < 400) return; sfx.page(); nextMsg(); };
+  $('msg').addEventListener('click', e => { e.stopPropagation(); page(); });
+  // Any click on the screen turns the page, as in the old games; you don't have to hit the parchment.
+  document.querySelector('.stage').addEventListener('click', e => { if (!$('msg').hidden && !document.querySelector('.panel:not([hidden])') && !e.target.closest('button')) { e.stopPropagation(); page(); } }, true);
+  cv.addEventListener('contextmenu', e => { if (!$('msg').hidden) { e.preventDefault(); e.stopImmediatePropagation(); page(); } });
 
   // ---------- results ----------
+  let invCount = 0;
+  const bump = () => { const el = $('score'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
   function apply(r, before) {
     if (r.die) { die(r.die); return; }
+    if (s.inv.length > invCount) sfx.take();
+    invCount = s.inv.length;
     if (s.score > before) { updateScore(); postScore(); }
     syncMapBtn();
     showMsgs(r.say, () => {
-      if (s.score > before) sfx.score();
+      if (s.score > before) { sfx.score(); bump(); }
       if (r.win) { setTimeout(() => win(r.win), 300); return; }
       if (r.go) changeRoom(r.go);
       if (r.choose) ask(r.choose);
@@ -139,7 +155,8 @@
     // Arriving at a screen edge: start just off it and walk in, the way the old games did.
     const edge = go.x <= 32 ? -26 : go.x >= 288 ? 26 : 0;
     if (edge) { s.x = go.x + edge; walking = { pts: [[go.x, go.y]] }; }
-    if (s.score > before) sfx.score();
+    if (s.score > before) { sfx.score(); bump(); } else sfx.door();
+    invCount = s.inv.length;
     updateScore(); status(); renderItem(); syncMapBtn(); M.start(themeFor());
     autosave();
     if (lines && lines.length) showMsgs(lines);
@@ -186,14 +203,31 @@
   cv.addEventListener('pointerleave', () => { if (!busy) status(); });
   // Right-click cycles verbs, like the old Sierra games.
   cv.addEventListener('contextmenu', e => { e.preventDefault(); if (busy) return; const order = ['walk', 'look', 'hand', 'talk'].concat(item ? ['item'] : []); setVerb(order[(order.indexOf(verb) + 1) % order.length]); });
+  // Touch has no hover, so pressing shows the name, and in Walk mode holding still looks (the Look icon does the same).
+  let hold = null, held = false, ring = null, hx = 0, hy = 0, touch = false;
+  const endHold = () => { clearTimeout(hold); hold = null; };
+  const spotAt = (x, y) => G.hitSpot(s, x, y, touch ? 10 : 0);
+  cv.addEventListener('pointerdown', e => {
+    held = false; touch = e.pointerType !== 'mouse'; endHold();
+    if (!touch || busy || scene) return;
+    const [x, y] = toLogical(e), sp = spotAt(x, y), room = s.room;
+    hx = e.clientX; hy = e.clientY;
+    status(sp ? sp.name : null);
+    if (verb !== 'walk') return;   // a slow press with Hand or Talk must still take or talk
+    hold = setTimeout(() => { hold = null; if (busy || s.room !== room) return; held = true; ring = { x, y, t: performance.now() }; snapshot = clone(s); const before = s.score; if (sp) apply(G.act(s, sp.id, 'look'), before); else showMsgs([DESC[s.room]]); }, 600);
+  });
+  cv.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - hx, e.clientY - hy) > 8) endHold(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => cv.addEventListener(n, () => { endHold(); if (held) heldAt = performance.now(); }));
   cv.addEventListener('click', e => {
     if (scene) { skipIntro(); return; }
+    if (held) { held = false; return; }
     if (busy) return;
-    const [x, y] = toLogical(e), sp = G.hitSpot(s, x, y);
+    const [x, y] = toLogical(e), sp = spotAt(x, y);
+    ring = { x, y, t: performance.now() };
     if (verb === 'item' && !item) { openInv(); return; }
     if (!sp) {
       if (verb === 'walk') walkTo(x, y);
-      else showMsgs([verb === 'look' ? DESC[s.room] : 'There\'s nothing there.']);
+      else showMsgs([verb === 'look' ? DESC[s.room] : { hand: 'You close your hand on empty air. It is not worth keeping.', talk: 'You address nobody in particular. Nobody in particular replies.' }[verb] || 'You hold it out to nothing at all. Nothing at all is not interested.']);
       return;
     }
     status(sp.name);
@@ -351,7 +385,7 @@
   $('m-hints').addEventListener('click', openHints);
 
   // ---------- panels ----------
-  function openPanel(id) { busy = true; document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== id); const f = $(id).querySelector('button:not([disabled])'); if (f) f.focus(); }
+  function openPanel(id) { busy = true; document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== id); const f = $(id).querySelector('button:not([disabled])'); if (f) f.focus({ preventScroll: true }); $(id).scrollTop = 0; }
   function closePanels() { document.querySelectorAll('.panel').forEach(p => p.hidden = true); busy = !$('msg').hidden; }
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { mapOpen = false; closePanels(); }));
   document.addEventListener('keydown', e => {
@@ -405,7 +439,7 @@
   $('m-about').addEventListener('click', () => openPanel('about'));
 
   function startFrom(state) {
-    s = state; item = null; walking = null; scene = null; mapOpen = false; setVerb('walk'); closePanels(); busy = false;
+    s = state; invCount = s.inv.length; item = null; walking = null; scene = null; mapOpen = false; setVerb('walk'); closePanels(); busy = false;
     updateScore(); status(); renderItem(); syncMapBtn(); fade = 1; M.start(themeFor()); playing = true;
   }
   function newGame() { startFrom(G.newState()); showMsgs(G.enter(s, { to: 'beach', x: 160, y: 172 }) || []); }
@@ -552,6 +586,8 @@
     }
     // VGA finish: grain + this scene's own 256-colour palette with ordered dither.
     const f = s.flags; window.VGA.finish(cx, (typeof scene === 'function' ? 'cine' + INTRO.findIndex(x => A.cine[x[0]] === scene) : s.room) + (f.lit ? 'L' : '') + (f.beaten ? 'B' : '') + (s.won ? 'W' : '') + (f.clock ? 'C' : '') + (f.summoned ? 'S' : ''));
+    // A ring where you clicked, so the screen itself answers every tap.
+    if (ring) { const a = (now - ring.t) / 280; if (a >= 1) ring = null; else { const r = Math.round(2 + a * 5); cx.strokeStyle = `rgba(255,240,190,${0.9 * (1 - a)})`; cx.lineWidth = 1; cx.strokeRect(Math.round(ring.x) - r + 0.5, Math.round(ring.y) - r + 0.5, r * 2, r * 2); } }
     if (mapOpen) A.chart(mx, s, t, G.ROOMS[s.room].isle);
     if (fade > 0) { cx.fillStyle = `rgba(0,0,0,${fade})`; cx.fillRect(0, 0, 320, 200); fade = Math.max(0, fade - dt * 3); }
     requestAnimationFrame(loop);

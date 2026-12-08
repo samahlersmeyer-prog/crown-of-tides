@@ -1358,7 +1358,11 @@
     stinkhorn: c => { R(c, '#d8d0b0', 10, 9, 4, 13); ell(c, '#6a5a2a', 12, 8, 5, 6); c.fillStyle = '#9ac850'; [[4, 6], [19, 4], [5, 14], [19, 13]].forEach(([x, y]) => { c.fillRect(x, y, 1, 3); c.fillRect(x + 1, y - 1, 1, 2); }); },
     pickle: c => { c.save(); c.translate(12, 12); c.rotate(-0.6); ell(c, '#c83a1a', 0, 0, 9, 4); ell(c, '#e85a2a', -2, -1, 5, 2); for (let k = -6; k <= 6; k += 4) R(c, '#8a1a0a', k, 1, 1, 1); c.restore(); poly(c, '#ffb040', [18, 4, 21, 1, 20, 6]); },
     kelp: c => { c.strokeStyle = '#2f6a3a'; c.lineWidth = 3; c.beginPath(); c.moveTo(5, 22); c.bezierCurveTo(14, 16, 4, 10, 16, 2); c.stroke(); c.strokeStyle = '#4a8a4a'; c.lineWidth = 1; c.beginPath(); c.moveTo(6, 21); c.bezierCurveTo(14, 15, 5, 10, 16, 3); c.stroke(); R(c, '#bfe6f0', 18, 14, 2, 2); },
-    letter: c => { R(c, '#f4ead2', 3, 5, 18, 14); poly(c, '#d8ccb0', [3, 5, 12, 13, 21, 5]); circ(c, '#8c1d26', 12, 13, 3); }
+    letter: c => { R(c, '#f4ead2', 3, 5, 18, 14); poly(c, '#d8ccb0', [3, 5, 12, 13, 21, 5]); circ(c, '#8c1d26', 12, 13, 3); },
+    seaglass: c => { circ(c, 'rgba(120,230,190,.3)', 12, 12, 10); poly(c, '#3fae8a', [6, 9, 14, 5, 20, 11, 17, 19, 8, 18]); poly(c, '#8fe0c0', [8, 10, 13, 7, 16, 10, 10, 13]); R(c, '#e8fff6', 9, 9, 3, 1); },
+    parchment: c => { R(c, '#f4ead2', 5, 3, 13, 18); R(c, '#d8ccb0', 5, 3, 13, 2); R(c, '#d8ccb0', 5, 19, 13, 2); c.save(); c.translate(17, 17); c.rotate(-0.7); R(c, '#2a2a2a', -1, -7, 3, 10); R(c, '#111', -1, 2, 3, 2); c.restore(); },
+    reply: c => { R(c, '#f4ead2', 3, 6, 18, 13); for (let i = 0; i < 3; i++) R(c, '#8a7a5a', 6, 9 + i * 3, 12 - i * 3, 0.8); R(c, '#2f8a7a', 3, 15, 18, 2); circ(c, '#2f8a7a', 16, 16, 2.5); },
+    ribbon: c => { c.strokeStyle = '#2f8a7a'; c.lineWidth = 3; c.beginPath(); c.moveTo(3, 6); c.bezierCurveTo(12, 0, 10, 14, 20, 8); c.stroke(); c.beginPath(); c.moveTo(12, 9); c.bezierCurveTo(8, 14, 16, 16, 9, 22); c.stroke(); c.strokeStyle = '#7fd0c0'; c.lineWidth = 1; c.beginPath(); c.moveTo(4, 5.5); c.bezierCurveTo(11, 1, 10, 12, 19, 7.5); c.stroke(); }
   };
 
   root.Art = { rooms, player, items, figure, portrait, chart, MAP_SPOTS, cine, vignette, flame, creature };

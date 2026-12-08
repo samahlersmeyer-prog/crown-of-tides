@@ -315,9 +315,11 @@
     document.querySelectorAll('[data-verb]').forEach(b => b.setAttribute('aria-pressed', b.dataset.verb === v));
     applyCursor();
   }
+  // An item with no drawing gets a plain gold tile, so a missing icon can never lock the bag.
+  const icon = (c, id) => { if (A.items[id]) A.items[id](c); else { c.fillStyle = '#e2b23a'; c.fillRect(6, 6, 12, 12); } };
   function renderItem() {
     const c = $('item-icon').getContext('2d'); c.clearRect(0, 0, 24, 24);
-    if (item && G.has(s, item)) { A.items[item](c); $('btn-item').title = 'Use ' + G.ITEMS[item].name; }
+    if (item && G.has(s, item)) { icon(c, item); $('btn-item').title = 'Use ' + G.ITEMS[item].name; }
     else { item = null; $('btn-item').title = 'Use an item'; if (verb === 'item') setVerb('walk'); }
     applyCursor();
   }
@@ -343,7 +345,7 @@
     $('inv-desc').textContent = s.inv.length ? 'Pick an action, then an item.' : 'You aren\'t carrying anything yet.';
     s.inv.forEach(id => {
       const b = document.createElement('button'); b.className = 'inv-item'; b.setAttribute('aria-label', G.ITEMS[id].name); b.dataset.id = id;
-      const c = document.createElement('canvas'); c.width = c.height = 24; A.items[id](c.getContext('2d'));
+      const c = document.createElement('canvas'); c.width = c.height = 24; icon(c.getContext('2d'), id);
       const l = document.createElement('span'); l.textContent = G.ITEMS[id].name;
       b.append(c, l);
       b.addEventListener('click', () => {
@@ -410,7 +412,9 @@
   }
   $('m-save').addEventListener('click', () => openSlots('save'));
   $('m-restore').addEventListener('click', () => openSlots('restore'));
-  $('m-restart').addEventListener('click', () => newGame());
+  // Restart throws the whole game away, so it asks once: the first tap arms it, a second within 4 seconds does it.
+  const confirmRestart = b => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'Restart'; newGame(); return; } b.dataset.armed = '1'; b.textContent = 'Start over? Tap again'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Restart'; }, 4000); };
+  $('m-restart').addEventListener('click', e => confirmRestart(e.currentTarget));
   const toggleLabel = () => {
     $('m-sound').textContent = 'Sound: ' + (soundOn ? 'On' : 'Off');
     $('m-music').textContent = 'Music: ' + (M.on ? 'On' : 'Off');
@@ -522,7 +526,7 @@
   $('d-retry').addEventListener('click', () => { if (snapshot) { snapshot.secs = s.secs; for (const k of Object.keys(snapshot.flags)) if (k.startsWith('warn_')) delete snapshot.flags[k];   // after a death you get the warning again
     startFrom(snapshot); } });
   $('d-restore').addEventListener('click', () => openSlots('restore'));
-  $('d-restart').addEventListener('click', newGame);
+  $('d-restart').addEventListener('click', e => confirmRestart(e.currentTarget));
 
   const ENDINGS = {
     long: ['Happily Ever After', 'King Aldous gives his blessing before the cake is even cut. The lighthouse burns every night, the clocks keep perfect time, and a small, cross crab lives out his days in the castle moat.\n\nRowan and Elowen sail for Thornmere in the spring, with a golden roc flying escort.'],

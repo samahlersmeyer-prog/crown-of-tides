@@ -82,7 +82,7 @@
   }
   // Painted sprites (assets/sprites/*.png, cut from AI-painted sheets) replace the pixel figures when loaded.
   const SPR = {};
-  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'rowan_f0', 'rowan_f1', 'rowan_f2', 'rowan_b0', 'rowan_b1', 'rowan_b2', 'rowan_reach', 'rowan_kneel', 'rowan_talk', 'tobble', 'armour', 'bones_0', 'bones_1', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren', 'tollman', 'tideking', 'maren', 'finn', 'bookworm', 'earlybird', 'wetblanket', 'busybee', 'pedlar', 'spygull', 'spymagpie', 'spyowl', 'spycormorant'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
+  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'rowan_f0', 'rowan_f1', 'rowan_f2', 'rowan_b0', 'rowan_b1', 'rowan_b2', 'rowan_reach', 'rowan_kneel', 'rowan_talk', 'rowan_down', 'tobble', 'armour', 'bones_0', 'bones_1', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren', 'tollman', 'tideking', 'maren', 'finn', 'bookworm', 'earlybird', 'wetblanket', 'busybee', 'pedlar', 'spygull', 'spymagpie', 'spyowl', 'spycormorant'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
   // What the engine knows this frame: the clock, who is speaking, who just started, and who must hold still.
   const live = { t: 0, talker: null, since: 0, still: [], calm: false };
   const sprReady = n => SPR[n] && SPR[n].complete && SPR[n].naturalWidth > 0;
@@ -116,11 +116,17 @@
     else { c.save(); c.translate(X, 0); c.scale(-1, 1); c.drawImage(sp.cv, -sp.ox, Y - sp.oy); c.restore(); }
   }
 
+  // A character who paces between two spots, pausing at each end, with a small step-bob; mirrored on the way back.
+  const stroll = (c, n, x0, x1, y, H, t, pace = 8, wait = 5) => {
+    if (live.talker === n || live.still.includes(n)) return creature(c, n, x0, y, H);
+    const leg = Math.abs(x1 - x0) / pace, p = t % (2 * (leg + wait)), out = p < leg + wait, q = out ? p : p - leg - wait, k = Math.min(1, q / leg);
+    creature(c, n, out ? x0 + (x1 - x0) * k : x1 + (x0 - x1) * k, y - (k < 1 ? Math.abs(Math.sin(t * 9)) * 1.2 : 0), H, k < 1 && (x1 > x0) !== out);
+  };
   const HERO = { skin: '#e8b48a', hair: '#6b3f1d', top: '#2f6b3a', sleeve: '#efe6d0', legs: '#4a3a2a', belt: '#e2b23a', cape: '#8c1d26' };
   // view: 's' side (mirrored for left), 'f' toward the viewer, 'b' away. pose: reach, kneel or talk, held for a beat.
   const player = (c, x, y, frame, dir, sc = 1, view = 's', pose) => {
     const H = 36 * sc * 1.18 * 1.1;
-    if (pose && sprReady('rowan_' + pose)) return drawSprite(c, SPR['rowan_' + pose], x, y, H * (pose === 'kneel' ? 0.75 : 1), dir < 0);
+    if (pose && sprReady('rowan_' + pose)) return drawSprite(c, SPR['rowan_' + pose], x, y, H * ({ kneel: 0.75, down: 0.25 }[pose] || 1), dir < 0);
     const fb = 'rowan_' + view + (frame === 0 ? 0 : [1, 0, 2, 0][frame % 4]);
     if (view !== 's' && sprReady(fb)) return drawSprite(c, SPR[fb], x, y, H, false);
     const n = frame === 0 ? 'rowan_0' : 'rowan_' + [1, 2, 3, 2][frame % 4];
@@ -743,7 +749,7 @@
       for (let i = 0; i < 14; i++) { const fy = run ? (110 + ((t * 20 + i * 7) % 40)) : 112 + (i * 5 % 22); R(c, '#f6f0e0', 84 + (i * 7 % 22), fy, 1, 1); }
     },
     actors: s => [
-      { y: 156, d: c => figure(c, 92, 156, { sprite: 'baker', skin: '#e8b48a', hair: '#5a3a22', top: '#e8e0cc', dress: '#c86a3a', legs: '#c86a3a', hat: r => { r('#f6f0e0', -3, 28, 6, 3); } }, s.flags.clock ? Math.floor(Date.now() / 300) % 2 : 0, 1) },
+      { y: 156, d: c => stroll(c, 'baker', 92, 122, 156, 34 * 1.18 * 1.08, live.t, 7, 6) },
       { y: 152, d: c => figure(c, 200, 152, { sprite: 'fishmonger', skin: '#d8a080', hair: '#2a1d12', top: '#4a6a8a', legs: '#3a3a44', beard: '#2a1d12' }, 0, -1) }
     ]
   };
@@ -1257,7 +1263,11 @@
     if (im && im.complete && im.naturalWidth) {
       const bg = P[who].bg || '#1aa0b8';
       bands(c, 0, 0, 56, 56, [shade(bg, 10), bg, shade(bg, -14), shade(bg, -28)]);
-      c.imageSmoothingEnabled = true; c.drawImage(im, 0, 0, 56, 56);
+      // speaking: the lower face drops and stretches a little with each syllable, the way the old close-ups flapped their jaws
+      const m = live.mouth || 0, h = im.naturalHeight, cut = 0.66;
+      c.imageSmoothingEnabled = true;
+      if (!m) c.drawImage(im, 0, 0, 56, 56);
+      else { c.drawImage(im, 0, 0, im.naturalWidth, h * cut, 0, 0, 56, 56 * cut); c.drawImage(im, 0, h * cut, im.naturalWidth, h * (1 - cut), 0, 56 * cut, 56, 56 * (1 - cut) + m * 2.4); }
     } else portraitCode(c, who);
     c.restore(); return true;
   }
@@ -1345,19 +1355,22 @@
       ? [{ y: 172, d: c => creature(c, 'briar', 228, 172, 48, true) }, { y: 170, d: c => creature(c, 'wren', 92, 170, 42) }]
       : [{ y: 172, d: c => creature(c, 'beast', 228, 172, 60, true) }]
   };
-  { const was = rooms.square.actors; rooms.square.actors = (s, t) => was(s, t).concat(s.flags.wren_gone ? [] : [{ y: 180, d: c => creature(c, 'wren', 134, 180, 40) }], live.talker === 'varrick' ? [{ y: 163, d: c => creature(c, 'varrick', 284, 163, 50) }] : [], [{ y: 188, d: c => creature(c, 'pedlar', 38, 188, 46) }]); }
+  { const was = rooms.square.actors; rooms.square.actors = (s, t) => was(s, t).concat(s.flags.wren_gone ? [] : [{ y: 180, d: c => creature(c, 'wren', 134, 180, 40) }], live.talker === 'varrick' ? [{ y: 163, d: c => creature(c, 'varrick', 284, 163, 50) }] : [], [{ y: 188, d: c => stroll(c, 'pedlar', 34, 50, 188, 46, live.t) }]); }
   // The fool and the armour in the gallery, the drowned watch (who dance for six seconds when piped to), and the watcher's two lures.
   live.still.push('armour');
   { const wrap = (room, f) => { const was = rooms[room].actors; rooms[room].actors = (s, t) => (was ? was(s, t) : []).concat(f(s, t)); };
     const shown = (s, room, id) => root.Game.spotsIn(s, room).some(x => x.id === id);
     let jig = -1, danced = null;
-    wrap('gallery', s => [{ y: 153, d: c => creature(c, 'armour', s.flags.kingswalk ? 140 : 133, 153, 62) }, { y: 176, d: c => creature(c, 'tobble', 70, 176, 46) }]);
+    wrap('gallery', s => [{ y: 153, d: c => creature(c, 'armour', s.flags.kingswalk ? 140 : 133, 153, 62) }, { y: 176, d: c => stroll(c, 'tobble', 65, 77, 176, 46, live.t, 6, 7) }]);
     wrap('drownedcourt', (s, t) => {
       if (danced === false && s.flags.bones_danced) jig = t; danced = !!s.flags.bones_danced;
       const on = t - jig < 6, k = on ? Math.floor(t * 5) % 2 : 0, hop = on ? Math.abs(Math.sin(t * 10)) * 3 : 0;
       return [{ y: 158, d: c => creature(c, 'bones_' + k, 160, 158 - hop, on ? 44 : 38) }, { y: 157, d: c => creature(c, 'bones_' + (1 - k), 184, 157 - (on ? 3 - hop : 0), on ? 44 : 38, true) }];
     });
     wrap('checker', (s, t) => shown(s, 'checker', 'cup') ? [{ y: 131, d: c => { c.save(); c.translate(0, -52); ell(c, 'rgba(10,6,4,.3)', 154, 183, 6, 1.6); R(c, '#f4f0e0', 159, 175, 6, 7); R(c, '#8a7a5a', 160, 177, 4, 0.7); R(c, '#8a7a5a', 160, 179, 3, 0.7); R(c, '#aab4be', 152, 181, 5, 1.5); R(c, '#c8d2dc', 153.5, 178, 2, 3); R(c, '#dfe6ec', 150, 172, 9, 6); R(c, '#f8fbff', 151, 172, 2, 5); R(c, '#e8b830', 151, 172, 7, 1.2); if (Math.sin(t * 3) > 0.6) R(c, '#ffffff', 157, 170, 1, 3); c.restore(); } }] : []);
+    wrap('tidepools', (s, t) => [{ y: 150, d: c => { const open = s.flags.oyster_yawn && !s.flags.got_pearl ? 3.5 : Math.sin(t * 0.9) > 0.93 ? 0.8 : 0;
+      ell(c, 'rgba(60,30,30,.3)', 176, 153, 9, 2); ell(c, '#6a6460', 176, 151, 8, 3); if (open) { ell(c, '#e8b8c0', 176, 150 - open / 2, 6.5, open / 2 + 0.6); if (open > 2) { circ(c, '#f4f6fc', 176, 149.4, 1.5); circ(c, '#fff', 175.6, 149, 0.6); } }
+      c.save(); c.translate(176, 150.5 - open); ell(c, '#8a847e', 0, 0, 8, 3.4); ell(c, '#a8a29a', -1, -0.8, 5.5, 1.8); c.strokeStyle = '#6a6460'; c.lineWidth = 0.5; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * 2.6, -2.6); c.lineTo(i * 1.6, 2.4); c.stroke(); } c.restore(); } }]);
     wrap('mistshore', (s, t) => shown(s, 'mistshore', 'light') ? [{ y: 110, d: c => { const x = 29 + Math.sin(t * 2.2) * 3, y = 104 + Math.sin(t * 3.1) * 2; for (const [r, al] of [[11, 0.16], [6, 0.3], [2.5, 0.9]]) circ(c, `rgba(255,236,150,${al})`, x, y, r); } }] : []);
   }
 
@@ -1460,6 +1473,10 @@
     tear: c => { circ(c, 'rgba(120,255,200,.3)', 12, 13, 10); c.fillStyle = '#bfeee0'; c.beginPath(); c.moveTo(12, 3); c.bezierCurveTo(19, 12, 18, 21, 12, 21); c.bezierCurveTo(6, 21, 5, 12, 12, 3); c.fill(); circ(c, '#3fae8a', 12, 15, 2.6); circ(c, '#fff', 10, 11, 1.2); },
     bonekey: c => { circ(c, '#e8e0c8', 7, 7, 4); circ(c, '#3a3028', 7, 7, 1.6); R(c, '#e8e0c8', 9, 9, 2, 2); c.save(); c.translate(10, 10); c.rotate(Math.PI / 4); R(c, '#e8e0c8', 0, -1, 13, 2.2); R(c, '#d0c8b0', 8, 1, 2, 3); R(c, '#d0c8b0', 11, 1, 2, 4); c.restore(); },
     locket: c => { c.strokeStyle = '#3a9a7a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(5, 2); c.quadraticCurveTo(12, 12, 19, 2); c.stroke(); ell(c, '#b8c0c8', 12, 15, 5.5, 6.5); ell(c, '#8a929a', 12, 15, 3.6, 4.6); ell(c, '#c86a2a', 12, 15.5, 2, 2.6); R(c, '#f4f8fa', 9, 11, 2, 1); },
+    pearl: c => { circ(c, 'rgba(255,255,255,.25)', 12, 12, 9); circ(c, '#d8dce8', 12, 12, 6.5); circ(c, '#f4f6fc', 11, 11, 5); circ(c, '#ffffff', 9.5, 9.5, 1.8); circ(c, 'rgba(230,180,200,.5)', 14, 14, 2.5); },
+    bar: c => { c.save(); c.translate(12, 12); c.rotate(-Math.PI / 4); R(c, '#4a4e58', -10, -1.5, 20, 3); R(c, '#7a808c', -10, -1.5, 20, 1); R(c, '#4a4e58', 8, -1.5, 3, 6); R(c, '#3a3e46', -11, -2.5, 3, 5); c.restore(); },
+    draught: c => { R(c, '#8a6a3a', 10.5, 3, 3, 3); R(c, '#2a4a9a', 10, 6, 4, 3); poly(c, '#2a4a9a', [8, 9, 16, 9, 17, 20, 7, 20]); poly(c, '#4a78d8', [9, 12, 15, 12, 16, 19, 8, 19]); R(c, '#e8e0c8', 9, 13, 6, 4); R(c, '#9ab8f0', 9, 10, 1, 8); },
+    pennies: c => { for (const [x, y] of [[9, 14], [15, 10]]) { ell(c, '#6a3e1e', x, y + 1, 5, 4.4); ell(c, '#b06a34', x, y, 5, 4.4); ell(c, '#d08a4a', x - 0.5, y - 0.5, 3.4, 2.9); R(c, '#8a4e24', x - 1.5, y - 0.5, 3, 0.8); } },
     scrap: c => { poly(c, '#efe6cc', [5, 5, 18, 4, 20, 10, 17, 13, 19, 19, 7, 20, 4, 14, 6, 10]); for (let i = 0; i < 4; i++) R(c, '#6a5a3a', 8, 8 + i * 3, i === 3 ? 5 : 8, 0.8); c.strokeStyle = 'rgba(230,240,255,.8)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(18, 4); c.lineTo(22, 1); c.moveTo(4, 14); c.lineTo(1, 16); c.stroke(); },
     icicle: c => { circ(c, 'rgba(190,230,255,.3)', 12, 12, 10); poly(c, '#cfeeff', [9, 3, 15, 4, 13, 22]); poly(c, '#ffffff', [10, 4, 12, 4, 12.5, 16]); R(c, '#e8f8ff', 6, 8, 1, 1); R(c, '#e8f8ff', 17, 13, 1, 1); },
     oldlamp: c => { R(c, '#3a3028', 8, 18, 8, 3); R(c, '#2a2420', 9, 8, 6, 10); R(c, 'rgba(120,110,90,.5)', 10, 9, 4, 8); R(c, '#3a3028', 8, 6, 8, 2); c.strokeStyle = '#3a3028'; c.lineWidth = 1.2; c.beginPath(); c.arc(12, 6, 4, Math.PI, 0); c.stroke(); c.strokeStyle = '#8a8070'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(10, 10); c.lineTo(13, 15); c.stroke(); },

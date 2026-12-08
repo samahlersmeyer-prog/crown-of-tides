@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  const MAX_SCORE = 424;
+  const MAX_SCORE = 426;
 
   const ITEMS = {
     ring: { name: 'Signet ring', desc: 'Your signet ring, carved with the leaping stag of Thornmere. Proof of who you are, to anyone willing to look.' },
@@ -1168,6 +1168,7 @@
       if (!r.die) r.choose = fork(s);
       return r;
     }
+    if (o !== answer(s, 'warren') && s.flags.wstep > 0) { s.flags.wstep = 0; return { say: ['You are sure of this turning, right up to the moment the floor of it folds under you like a card table. A trapdoor: old planks, older hinges.', 'You land on your back in a foot of black water. You are in the Sump, the level below the Warren, where everything the smugglers dropped has been collecting for a hundred years.'], choose: sumpChoice() }; }
     if (o !== answer(s, 'warren')) { s.flags.wstep = 0; return say('The passage winds, forks, doubles back on itself and, a good while later, delivers you to the scratched writing where you started.', 'A long walk, as promised. The smugglers must have had a way of remembering.'); }
     s.flags.wstep = (s.flags.wstep || 0) + 1;
     if (s.flags.wstep < 3) return { say: ['The passage runs straight and dry, and the marks of old lanterns stain the roof. This is the way they came.'], choose: fork(s) };
@@ -2645,6 +2646,25 @@
   Object.assign(MISUSE, { pearl: 'You hold up the pearl. It is admired, briefly, and that is all.', bar: 'There is nothing here to pry, jam or lever. You looked.', draught: 'You are not going to waste a sip of borrowed death on that.', pennies: 'The dead man\'s fare buys one thing only, and it is not for sale here.' });
   Object.assign(APPRAISE, { pearl: 'I told you, lad, I can\'t buy it. Leave it in pledge and take something off the shelf.', bar: 'That\'s mine. I\'d know it in the dark.', draught: 'That\'s mine too. Still corked? Good lad.', pennies: 'Put those AWAY. Eye-pennies. You don\'t show those in a shop, you\'ll have every sailor in Saltmarrow crossing the street.' });
   ['oyster', 'passage'].forEach(p => PEOPLE.add(p));
+  // ---- the Sump: the level under the Warren, reached by a trapdoor on a wrong turn deep in ----
+  const sumpChoice = () => ({ id: 'sump', prompt: 'In the Sump...', options: [['wall', 'Feel along the wall.'], ['light', 'Wade toward the glimmer.'], ['chain', 'Climb the hanging chain.']] });
+  CHOICES.sump = (s, o) => {
+    if (o === 'chain') return say('The chain is slimy, but it was hung by people who used this way out often. Hand over hand, you haul yourself up through a second trapdoor and out beside the scratched writing where you began.', 'A long walk, a short fall, and a long climb. The smugglers must have had a better way of remembering.');
+    if (o === 'wall') return { say: ['Your fingers find scratches in the stone at knee height, cut by somebody sitting exactly where you are sitting. It is the rhyme again: ' + rhyme(s), 'Under it, smaller: "READ IT RIGHT NEXT TIME. — GRUMBO."'], choose: sumpChoice() };
+    const r = brink(s, 'sump', 'You wade toward the glimmer. The water is at your knee, then your belt, and the floor under it is sloping away like the side of a bowl.\n\nYou wade back. Whatever is shining down there has been shining at people for a long time.', 'You wade on toward the glimmer. The floor goes out from under you all at once.\n\nIt was only your own lantern, shining back off deep water. You have found the bottom of the Sump, and it has found you.');
+    return r.die ? r : { say: r.say, choose: sumpChoice() };
+  };
+  DEATHS.push(['the bottom of the Sump', 'The Sump']);
+  // ---- the watcher as a man: a boatman on the docks who offers a faster passage ----
+  ROOMS.docks.spots.unshift({
+    id: 'boatman', name: 'cloaked boatman', rect: [122, 112, 24, 50], at: [112, 168], gone: s => !(lureOn(s, 'boatman_gone') && spyCount(s) >= 2),
+    look: s => { const first = !flag(s, 'boatman_wise'); set(s, 'boatman_wise'); set(s, 'boatman_gone'); if (first) pts(s, 'boatwise', 2); return say('A stooped boatman in a black hooded cloak, beckoning with one thin hand. You look at the hand. There is a silver ring on it, worn low, where a bird would wear one on its leg. There is a black feather caught in the hood.', ['rowan', 'I know that ring. I have seen it on a gull, and on a magpie.'], 'The boatman stops beckoning. Then the cloak falls in on itself, empty, and something black goes up off the pier and away over the roofs, swearing in bird.'); },
+    talk: () => say(['rowan', 'Are you for hire?'], 'The hood nods. A dry voice, like a quill on paper: "The Steward\'s men watch this dock, young sir. My boat lies round the point. Quicker than any map, and no questions. Step this way."', 'It is a kind offer. It is, now you think of it, the first kind offer anyone has made you on this pier.'),
+    hand: s => brink(s, 'boatman', 'You take a step after the boatman. He turns at once to lead you, a little too quickly, and the hand that beckons has a silver ring on it.\n\nYou stop. Perhaps LOOK at him before you get into anything that floats.', 'You follow the boatman round the point and into his boat. He rows you out past the harbor mouth, pulls the bung, and flies away.\n\nIt was free passage. It did not go anywhere you wanted.'),
+    walk: s => ROOMS.docks.spots.find(sp => sp.id === 'boatman').hand(s)
+  });
+  DEATHS.push(['did not go anywhere you wanted', 'Free Passage']);
+  PEOPLE.add('boatman');
   const moreHints = s => { const H = (q, nudge, answer) => ({ q, nudge, answer }), f = k => flag(s, k), h = i => has(s, i);
     if (s.room === 'tidepools' && !f('got_pearl')) return f('oyster_yawn') ? H('The oyster is yawning. Now what?', 'Something is shining inside.', 'Use the Hand on the oyster.') : H('What does the oyster want?', 'It cannot sleep. Nobody ever read it anything dull.', 'Use the Traveller\'s Guide from Bram\'s counter on the oyster.');
     if (s.room === 'shop' && h('pearl')) return H('What is the pearl good for?', 'Bram cannot buy it, but he lends.', 'Give the pearl to Bram, then borrow from the loan shelf. One thing at a time.');

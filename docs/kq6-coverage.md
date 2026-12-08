@@ -69,7 +69,7 @@ Each island needs painted backgrounds, sprites and portraits made the same way a
 
 The original gave its hero walk cycles toward, away from and across the screen, and small acted gestures. Rowan now walks in three views
 (side, toward you, away), reaches or kneels before every Hand and Item action, and gestures while he speaks. Close-up portraits move their jaws while their owner speaks, he falls before the death screen, and the pedlar, Tobble and the baker pace about.
-Still short of the original: its walk cycles had about twice as many frames, and other characters acted out whole scenes.
+His side-on walk is a six-frame stride. Still short of the original: toward and away are three frames each, and other characters do not act out whole scenes.
 
 ## Voices
 
@@ -79,13 +79,11 @@ A line with no clip, or one that includes the player's own name, falls back to t
 
 ## Still not in the game (from a walkthrough of the original)
 
-- A trapdoor to a lower maze level, and a room that is simply dark (the tunnel needs the lantern, which is the same idea).
-- The watcher in human disguises (ours is always a bird).
 - Characters who cross between screens on their own business.
 
 Since this list was first written, all of these went in, in our own form: the oyster and its pearl; Bram's loan shelf (the pearl in pledge,
 one tool out at a time); the Press, a falling-roof passage stopped by jamming its wheels; the dead man's fare and the ferry (play dead with
 Stonesleep, pay with two pennies); a tight corner at the Great Forge that only the Rain Rhyme gets you out of; and charms mixed one
-ingredient at a time, in the order the rhyme names them.
+ingredient at a time, in the order the rhyme names them. Later still: a trapdoor to the Sump under the Warren, and the watcher as a man (a cloaked boatman on the docks).
 
 Also in since this list was first written: the dancing skeletons and their key (the drowned watch), and the mother's keepsake carried up to her daughter (the sea-green locket).

@@ -16,8 +16,8 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Points, with a full score only on the long path | 245 points; long ending needed for all of them | Have |
 | Many deaths, each with its own joke | 30, with a death album and Try again | Have |
 | Guidebook you need for the cliff puzzles | Traveller's Guide you carry; used for one landing | Part |
-| Spells you learn and cast (three, each from collected ingredients) | None | Missing |
-| A second way to finish (short path and long path through the castle) | Short and long endings, but one route into the castle | Part |
+| Spells you learn and cast (three, each from collected ingredients) | The Tidewitch's Primer: Rain Rhyme, Bird-Tongue and the Unbinding, three ingredients each, gathered across the isles | Have |
+| A second way to finish (short path and long path through the castle) | Short and long endings; two ways in: the smugglers' Warren, or the front gate once the Rain Rhyme drives off the guards | Have |
 | Ending that changes with what you did (who is saved, who attends) | Two endings, plus lines for Lord Briar, Queen Maren and Finn if you saved them | Have |
 | Characters who walk, gesture and react | They breathe, bob and hop when speaking; nobody walks | Part |
 | Music that follows the story | One loop per island | Part |
@@ -31,7 +31,7 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Pawn shop "one item at a time" swap | You borrow, return and re-borrow tools all game | Bram trades fixed items, and lends his shears for lace | Part |
 | Book shop: free book, poem, spell book | Clues and a spell source | Guidebook on Bram's counter only | Part |
 | Castle gates, guard dogs, villain's grand entrance | You meet the villain early and are thrown out | Varrick comes out to the gate the first time you ask for the princess | Have |
-| A disguised spy who shadows you all game | Running threat; tricks that kill | Varrick's raven watches from a perch on five screens; it does not yet set traps | Part |
+| A disguised spy who shadows you all game | Running threat; tricks that kill | Varrick's raven watches from five screens; Bird-Tongue makes it talk, give up two secrets and desert him | Have |
 | A bird that carries messages to the princess | Love-letter thread, earns the best ending details | Pip the gull, letter and ribbon | Have |
 | Lamp seller ("old lamps for new") | Needed to beat the villain's servant at the end | None | Missing |
 | Island of wordplay creatures | Many small pun puzzles | Isle of Sayings: an Early Bird, a Bookworm, a Wet Blanket and a Busy Bee with a spelling bee | Have |
@@ -43,12 +43,12 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Mountain island: five-stage logic climb | Guidebook puzzles, climbed on screen | Riddle Stair: liar riddle plus three landings you stand on, each with carved stepping stones and a tablet | Have |
 | Labyrinth with a tile trap and a bull-headed guardian | Maze, dark rooms, a rescue | The Warren, then the Bull Hall: carved floor plates, a clockwork Brass Bull, and Finn the cabin boy to rescue | Have |
 | Winged rulers and an oracle on the summit | Story turn: you are judged, then helped | Oracle on the Isle of Mists; roc and chick at the summit | Part |
-| Hidden island of druids, rain ritual, a night-mare to ride | Reached only late; needs a spell; gateway to the underworld | Isle of Mists exists, with none of this | Missing |
+| Hidden island of druids, rain ritual, a night-mare to ride | Reached only late; needs a spell; gateway to the underworld | No separate island: the rain ritual is the Rain Rhyme, and a wisp tamed by true fire is the ride down to the Drowned Court | Part |
 | Underworld: ghosts, a ferryman, a riddle gate, a challenge to its lord | Optional deep chapter; saves two people; changes the ending | The Drowned Court: the Tollman, the Rib Gate's riddle, the Tide King; frees Queen Maren and changes the ending | Have |
 | Castle, short way in: disguise through the front | Quick finish, lesser ending | Servant's tabard through the kitchen | Have |
 | Castle, long way in: painted door, cellar, secret passages, a friend inside | Full finish; spy holes, a lamp swap, evidence | Smugglers' tunnel, cellar, study, letter | Part |
 | Wedding interrupted, chase up the tower | Climax | Same shape | Have |
-| Villain's servant turned with a swap; sword fight; the princess helps | Final three beats | Mirror shell turns the spell; no fight, no servant | Part |
+| Villain's servant turned with a swap; sword fight; the princess helps | Final three beats | Mirror shell turns the spell; the Unbinding frees Elowen to join the fight; no sword duel or lamp swap | Part |
 | Sleeping/lost parents restored on the long path | Best-ending payoff | King woken with the feather | Have |
 
 ## Build order from here

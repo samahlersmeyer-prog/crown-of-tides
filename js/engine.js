@@ -349,6 +349,7 @@
   let invSel = null, invVerb = 'look', combining = false;
   function invSay(r) {
     if (r.map) { closePanels(); openMap(); return; }
+    if (r.choose || r.go || r.die) { closePanels(); snapshot = clone(s); apply(r, s.score); return; }   // opening the spell book leaves the bag
     if (r.sound === 'whistle') tone([659, 784, 988], 'sine', 0.22, 0.06);
     $('inv-desc').textContent = (r.say || []).map(l => Array.isArray(l) ? `“${l[1]}”` : l).join(' ');
   }
@@ -552,7 +553,7 @@
   function win(kind) {
     sfx.win(); M.start('title'); localStorage.removeItem(key('auto')); playing = false;
     $('end-title').textContent = ENDINGS[kind][0];
-    $('end-text').textContent = nameIt(ENDINGS[kind][1]) + (s.flags.briar_free ? '\n\nLord Briar stands at the king\'s right hand again, and the castle gardens are white with winter roses.' : '') + (s.flags.maren_free ? '\n\nAnd when the king opens his eyes, the first face he sees is Queen Maren\'s, three years lost to the sea and home at last. Elowen does not let go of her mother\'s hand for a week.' : '') + (s.flags.finn_free ? '\n\nFinn is made an admiral. It is an honorary rank, and he has to be in bed by eight.' : '');
+    $('end-text').textContent = nameIt(ENDINGS[kind][1]) + (s.flags.briar_free ? '\n\nLord Briar stands at the king\'s right hand again, and the castle gardens are white with winter roses.' : '') + (s.flags.maren_free ? '\n\nAnd when the king opens his eyes, the first face he sees is Queen Maren\'s, three years lost to the sea and home at last. Elowen does not let go of her mother\'s hand for a week.' : '') + (s.flags.elowen_unbound ? '\n\nThe silver candlestick is mounted over the throne, slightly bent. Elowen will not hear of having it straightened.' : '') + (s.flags.finn_free ? '\n\nFinn is made an admiral. It is an honorary rank, and he has to be in bed by eight.' : '');
     $('end-stats').textContent = `Time: ${clock(s.secs || 0)}. Deaths found: ${album().length} of ${G.DEATHS.length}.` + (kind === 'short' ? ' There is a happier ending to find.' : '');
     postScore(true);
     $('end-score').textContent = `Final score: ${s.score} of ${G.MAX_SCORE}`;

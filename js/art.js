@@ -1308,6 +1308,7 @@
       { y: 93, d: c => creature(c, 'pawn', 160, 93, 24) }
     ]
   };
+  rooms.stair = { bg: wash(['#98c8e0', '#c8a878', '#a8845a', '#8a6a48', '#6a5038']) };
   rooms.thorngate = { bg: wash(['#98c8e0', '#a8c8a0', '#7a9a5a', '#a89060', '#8a7a4a']) };
   rooms.thorngarden = {
     bg: wash(['#c8b088', '#a87a4a', '#7a6a4a', '#8a8a7a', '#6a6a5a']),

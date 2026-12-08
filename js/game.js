@@ -1084,13 +1084,13 @@
   function climb(s, side) {
     if (side === s.flags.safe) {
       if (flag(s, 'land3')) return { say: ['You climb the ' + side + ' stair, past the three landings you have already beaten, and try not to look smug about it.'], go: LEDGE };
-      return { say: ['You climb the ' + side + ' stair. It winds up around the spire, solid as the island itself, as far as the first landing.', 'There the builders stopped being helpful.'], choose: landing(s) };
+      return { say: ['You climb the ' + side + ' stair. It winds up around the spire, solid as the island itself, as far as a landing.', 'There the builders stopped being helpful.'], go: STAIR };
     }
     return { die: 'You climb the ' + side + ' stair. Halfway up, the step under your foot crumbles to dust, and then the next, and then all of them.\n\nFrom below, faintly, you hear one of the sentinels laughing.' };
   }
 
   // ---- the Riddle Stair: three landings above the sentinels; every game draws its own puzzles ----
-  const LEDGE = { to: 'ledge', x: 44, y: 172 };
+  const LEDGE = { to: 'ledge', x: 44, y: 172 }, STAIR = { to: 'stair', x: 72, y: 146 };
   const DOWN = ['down', 'Climb back down'];
   // Landing one is answered from the smugglers' signs in Bram's guidebook.
   const LORE = [['gear', 'STEP WHERE THE FIRE NEVER DIES.'], ['mist', 'STEP WHERE THE LIGHTS MUST NOT BE FOLLOWED.'], ['shell', 'STEP WHERE ONLY MUSIC IS ANSWERED.']];
@@ -1114,13 +1114,13 @@
     return null;
   }
   function landing(s) {
-    if (!flag(s, 'land1')) return { id: 'land1', prompt: 'THE FIRST LANDING\n\nThe stair ends at a gap. Four stepping stones cross it, each cut with a smugglers\' sign. Above them is carved:\n\n“' + pickOf(LORE, s.flags.lore)[1] + '”', options: SIGNS.concat([DOWN]) };
+    if (!flag(s, 'land1')) return { id: 'land1', prompt: 'THE FIRST LANDING\n\nThe stair ends at a gap. Four stepping stones cross it, each cut with a smugglers\' sign. On the tablet above them is carved:\n\n“' + pickOf(LORE, s.flags.lore)[1] + '”', options: SIGNS.concat([DOWN]) };
     if (!flag(s, 'land2')) {
       const v = (s.flags.steps || 0) % 3, [x, y, z] = [BEASTS[v], BEASTS[(v + 1) % 3], BEASTS[(v + 2) % 3]].map(b => b.toUpperCase());
-      return { id: 'land2', prompt: `THE SECOND LANDING\n\nThree steps lead on, carved with a gull, a crab and a fish. Over them: “ONLY ONE OF US TELLS THE TRUTH. ONLY ONE OF US WILL HOLD YOU.”\n\nThe ${x} step says: “I WILL HOLD YOU.”\nThe ${y} step says: “I WILL NOT HOLD YOU.”\nThe ${z} step says: “THE ${x} WILL NOT HOLD YOU.”`, options: BEASTS.map(b => [b, 'The ' + b + ' step']).concat([DOWN]) };
+      return { id: 'land2', prompt: `THE SECOND LANDING\n\nThree of the stepping stones are carved: a gull, a crab and a fish. The fourth is bare. The tablet reads: “ONLY ONE OF US TELLS THE TRUTH. ONLY ONE OF US WILL HOLD YOU.”\n\nThe ${x} step says: “I WILL HOLD YOU.”\nThe ${y} step says: “I WILL NOT HOLD YOU.”\nThe ${z} step says: “THE ${x} WILL NOT HOLD YOU.”`, options: BEASTS.map(b => [b, 'The ' + b + ' step']).concat([DOWN]) };
     }
     const [seq, , opts] = pickOf(COUNTS, s.flags.count);
-    return { id: 'land3', prompt: `THE THIRD LANDING\n\nThe last flight is numbered, step by step, in a mason\'s neat hand: ${seq.join(', ')}... and then four steps side by side, each with a different number. Three of them are painted plaster.`, options: opts.map(n => [String(n), 'The step marked ' + n]).concat([DOWN]) };
+    return { id: 'land3', prompt: `THE THIRD LANDING\n\nThe steps behind you were numbered in a mason\'s neat hand: ${seq.join(', ')}. The four stepping stones ahead each carry a different number. Three of them are painted plaster.`, options: opts.map(n => [String(n), 'The step marked ' + n]).concat([DOWN]) };
   }
   const LAND_WIN = {
     land1: 'You think of the pamphlet on Bram\'s counter, and step onto the stone with the right sign. It holds like bedrock. The other three, you now notice, are floating.',
@@ -1159,6 +1159,44 @@
     set(s, 'warren'); pts(s, 'warren', 5);
     return { say: ['The last passage climbs, turns once, and ends at a wall of barrels. You have come through the Warren.', 'With a stub of chalk from the floor you mark the three turnings on your way. You will not need the rhyme again.'], go: { to: 'cellar', x: 30, y: 176 } };
   }
+
+  // ---- the Riddle Stair as a place: one landing, four stepping stones, a tablet. Each solved landing leads to the next. ----
+  const landingId = s => !flag(s, 'land1') ? 'land1' : !flag(s, 'land2') ? 'land2' : 'land3';
+  // What is carved on each of the four stones of the landing you are standing on (null = bare).
+  function stairView(s) {
+    const id = landingId(s);
+    if (id === 'land1') return { id, stones: SIGNS.map(x => x[0]) };
+    if (id === 'land2') return { id, stones: BEASTS.concat([null]) };
+    return { id, stones: pickOf(COUNTS, s.flags.count)[2].map(String) };
+  }
+  const CARVED = { crown: 'a crown', mist: 'a curl of mist', gear: 'a gear', shell: 'a shell', gull: 'a gull', crab: 'a crab', fish: 'a fish' };
+  const stoneFor = s => 'stone' + (stairView(s).stones.indexOf(answer(s, landingId(s))) + 1);
+  function stepOn(s, i) {
+    const v = stairView(s), opt = v.stones[i] || 'bare';
+    const r = CHOICES[v.id](s, opt);
+    delete r.choose;
+    if (flag(s, v.id) && v.id !== 'land3') { r.say.push('You cross, stone by stone, and do not look down. The stair climbs on to another landing, and another gap.'); r.go = STAIR; }
+    return r;
+  }
+  const STONE = (i, rect) => ({
+    id: 'stone' + (i + 1), name: ['first', 'second', 'third', 'fourth'][i] + ' stone', rect, at: [108, 138],
+    look: s => { const c = stairView(s).stones[i]; return say(c ? 'A stepping stone over the gap, carved with ' + (CARVED[c] || 'the number ' + c) + '.' : 'A stepping stone with nothing carved on it at all. The inscription does not mention it. That is not reassuring.'); },
+    hand: s => stepOn(s, i), walk: s => stepOn(s, i),
+    talk: () => say('You ask the stone whether it will hold. Stones on this stair know the answer and enjoy not telling.')
+  });
+  ROOMS.stair = {
+    outdoors: true, name: 'The Riddle Stair', isle: 'sentinels', scale: [134, 0.8, 150, 0.86],
+    walk: [50, 134, 112, 150],
+    enter: s => once(s, 'seen_' + landingId(s), [landing(s).prompt.replace(/^THE (\w+) LANDING\n\n/, (m, n) => 'The ' + n.toLowerCase() + ' landing. ')]),
+    spots: [
+      { id: 'down', name: 'stair down', rect: [0, 152, 78, 48], at: [56, 148], exit: { to: 'sentbase', x: 160, y: 170 }, look: () => say('The stair back down to the sentinels. One of them will be smirking.'), hand: () => say('You grip the rock. Going down is easy. It is the other direction that needs thinking.'), talk: () => say('You call down the stair. A stone voice calls back, "GIVEN UP?" You do not dignify that.') },
+      { id: 'tablet', name: 'carved tablet', rect: [160, 26, 52, 58], look: s => say(landing(s).prompt.replace(/^THE \w+ LANDING\n\n/, '')), hand: () => say('The tablet is out of reach across the gap, which is probably deliberate.'), talk: s => say('You read the inscription aloud. It sounds no kinder out loud.') },
+      { id: 'gap', name: 'the gap', rect: [118, 140, 80, 60], look: () => say('A gap in the stair, straight down to white water. Gulls are flying below you. You count four stepping stones and one right answer.'), hand: () => say('You drop a pebble. You stop listening for it after a while.'), talk: () => say('You shout into the gap. The sea shouts back, from a long way down.') },
+      { id: 'up', name: 'stair up', rect: [250, 30, 70, 80], look: () => say('Beyond the gap the stair climbs on toward the summit. So near. Four stones away.'), hand: () => say('It is on the far side of the gap. Everything you want is on the far side of the gap.'), talk: () => say('You promise the upper stair you will be there shortly. It has heard that before.') },
+      sea([0, 60, 80, 50]),
+      STONE(0, [108, 120, 28, 22]), STONE(1, [141, 116, 28, 22]), STONE(2, [172, 111, 28, 22]), STONE(3, [201, 106, 28, 22])
+    ]
+  };
 
   const leaveChoice = { id: 'leave', prompt: 'Leave the tower with Elowen, and the king still asleep?', options: [['go', 'Yes, it\'s over'], ['stay', 'No, not yet']] };
 
@@ -1887,6 +1925,6 @@
     return H('Where did Wren go?', 'She rowed for the Isle of Thorns.', 'Go back to the walled garden on the Isle of Thorns, then talk to Lord Briar.');
   }
 
-  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: allHints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate };
+  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: allHints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(this);

@@ -82,13 +82,24 @@
   }
   // Painted sprites (assets/sprites/*.png, cut from AI-painted sheets) replace the pixel figures when loaded.
   const SPR = {};
-  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; SPR[n] = im; });
+  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
+  // What the engine knows this frame: the clock, who is speaking, who just started, and who must hold still.
+  const live = { t: 0, talker: null, since: 0, still: [], calm: false };
   const sprReady = n => SPR[n] && SPR[n].complete && SPR[n].naturalWidth > 0;
   function drawSprite(c, im, x, y, H, mirror) {
     const W = im.naturalWidth * H / im.naturalHeight, X = Math.round(x), Y = Math.round(y);
     ell(c, 'rgba(10,6,4,.32)', x, y, W * 0.38, H * 0.05);
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    if (mirror) { c.translate(X, 0); c.scale(-1, 1); c.drawImage(im, -W / 2, Y - H, W, H); } else c.drawImage(im, X - W / 2, Y - H, W, H);
+    // Nobody stands like a cut-out: everyone breathes, whoever is speaking bobs, and they start with a little hop.
+    const n = im.who || '', alive = !n.startsWith('rowan') && !live.still.includes(n);
+    let lift = 0, sy = 1;
+    if (alive) {
+      const talking = live.talker && (n === live.talker || n.startsWith(live.talker + '_')), slow = n.includes('sleep') ? 0.5 : 1;
+      if (!live.calm) sy = 1 + 0.014 * Math.sin(live.t * 2.1 * slow + x * 0.37);
+      if (talking) { const p = (live.t - live.since) / 0.32; lift = (p < 1 ? Math.sin(Math.PI * p) * H * 0.12 : 0) + (live.calm ? 0 : Math.abs(Math.sin(live.t * 7)) * 0.9); }
+    }
+    c.translate(mirror ? X : 0, Y - lift); c.scale(mirror ? -1 : 1, sy);
+    c.drawImage(im, mirror ? -W / 2 : X - W / 2, -H, W, H);
     c.restore();
   }
   const creature = (c, n, x, y, H, mirror) => { if (!sprReady(n)) return false; drawSprite(c, SPR[n], x, y, H, mirror); return true; };
@@ -1366,5 +1377,5 @@
     ribbon: c => { c.strokeStyle = '#2f8a7a'; c.lineWidth = 3; c.beginPath(); c.moveTo(3, 6); c.bezierCurveTo(12, 0, 10, 14, 20, 8); c.stroke(); c.beginPath(); c.moveTo(12, 9); c.bezierCurveTo(8, 14, 16, 16, 9, 22); c.stroke(); c.strokeStyle = '#7fd0c0'; c.lineWidth = 1; c.beginPath(); c.moveTo(4, 5.5); c.bezierCurveTo(11, 1, 10, 12, 19, 7.5); c.stroke(); }
   };
 
-  root.Art = { rooms, player, items, figure, portrait, chart, MAP_SPOTS, cine, vignette, flame, creature };
+  root.Art = { live, rooms, player, items, figure, portrait, chart, MAP_SPOTS, cine, vignette, flame, creature };
 })(this);

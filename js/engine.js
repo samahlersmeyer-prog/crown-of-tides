@@ -106,9 +106,11 @@
 
   function nextMsg() {
     hush();
-    if (!queue.length) { $('msg').hidden = true; busy = false; const f = afterMsgs; afterMsgs = null; if (f) f(); return; }
+    if (!queue.length) { A.live.talker = null; $('msg').hidden = true; busy = false; const f = afterMsgs; afterMsgs = null; if (f) f(); return; }
     busy = true;
     const line = queue.shift(), who = Array.isArray(line) ? line[0] : null, text = nameIt(Array.isArray(line) ? line[1] : line);
+    const speaker = who === 'rowan' ? null : who;
+    if (speaker !== A.live.talker) { A.live.talker = speaker; A.live.since = performance.now() / 1000; }
     const pc = $('portrait'), p = pc.getContext('2d');
     p.clearRect(0, 0, pc.width, pc.height);
     pc.hidden = !(who && A.portrait(p, who));
@@ -243,7 +245,7 @@
     cliffs: 'Windy cliffs high above the sea. A strange doorway is carved into the rock face.',
     square: 'The village square of Saltmarrow, in the shadow of Tidewater Castle.',
     shop: 'A cluttered little curio shop that smells of salt and old rope.',
-    docks: 'Weathered docks. A ferry waits at the end of the pier, and a path runs south along the shore to the lighthouse.',
+    docks: 'Weathered docks. A ferry lies tied up at the end of the pier, and a path runs south along the shore to the lighthouse.',
     lighthouse: 'The lamp room at the top of the lighthouse, with windows on every side.',
     mistshore: 'A gloomy, misty shore. Something about this island makes the hair on your neck stand up.',
     oracle: 'A grotto lit by a glowing pool and a few guttering candles.',
@@ -439,7 +441,7 @@
   $('m-about').addEventListener('click', () => openPanel('about'));
 
   function startFrom(state) {
-    s = state; invCount = s.inv.length; item = null; walking = null; scene = null; mapOpen = false; setVerb('walk'); closePanels(); busy = false;
+    s = G.migrate(state); invCount = s.inv.length; item = null; walking = null; scene = null; mapOpen = false; setVerb('walk'); closePanels(); busy = false;
     updateScore(); status(); renderItem(); syncMapBtn(); fade = 1; M.start(themeFor()); playing = true;
   }
   function newGame() { startFrom(G.newState()); showMsgs(G.enter(s, { to: 'beach', x: 160, y: 172 }) || []); }
@@ -549,10 +551,12 @@
   $('e-again').addEventListener('click', newGame);
 
   // ---------- render loop ----------
+  A.live.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const t = now / 1000;
+    A.live.t = t; A.live.still = s.flags.clock ? [] : ['baker', 'fishmonger'];   // the Isle of Clocks stands frozen until its clock runs
     document.body.classList.toggle('cine', !!scene);
     if (typeof scene === 'function') scene(cx, s, t);
     else {

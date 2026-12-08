@@ -82,7 +82,7 @@
   }
   // Painted sprites (assets/sprites/*.png, cut from AI-painted sheets) replace the pixel figures when loaded.
   const SPR = {};
-  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren', 'tollman', 'tideking', 'maren', 'finn', 'bookworm', 'earlybird', 'wetblanket', 'busybee'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
+  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren', 'tollman', 'tideking', 'maren', 'finn', 'bookworm', 'earlybird', 'wetblanket', 'busybee', 'pedlar', 'spygull', 'spymagpie', 'spyowl', 'spycormorant'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
   // What the engine knows this frame: the clock, who is speaking, who just started, and who must hold still.
   const live = { t: 0, talker: null, since: 0, still: [], calm: false };
   const sprReady = n => SPR[n] && SPR[n].complete && SPR[n].naturalWidth > 0;
@@ -1203,6 +1203,7 @@
 
   // ---------- talker portraits (drawn into 56x56) ----------
   const P = {
+    pedlar: { bg: '#6a5a3a', skin: '#e8b890', hair: '#e8e8e0', shirt: '#7a6a4a', hat: '#6a5a40' },
     tollman: { bg: '#1a2a34', skin: '#8a9094', hair: '#30363a', shirt: '#5a6064', hat: '#4a5054' },
     tideking: { bg: '#123a44', skin: '#4a8a80', hair: '#4a7a3a', shirt: '#7a6a3a' },
     maren: { bg: '#2a5a54', skin: '#f0d0b8', hair: '#b85a2a', long: true, shirt: '#6a9a8a' },
@@ -1329,6 +1330,7 @@
       { y: 100, d: c => creature(c, 'busybee', 202, 100 + Math.sin(t * 3) * 2, 22, true) }
     ].concat(s.flags.blanket_dry ? [] : [{ y: 168, d: c => creature(c, 'wetblanket', 226, 168, 34, true) }], s.flags.worm_out ? [{ y: 121, d: c => creature(c, 'bookworm', 116, 121, 26) }] : [])
   };
+  rooms.thornshore = { bg: wash(['#e8e0c0', '#a8c8a0', '#7a9a5a', '#d8c088', '#c8a868']) };
   rooms.stair = { bg: wash(['#98c8e0', '#c8a878', '#a8845a', '#8a6a48', '#6a5038']) };
   rooms.thorngate = { bg: wash(['#98c8e0', '#a8c8a0', '#7a9a5a', '#a89060', '#8a7a4a']) };
   rooms.thorngarden = {
@@ -1337,7 +1339,7 @@
       ? [{ y: 172, d: c => creature(c, 'briar', 228, 172, 48, true) }, { y: 170, d: c => creature(c, 'wren', 92, 170, 42) }]
       : [{ y: 172, d: c => creature(c, 'beast', 228, 172, 60, true) }]
   };
-  { const was = rooms.square.actors; rooms.square.actors = (s, t) => was(s, t).concat(s.flags.wren_gone ? [] : [{ y: 180, d: c => creature(c, 'wren', 134, 180, 40) }], live.talker === 'varrick' ? [{ y: 163, d: c => creature(c, 'varrick', 284, 163, 50) }] : []); }
+  { const was = rooms.square.actors; rooms.square.actors = (s, t) => was(s, t).concat(s.flags.wren_gone ? [] : [{ y: 180, d: c => creature(c, 'wren', 134, 180, 40) }], live.talker === 'varrick' ? [{ y: 163, d: c => creature(c, 'varrick', 284, 163, 50) }] : [], [{ y: 188, d: c => creature(c, 'pedlar', 38, 188, 46) }]); }
 
   // ---------- the sea chart ----------
   const MAP_SPOTS = { crown: [104, 104, 34], mists: [222, 60, 26], clocks: [240, 146, 26], sentinels: [56, 44, 22], reef: [60, 160, 24], checker: [156, 168, 22], thorns: [284, 104, 22], sayings: [186, 122, 16] };
@@ -1436,6 +1438,10 @@
     cog: c => { c.fillStyle = '#b8862a'; for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; c.fillRect(12 + Math.cos(an) * 8 - 2, 12 + Math.sin(an) * 8 - 2, 4, 4); } circ(c, '#d8a84a', 12, 12, 7.5); circ(c, '#8a6420', 12, 12, 3); circ(c, '#f0d080', 10, 10, 1.3); },
     blacksand: c => { poly(c, '#e8e0d0', [5, 9, 19, 9, 21, 20, 3, 20]); poly(c, '#c8c0b0', [9, 9, 15, 9, 14, 5, 10, 5]); R(c, '#8a2a2a', 8, 9, 8, 1.5); for (const [x, y] of [[8, 14], [12, 16], [15, 13], [10, 18], [16, 17]]) R(c, '#1a1a22', x, y, 1.5, 1.5); },
     tear: c => { circ(c, 'rgba(120,255,200,.3)', 12, 13, 10); c.fillStyle = '#bfeee0'; c.beginPath(); c.moveTo(12, 3); c.bezierCurveTo(19, 12, 18, 21, 12, 21); c.bezierCurveTo(6, 21, 5, 12, 12, 3); c.fill(); circ(c, '#3fae8a', 12, 15, 2.6); circ(c, '#fff', 10, 11, 1.2); },
+    scrap: c => { poly(c, '#efe6cc', [5, 5, 18, 4, 20, 10, 17, 13, 19, 19, 7, 20, 4, 14, 6, 10]); for (let i = 0; i < 4; i++) R(c, '#6a5a3a', 8, 8 + i * 3, i === 3 ? 5 : 8, 0.8); c.strokeStyle = 'rgba(230,240,255,.8)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(18, 4); c.lineTo(22, 1); c.moveTo(4, 14); c.lineTo(1, 16); c.stroke(); },
+    icicle: c => { circ(c, 'rgba(190,230,255,.3)', 12, 12, 10); poly(c, '#cfeeff', [9, 3, 15, 4, 13, 22]); poly(c, '#ffffff', [10, 4, 12, 4, 12.5, 16]); R(c, '#e8f8ff', 6, 8, 1, 1); R(c, '#e8f8ff', 17, 13, 1, 1); },
+    oldlamp: c => { R(c, '#3a3028', 8, 18, 8, 3); R(c, '#2a2420', 9, 8, 6, 10); R(c, 'rgba(120,110,90,.5)', 10, 9, 4, 8); R(c, '#3a3028', 8, 6, 8, 2); c.strokeStyle = '#3a3028'; c.lineWidth = 1.2; c.beginPath(); c.arc(12, 6, 4, Math.PI, 0); c.stroke(); c.strokeStyle = '#8a8070'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(10, 10); c.lineTo(13, 15); c.stroke(); },
+    newlamp: c => { R(c, '#c8962a', 8, 18, 8, 3); R(c, '#1a1a22', 9, 8, 6, 10); R(c, '#f0c040', 11, 11, 2, 4); R(c, '#c8962a', 8, 6, 8, 2); c.strokeStyle = '#e2b23a'; c.lineWidth = 1.2; c.beginPath(); c.arc(12, 6, 4, Math.PI, 0); c.stroke(); R(c, '#fff3c4', 9, 18, 2, 1); },
     seaglass: c => { circ(c, 'rgba(120,230,190,.3)', 12, 12, 10); poly(c, '#3fae8a', [6, 9, 14, 5, 20, 11, 17, 19, 8, 18]); poly(c, '#8fe0c0', [8, 10, 13, 7, 16, 10, 10, 13]); R(c, '#e8fff6', 9, 9, 3, 1); },
     parchment: c => { R(c, '#f4ead2', 5, 3, 13, 18); R(c, '#d8ccb0', 5, 3, 13, 2); R(c, '#d8ccb0', 5, 19, 13, 2); c.save(); c.translate(17, 17); c.rotate(-0.7); R(c, '#2a2a2a', -1, -7, 3, 10); R(c, '#111', -1, 2, 3, 2); c.restore(); },
     reply: c => { R(c, '#f4ead2', 3, 6, 18, 13); for (let i = 0; i < 3; i++) R(c, '#8a7a5a', 6, 9 + i * 3, 12 - i * 3, 0.8); R(c, '#2f8a7a', 3, 15, 18, 2); circ(c, '#2f8a7a', 16, 16, 2.5); },

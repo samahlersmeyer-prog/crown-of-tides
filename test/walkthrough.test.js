@@ -27,24 +27,24 @@ function toTower(s) {
     ['bram', 'item', 'bottle'], ['door', 'walk'], ['inn', 'walk'], ['marla', 'talk'], ['fennick', 'talk'], ['jar', 'hand'], ['out', 'walk'],
     ['@sail', 'mists'],
     ['glowcaps', 'hand'], ['cave', 'walk'], ['sibyl', 'talk'], ['sibyl', 'item', 'conch'], ['out', 'walk'],
-    ['west', 'walk'], ['weft', 'item', 'glowcap'], ['stinkhorn', 'hand'], ['east', 'walk'],
+    ['west', 'walk'], ['weft', 'item', 'glowcap'], ['web', 'hand'], ['stinkhorn', 'hand'], ['east', 'walk'],
     ['@sail', 'crown'], ['west', 'walk'], ['inn', 'walk'], ['fennick', 'item', 'thread'], ['out', 'walk'],
     ['@sail', 'clocks'],
     ['workshop', 'walk'], ['pim', 'talk'], ['door', 'walk'], ['tower', 'walk'], ['gear', 'item', 'oilcan'], ['out', 'walk'],
     ['fishmonger', 'talk'], ['workshop', 'walk'], ['pim', 'talk'], ['bench', 'hand'], ['back', 'walk'], ['forge', 'item', 'emptylantern'], ['west', 'walk'], ['door', 'walk'],
     // the two optional isles: settle the queens, pass the archer, cut the rose, fetch Wren, free the Champion
-    ['@sail', 'checker'], ['poppies', 'hand'], ['chalk', 'hand'], ['redqueen', 'item', 'chalk'], ['chalk', 'hand'], ['whitequeen', 'item', 'poppy'], ['pawn', 'talk'],
+    ['@sail', 'checker'], ['poppies', 'hand'], ['chalk', 'hand'], ['redqueen', 'item', 'chalk'], ['chalk', 'hand'], ['whitequeen', 'item', 'poppy'], ['pawn', 'talk'], ['whitethrone', 'hand'],
     ['@sail', 'crown'], ['west', 'walk'], ['shop', 'walk'], ['bram', 'item', 'lace'], ['door', 'walk'],
     // the Isle of Sayings: dry the Wet Blanket, meet the Bookworm, take his primer and its ingredients, win the spelling bee
     ['@sail', 'sayings'], ['blanket', 'item', 'lantern'], ['bookworm', 'talk'], ['@choose', 'talk_bookworm', 'book'], ['@choose', 'talk_bookworm', 'bye'],
     ['daisies', 'hand'], ['toadstools', 'hand'],
     ['bee', 'talk'], ['@choose', 'bee1', 'lighthouse'], ['@choose', 'bee2', 'sorcerer'], ['@choose', 'bee3', 'treasure'],
     ['@sail', 'clocks'], ['tower', 'walk'], ['gears', 'hand'], ['out', 'walk'],
-    ['@sail', 'thorns'], ['wall', 'hand'], ['archer', 'item', 'shield'], ['gate', 'walk'], ['beast', 'talk'], ['@choose', 'talk_beast', 'wren'], ['@choose', 'talk_beast', 'bye'], ['roses', 'item', 'shears'],
+    ['@sail', 'thorns'], ['brook', 'item', 'icicle'], ['brook', 'walk'], ['wall', 'hand'], ['archer', 'item', 'shield'], ['gate', 'walk'], ['beast', 'talk'], ['@choose', 'talk_beast', 'wren'], ['@choose', 'talk_beast', 'bye'], ['roses', 'item', 'shears'],
     // two charms in the square: turn the Steward's raven, then rain the guards off the gate
     ['@sail', 'crown'], ['west', 'walk'], ['guards', 'talk'], ['wren', 'item', 'rose'],
     ['@inv', 'primer', 'hand'], ['@choose', 'spell', 'birds'], ['@inv', 'primer', 'hand'], ['@choose', 'spell', 'rain'],
-    ['@sail', 'thorns'], ['gate', 'walk'], ['briar', 'talk'], ['@choose', 'talk_briar', 'bye'],
+    ['@sail', 'thorns'], ['brook', 'walk'], ['gate', 'walk'], ['briar', 'talk'], ['@choose', 'talk_briar', 'bye'],
     ['@sail', 'crown'], ['shore', 'walk'], ['hester', 'item', 'lantern'], ['down', 'walk']
   ]);
   assert(G.has(s, 'crest') && s.flags.briar_free, 'the Champion should be free and his crest in hand');
@@ -90,9 +90,9 @@ function toTower(s) {
     recording = was;
     if (recording) SOLUTION.push(['tunnel', (st, attempt) => { if (st.flags.warren) return attempt(st, c => G.act(c, 'stairs', 'walk')); const way = [0, 1, 2]; attempt(st, c => { let r = G.act(c, 'stairs', 'walk'); for (const i of way) { if (!r.choose) break; r = G.choose(c, 'warren', G.answer(c, 'warren')); } return r; }); }]);
       if (recording) for (let i = 0; i < 3; i++) SOLUTION.push(['bullhall', (st, attempt) => { if (!st.flags.bull_done) attempt(st, c => G.act(c, G.plateFor(c), 'walk')); }]); }
-  play(s, [['cage', 'item', 'shears'], ['stairs', 'walk'], ['stone', 'hand'], ['keys', 'hand'],
-    ['back', 'walk'], ['back', 'walk'], ['east', 'walk'], ['east', 'walk'], ['fountain', 'item', 'coin'], ['west', 'walk'], ['west', 'walk'], ['door', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'],
-    ['hound', 'item', 'songsheet'], ['study', 'item', 'keys'], ['study', 'walk'], ['desk', 'hand'], ['out', 'walk'],
+  play(s, [['cage', 'item', 'shears'], ['lamp', 'hand'], ['stairs', 'walk'], ['stone', 'hand'], ['keys', 'hand'],
+    ['back', 'walk'], ['back', 'walk'], ['east', 'walk'], ['east', 'walk'], ['fountain', 'item', 'coin'], ['pedlar', 'item', 'oldlamp'], ['west', 'walk'], ['west', 'walk'], ['door', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'],
+    ['hound', 'item', 'songsheet'], ['chink', 'look'], ['study', 'item', 'keys'], ['study', 'walk'], ['lamp', 'item', 'newlamp'], ['desk', 'hand'], ['out', 'walk'],
     ['kitchen', 'walk'], ['bertha', 'item', 'ring'], ['out', 'walk'],
     ['arch', 'walk'], ['doors', 'walk'],
     ['orla', 'item', 'letter']]);
@@ -356,6 +356,19 @@ for (const s0 of [fresh(), (() => { const z = fresh(); toTower(z); return z; })(
   // ingredients can always be picked again, so no charm can strand you
   const q = G.newState(); q.room = 'checker'; G.act(q, 'chalk', 'hand'); G.act(q, 'redqueen', 'item', 'chalk'); assert(!G.has(q, 'chalk') && G.findSpot(q, 'chalk')); G.act(q, 'chalk', 'hand'); assert(G.has(q, 'chalk'));
   assert(G.act(q, 'redqueen', 'item', 'chalk').say && G.has(q, 'chalk'), 'the Red Queen only wants one'); }
+// The five: the brook warns before it scalds and only throne ice cools it; the lamp swap buys one mistake in the duel; the spy changes feathers.
+{ const b = G.newState(); b.room = 'thornshore'; b.inv = ['icicle', 'kelp'];
+  assert(!G.act(b, 'brook', 'walk').die && G.act(b, 'brook', 'walk').die, 'the brook warns, then scalds');
+  G.act(b, 'brook', 'item', 'kelp'); assert(!b.flags.brook_cool); G.act(b, 'brook', 'item', 'icicle'); assert(b.flags.brook_cool && G.act(b, 'brook', 'walk').go.to === 'thorngate');
+  const k = G.newState(); k.room = 'checker'; G.act(k, 'whitethrone', 'hand'); assert(G.has(k, 'icicle'), 'the white throne gives ice, and gives it again'); k.inv = []; G.act(k, 'whitethrone', 'hand'); assert(G.has(k, 'icicle'));
+  const d = G.newState(); d.room = 'tower'; d.inv = ['mirror']; d.flags.lamp_swapped = true; G.act(d, 'varrick', 'item', 'mirror');
+  const free = G.choose(d, 'duel1', 'low'); assert(!free.die && !d.flags.warn_duel && free.choose.id === 'duel1', 'the swapped lamp forgives one mistake');
+  assert(d.flags.lamp_luck && G.choose(d, 'duel1', 'low').say && d.flags.warn_duel, 'but only one');
+  const y = G.newState(); y.flags.met_varrick = true; const names = Object.keys(G.DISGUISE).map(r => { y.room = r; return G.findSpot(y, 'spy').name; });
+  assert.strictEqual(new Set(names).size, 5, 'a different bird on every perch');
+  y.room = 'beach'; const one = G.act(y, 'spy', 'look').say.join(' '); y.room = 'checker'; G.act(y, 'spy', 'look'); y.room = 'stair'; const three = G.act(y, 'spy', 'look').say.join(' ');
+  assert(/Odd\./.test(one) && /changes its feathers/.test(three), 'the more disguises you spot, the surer you are');
+  const c = G.newState(); c.room = 'corridor'; assert(G.act(c, 'chink', 'look').say.some(l => Array.isArray(l) && l[0] === 'varrick') && c.flags.peeked); }
 // Every item needs a drawing: the bag draws each one, and a missing icon once locked it for good.
 { const art = require('fs').readFileSync(__dirname + '/../js/art.js', 'utf8'), from = art.indexOf('const items = {');
   for (const id of Object.keys(G.ITEMS)) assert(new RegExp('\\n    ' + id + ': c =>').test(art.slice(from)), 'no icon drawn for item: ' + id); }

@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const A = root.Art;
-  const NAMES = ['bullhall', 'drownedshore', 'drownedcourt', 'sayings', 'stair', 'checker', 'thorngate', 'thorngarden', 'aerie', 'beach', 'cellar', 'cliffs', 'clockharbor', 'clocktower', 'corridor', 'docks', 'gallery', 'gearworks', 'hall', 'inn', 'kitchen', 'ledge', 'lighthouse', 'mistshore', 'mistwood', 'oracle', 'reef', 'sentbase', 'shop', 'square', 'study', 'tidepools', 'tower', 'tunnel', 'workshop', 'cine_mirror', 'cine_storm'];
+  const NAMES = ['thornshore', 'bullhall', 'drownedshore', 'drownedcourt', 'sayings', 'stair', 'checker', 'thorngate', 'thorngarden', 'aerie', 'beach', 'cellar', 'cliffs', 'clockharbor', 'clocktower', 'corridor', 'docks', 'gallery', 'gearworks', 'hall', 'inn', 'kitchen', 'ledge', 'lighthouse', 'mistshore', 'mistwood', 'oracle', 'reef', 'sentbase', 'shop', 'square', 'study', 'tidepools', 'tower', 'tunnel', 'workshop', 'cine_mirror', 'cine_storm'];
   const IMG = {};
   NAMES.forEach(n => { const im = new Image(); im.src = 'assets/bg/' + n + '.jpg'; IMG[n] = im; });
   const ready = n => IMG[n] && IMG[n].complete && IMG[n].naturalWidth > 0;
@@ -31,6 +31,10 @@
   const PLATES = [['skull', 64, 140], ['anchor', 117, 140], ['gull', 173, 140], ['crab', 226, 140]];
   const STONES = [[121, 131], [154, 127], [185, 122], [214, 117]];
   const OVER = {
+    thornshore: { over(c, s, t) {
+      if (s.flags.brook_cool) { c.fillStyle = 'rgba(200,235,255,.22)'; c.fillRect(104, 96, 120, 104); return; }
+      for (let i = 0; i < 9; i++) { const x = 118 + (i * 37) % 96, y0 = 112 + (i * 53) % 70, p = (t * 0.35 + i * 0.37) % 1; glow(c, x + Math.sin(t + i) * 3, y0 - p * 26, 7 + p * 6, '255,255,255', 0.22 * (1 - p)); }
+    } },
     bullhall: { over(c, s, t) {
       c.save(); c.lineWidth = 1; c.lineJoin = 'round';
       for (const [k, x, y] of PLATES) for (const [d, col] of [[0.6, 'rgba(255,230,190,.4)'], [0, '#2a2018']]) { c.strokeStyle = c.fillStyle = col; CARVE[k](c, x + d, y + d); }
@@ -89,7 +93,7 @@
     // the Rain Rhyme, once said, does not let up over Saltmarrow
     if (room === 'square' && s.flags.rained) { c.fillStyle = 'rgba(20,30,50,.28)'; c.fillRect(0, 0, 320, 200); c.strokeStyle = 'rgba(210,225,245,.5)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 53 + t * 90) % 340 - 10, y = (i * 97 + t * 420) % 210 - 10; c.moveTo(x, y); c.lineTo(x - 2, y + 7); } c.stroke(); }
     // the Steward's raven keeps an eye on you wherever there is a perch
-    const spy = root.Game.SPY[room]; if (spy && s.flags.met_varrick && !s.flags.beaten) A.creature(c, 'raven', spy[0], spy[1] + (Math.sin(t * 1.7) > 0.93 ? -1 : 0), 14, room !== 'square');
+    const spy = root.Game.SPY[room]; if (spy && s.flags.met_varrick && !s.flags.beaten && !s.flags.raven_turned) A.creature(c, { gull: 'spygull', magpie: 'spymagpie', owl: 'spyowl', cormorant: 'spycormorant' }[root.Game.DISGUISE[room][0]] || 'raven', spy[0], spy[1] + (Math.sin(t * 1.7) > 0.93 ? -1 : 0), room === 'square' ? 14 : 17, room !== 'square');
     return true;
   }
   const cine = {

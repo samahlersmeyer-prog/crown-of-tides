@@ -31,14 +31,14 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Pawn shop "one item at a time" swap | You borrow, return and re-borrow tools all game | Bram trades fixed items, and lends his shears for lace | Part |
 | Book shop: free book, poem, spell book | Clues and a spell source | Guidebook from Bram; the spell book from the Bookworm on the Isle of Sayings | Have |
 | Castle gates, guard dogs, villain's grand entrance | You meet the villain early and are thrown out | Varrick comes out to the gate the first time you ask for the princess | Have |
-| A disguised spy who shadows you all game | Running threat; tricks that kill | Varrick's raven watches from five screens; Bird-Tongue makes it talk, give up two secrets and desert him | Have |
+| A disguised spy who shadows you all game | Running threat; tricks that kill | Varrick's watcher is a different ringed bird on each of five screens; the more you spot, the surer you are; Bird-Tongue unmasks and turns it. It does not yet set traps | Part |
 | A bird that carries messages to the princess | Love-letter thread, earns the best ending details | Pip the gull, letter and ribbon | Have |
-| Lamp seller ("old lamps for new") | Needed to beat the villain's servant at the end | None | Missing |
+| Lamp seller ("old lamps for new") | Needed to beat the villain's servant at the end | A lamp pedlar in the square trades the smugglers' old lamp for the twin of the black lamp on Varrick's desk; the swap weakens him in the duel | Have |
 | Island of wordplay creatures | Many small pun puzzles | Isle of Sayings: an Early Bird, a Bookworm, a Wet Blanket and a Busy Bee with a spelling bee | Have |
 | Five guardians, one per sense | Beat each with the right item | Five Tide Wardens | Have |
 | Chessboard land, two feuding queens | Gift-swap puzzle, source of an ending item | The Checkered Isle: two queens, a pawn, a gift swap | Have |
 | Garden of living plants, swamp with talking oddities | Item sources for the spells | The Isle of Sayings meadow and the other isles supply the spell ingredients | Have |
-| Beast's island: deadly pond, trapped gate, hedge | Three barriers, each needs a tool from elsewhere | Isle of Thorns: stone archer (shield), guarded roses (shears, his leave) | Have |
+| Beast's island: deadly pond, trapped gate, hedge | Three barriers, each needs a tool from elsewhere | Isle of Thorns: a boiling brook (throne ice), the stone archer (shield), guarded roses (shears, his leave) | Have |
 | The Beast and the servant girl | Break a curse by bringing the right person; reward is a mirror | Lord Briar and Wren; reward is the Champion's crest, a second way to win the captain | Have |
 | Mountain island: five-stage logic climb | Guidebook puzzles, climbed on screen | Riddle Stair: liar riddle plus three landings you stand on, each with carved stepping stones and a tablet | Have |
 | Labyrinth with a tile trap and a bull-headed guardian | Maze, dark rooms, a rescue | The Warren, then the Bull Hall: carved floor plates, a clockwork Brass Bull, and Finn the cabin boy to rescue | Have |
@@ -46,7 +46,7 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Hidden island of druids, rain ritual, a night-mare to ride | Reached only late; needs a spell; gateway to the underworld | No separate island: the rain ritual is the Rain Rhyme, and a wisp tamed by true fire is the ride down to the Drowned Court | Part |
 | Underworld: ghosts, a ferryman, a riddle gate, a challenge to its lord | Optional deep chapter; saves two people; changes the ending | The Drowned Court: the Tollman, the Rib Gate's riddle, the Tide King; frees Queen Maren and changes the ending | Have |
 | Castle, short way in: disguise through the front | Quick finish, lesser ending | Servant's tabard through the kitchen | Have |
-| Castle, long way in: painted door, cellar, secret passages, a friend inside | Full finish; spy holes, a lamp swap, evidence | Smugglers' tunnel, cellar, study, letter | Part |
+| Castle, long way in: painted door, cellar, secret passages, a friend inside | Full finish; spy holes, a lamp swap, evidence | Warren, Bull Hall, cellar, a chink in the wall to spy on the study, the lamp swap, the letter. No friend inside or password passage | Part |
 | Wedding interrupted, chase up the tower | Climax | Same shape | Have |
 | Villain's servant turned with a swap; sword fight; the princess helps | Final three beats | The raven is turned with Bird-Tongue; a three-exchange sword duel with the king's sword; the Unbinding frees Elowen to join in | Have |
 | Sleeping/lost parents restored on the long path | Best-ending payoff | King woken with the feather | Have |
@@ -64,3 +64,24 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 9. **Borrow-and-return trading** at Bram's, and a wordplay island if there is appetite for a sixth.
 
 Each island needs painted backgrounds, sprites and portraits made the same way as the first 27 scenes.
+
+## Voices
+
+Every line the build can reach is recorded with neural voices (Piper), one cast member per character, the narrator British.
+`node tools/voice_corpus.js` lists the lines; `python3 tools/voice_build.py <models dir>` makes the clips; the cast is in that script.
+A line with no clip, or one that includes the player's own name, falls back to the device's speech.
+
+## Still not in the game (from a walkthrough of the original)
+
+- The watcher's deadly lures: a disguised stranger who tempts you into a fatal mistake on several islands.
+- A friend inside the castle (the court fool) who hides you and helps with the swap.
+- A secret passage behind a suit of armour, with a password learned in pieces through spy holes.
+- A ghost's errand: a keepsake carried from a mother in the underworld to her child in the castle.
+- The dance of the dead: music that makes the skeletons dance and shakes loose a key.
+- A paid ferry across the underworld river, with coins taken from the catacombs.
+- A crushing-ceiling room stopped by jamming its gears, a dark room that needs a torch, a trapdoor to a lower level.
+- Being captured on the hidden island and saved by your own rain spell.
+- An oyster with a pearl, coaxed open by boring it to sleep; the pearl traded back for your ring.
+- Borrow-and-return at the shop: one tool out at a time, swapped back and forth all game.
+- A potion that lets you play dead.
+- Spells mixed step by step in a vessel, each ingredient added in order.

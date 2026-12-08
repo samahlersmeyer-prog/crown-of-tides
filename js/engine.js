@@ -63,7 +63,7 @@
     const r = s.room;
     if (s.won) return 'title';
     if (r === 'tower') return s.flags.beaten ? 'reef' : 'tower';
-    if (['tunnel', 'cellar', 'hall', 'corridor', 'kitchen', 'study', 'gallery'].includes(r)) return 'castle';
+    if (['tunnel', 'bullhall', 'cellar', 'hall', 'corridor', 'kitchen', 'study', 'gallery'].includes(r)) return 'castle';
     if (r === 'inn') return 'inn';
     return G.ROOMS[r].isle;
   };
@@ -73,13 +73,14 @@
   const updateScore = () => { $('score').textContent = `Score: ${s.score} of ${G.MAX_SCORE}`; };
 
   // ---------- messages with talker portraits ----------
-  const SPEAKER = { redqueen: 'The Red Queen', whitequeen: 'The White Queen', pawn: 'Pawn', beast: 'The Beast', briar: 'Lord Briar', wren: 'Wren', rowan: 'Rowan', bram: 'Old Bram', nell: 'Ferrywoman', oracle: 'The Oracle', pim: 'Pim', hester: 'Hester', fishmonger: 'Fishmonger', guard: 'Guard', granite: 'Granite', basalt: 'Basalt', nerissa: 'Queen Nerissa', elowen: 'Elowen', orla: 'Captain Orla', varrick: 'Varrick', king: 'King Aldous', marla: 'Marla', fennick: 'Fennick', weft: 'Madame Weft', anvil: 'Anvil', bertha: 'Bertha', goggle: 'Goggle', lugs: 'Lugs', snoot: 'Snoot', lick: 'Lick', grabby: 'Grabby' };
+  const SPEAKER = { tollman: 'The Tollman', tideking: 'The Tide King', maren: 'Queen Maren', finn: 'Finn', bookworm: 'The Bookworm', earlybird: 'The Early Bird', wetblanket: 'The Wet Blanket', busybee: 'The Busy Bee', redqueen: 'The Red Queen', whitequeen: 'The White Queen', pawn: 'Pawn', beast: 'The Beast', briar: 'Lord Briar', wren: 'Wren', rowan: 'Rowan', bram: 'Old Bram', nell: 'Ferrywoman', oracle: 'The Oracle', pim: 'Pim', hester: 'Hester', fishmonger: 'Fishmonger', guard: 'Guard', granite: 'Granite', basalt: 'Basalt', nerissa: 'Queen Nerissa', elowen: 'Elowen', orla: 'Captain Orla', varrick: 'Varrick', king: 'King Aldous', marla: 'Marla', fennick: 'Fennick', weft: 'Madame Weft', anvil: 'Anvil', bertha: 'Bertha', goggle: 'Goggle', lugs: 'Lugs', snoot: 'Snoot', lick: 'Lick', grabby: 'Grabby' };
   function showMsgs(lines, then) {
     if (!lines || !lines.length) { if (then) then(); return; }
     queue = lines.slice(); afterMsgs = then || null; nextMsg();
   }
   // ---------- spoken dialogue (browser speech, one voice per character) ----------
   const VOICE = {
+    tollman: ['m', 0.3, 0.75], tideking: ['m', 0.05, 0.7], maren: ['f', 0.95, 0.9], finn: ['m', 1.7, 1.15], bookworm: ['m', 1.2, 0.9], earlybird: ['f', 1.5, 1.2], wetblanket: ['m', 0.6, 0.8], busybee: ['m', 1.6, 1.25],
     redqueen: ['f', 0.7, 1.05], whitequeen: ['f', 1.3, 0.85], pawn: ['m', 1.4, 1.1], beast: ['m', 0.1, 0.8], briar: ['m', 0.7, 0.95], wren: ['f', 1.15, 1.05],
     narrator: ['m', 0.95, 0.98], rowan: ['m', 1.1, 1.02], bram: ['m', 0.75, 0.9], nell: ['f', 0.8, 0.9], oracle: ['f', 0.6, 0.78],
     pim: ['m', 1.5, 1.15], hester: ['f', 0.85, 0.92], fishmonger: ['m', 0.6, 0.95], guard: ['m', 0.7, 1], granite: ['m', 0.2, 0.75],
@@ -242,6 +243,10 @@
   });
 
   const DESC = {
+    bullhall: 'A torchlit hall at the heart of the Warren: four carved floor plates, a hanging cage, and a brass bull guarding the stairs.',
+    drownedshore: 'A black shore under the sea, lit by jellyfish: a still river, a moored boat, and a gate of whale ribs.',
+    drownedcourt: 'The Tide King\'s hall: coral pillars, an endless banquet, and a throne built from a ship\'s stern.',
+    sayings: 'A bright meadow with a book the size of a cottage, a stump, a signpost and a pond that is deeper than it looks.',
     stair: 'A landing on the Riddle Stair. A gap, four stepping stones, a carved tablet, and a long way down.',
     checker: 'A beach that turns into a chessboard: red and white marble, two thrones, and hedges clipped into knights and rooks.',
     thorngate: 'A sandy path up to an iron gate in a rose-covered wall, watched by a stone archer.',
@@ -547,7 +552,7 @@
   function win(kind) {
     sfx.win(); M.start('title'); localStorage.removeItem(key('auto')); playing = false;
     $('end-title').textContent = ENDINGS[kind][0];
-    $('end-text').textContent = nameIt(ENDINGS[kind][1]) + (s.flags.briar_free ? '\n\nLord Briar stands at the king\'s right hand again, and the castle gardens are white with winter roses.' : '');
+    $('end-text').textContent = nameIt(ENDINGS[kind][1]) + (s.flags.briar_free ? '\n\nLord Briar stands at the king\'s right hand again, and the castle gardens are white with winter roses.' : '') + (s.flags.maren_free ? '\n\nAnd when the king opens his eyes, the first face he sees is Queen Maren\'s, three years lost to the sea and home at last. Elowen does not let go of her mother\'s hand for a week.' : '') + (s.flags.finn_free ? '\n\nFinn is made an admiral. It is an honorary rank, and he has to be in bed by eight.' : '');
     $('end-stats').textContent = `Time: ${clock(s.secs || 0)}. Deaths found: ${album().length} of ${G.DEATHS.length}.` + (kind === 'short' ? ' There is a happier ending to find.' : '');
     postScore(true);
     $('end-score').textContent = `Final score: ${s.score} of ${G.MAX_SCORE}`;

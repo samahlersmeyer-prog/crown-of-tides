@@ -37,6 +37,9 @@ function toTower(s) {
     ['@sail', 'thorns'], ['archer', 'item', 'shield'], ['gate', 'walk'], ['beast', 'talk'], ['@choose', 'talk_beast', 'wren'], ['@choose', 'talk_beast', 'bye'], ['roses', 'item', 'shears'],
     ['@sail', 'crown'], ['west', 'walk'], ['wren', 'item', 'rose'],
     ['@sail', 'thorns'], ['gate', 'walk'], ['briar', 'talk'], ['@choose', 'talk_briar', 'bye'],
+    // the Isle of Sayings: dry the Wet Blanket, meet the Bookworm, win the spelling bee
+    ['@sail', 'sayings'], ['blanket', 'item', 'lantern'], ['bookworm', 'talk'], ['@choose', 'talk_bookworm', 'bye'],
+    ['bee', 'talk'], ['@choose', 'bee1', 'lighthouse'], ['@choose', 'bee2', 'sorcerer'], ['@choose', 'bee3', 'treasure'],
     ['@sail', 'crown'], ['shore', 'walk'], ['hester', 'item', 'lantern'], ['down', 'walk']
   ]);
   assert(G.has(s, 'crest') && s.flags.briar_free, 'the Champion should be free and his crest in hand');
@@ -57,6 +60,10 @@ function toTower(s) {
   assert(!play(s, [['up', 'walk']]).go, 'the goat should block the ledge');
   play(s, [['goat', 'item', 'bun'], ['up', 'walk'],
     ['chick', 'item', 'fish'], ['feathers', 'hand'], ['down', 'walk'],
+    // the Drowned Court: the Oracle's word, a wisp for a guide, the toll, the riddle, and the first light of morning
+    ['@sail', 'mists'], ['cave', 'walk'], ['sibyl', 'talk'], ['@choose', 'talk_oracle', 'drowned'], ['@choose', 'talk_oracle', 'bye'], ['out', 'walk'],
+    ['wisp', 'item', 'lantern'], ['tollman', 'item', 'ring'], ['gate', 'walk'], ['@choose', 'riddle', 'word'],
+    ['tideking', 'item', 'feather'], ['out', 'walk'], ['up', 'walk'],
     ['@sail', 'reef'],
     ['lagoon', 'item', 'whistle'], ['@notsummoned'],
     ['goggle', 'item', 'prism'], ['lugs', 'item', 'rattler'], ['snoot', 'item', 'stinkhorn'], ['lick', 'item', 'pickle'], ['grabby', 'item', 'kelp'],
@@ -72,11 +79,14 @@ function toTower(s) {
     assert(play(s, [['scrawl', 'look']]).say[1].includes('FIRST'), 'the scrawl should give the rhyme');
     let r = play(s, [['stairs', 'walk']]);
     for (let i = 0; i < 3; i++) { assert.strictEqual(r.choose && r.choose.id, 'warren'); r = step(s, ['@choose', 'warren', G.answer(s, 'warren')]); }
-    assert.strictEqual(s.room, 'cellar', 'the Warren should come out in the cellar');
+    assert.strictEqual(s.room, 'bullhall', 'the Warren should come out in the Bull Hall');
+    for (let i = 0; i < 3; i++) play(s, [[G.plateFor(s), 'walk']]);
+    assert(s.flags.bull_done, 'three plates in the rhyme\'s order backwards should still the Bull');
     recording = was;
-    if (recording) SOLUTION.push(['tunnel', (st, attempt) => { if (st.flags.warren) return attempt(st, c => G.act(c, 'stairs', 'walk')); const way = [0, 1, 2]; attempt(st, c => { let r = G.act(c, 'stairs', 'walk'); for (const i of way) { if (!r.choose) break; r = G.choose(c, 'warren', G.answer(c, 'warren')); } return r; }); }]); }
-  play(s, [['stone', 'hand'], ['keys', 'hand'],
-    ['back', 'walk'], ['back', 'walk'], ['east', 'walk'], ['east', 'walk'], ['fountain', 'item', 'coin'], ['west', 'walk'], ['west', 'walk'], ['door', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'],
+    if (recording) SOLUTION.push(['tunnel', (st, attempt) => { if (st.flags.warren) return attempt(st, c => G.act(c, 'stairs', 'walk')); const way = [0, 1, 2]; attempt(st, c => { let r = G.act(c, 'stairs', 'walk'); for (const i of way) { if (!r.choose) break; r = G.choose(c, 'warren', G.answer(c, 'warren')); } return r; }); }]);
+      if (recording) for (let i = 0; i < 3; i++) SOLUTION.push(['bullhall', (st, attempt) => { if (!st.flags.bull_done) attempt(st, c => G.act(c, G.plateFor(c), 'walk')); }]); }
+  play(s, [['cage', 'item', 'shears'], ['stairs', 'walk'], ['stone', 'hand'], ['keys', 'hand'],
+    ['back', 'walk'], ['back', 'walk'], ['east', 'walk'], ['east', 'walk'], ['fountain', 'item', 'coin'], ['west', 'walk'], ['west', 'walk'], ['door', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'],
     ['hound', 'item', 'songsheet'], ['study', 'item', 'keys'], ['study', 'walk'], ['desk', 'hand'], ['out', 'walk'],
     ['kitchen', 'walk'], ['bertha', 'item', 'ring'], ['out', 'walk'],
     ['arch', 'walk'], ['doors', 'walk'],
@@ -139,8 +149,15 @@ for (let route = 0; route < 6; route++) {
   const l = G.choose(lost, 'warren', bad); assert(l.say && !l.die && !l.go && !l.choose, 'a wrong turn walks you back to the start');
   const b1 = G.choose(lost, 'warren', 'bare'); assert(b1.say && !b1.die, 'the unmarked passage warns first'); assert(G.choose(lost, 'warren', 'bare').die);
   for (let i = 0; i < 3; i++) r = G.choose(u, 'warren', G.answer(u, 'warren'));
-  assert(r.go && r.go.to === 'cellar' && u.flags.warren);
+  assert(r.go && r.go.to === 'bullhall' && u.flags.warren);
   u.room = 'tunnel'; assert(G.act(u, 'stairs', 'walk').go, 'once solved, the stairs just go up');
+  // the Bull Hall: the stairs are barred until three plates are pressed in the rhyme's order backwards
+  u.room = 'bullhall';
+  const bb = JSON.parse(JSON.stringify(u)); assert(!G.act(bb, 'stairs', 'walk').die && G.act(bb, 'stairs', 'walk').die, 'the Bull warns once, then charges');
+  const w0 = JSON.parse(JSON.stringify(u)), badPlate = ['plate1', 'plate2', 'plate3', 'plate4'].find(p => p !== G.plateFor(w0));
+  assert(!G.act(w0, badPlate, 'walk').die && !w0.flags.bstep, 'a wrong plate warns and resets the count');
+  for (let i = 0; i < 3; i++) assert(!G.act(u, G.plateFor(u), 'walk').die);
+  assert(u.flags.bull_done && G.act(u, 'stairs', 'walk').go.to === 'cellar', 'with the Bull stilled the stairs lead to the cellar');
 }
 
 // Deaths that must happen.
@@ -298,6 +315,20 @@ for (const s0 of [fresh(), (() => { const z = fresh(); toTower(z); return z; })(
   assert(!G.act(v, 'guards', 'item', 'ring').say.some(l => Array.isArray(l) && l[0] === 'varrick'), 'only once');
   for (const room of Object.keys(G.SPY)) { v.room = room; assert(G.findSpot(v, 'spy') && G.act(v, 'spy', 'look').say, 'the raven should watch in ' + room); }
   v.flags.beaten = true; assert(!G.findSpot(v, 'spy'), 'the raven goes when its master does'); }
+// The Isle of Sayings and the Drowned Court: each danger warns before it kills, and the riddle has one right answer.
+{ const y = G.newState(); y.room = 'sayings';
+  assert(!G.act(y, 'pond', 'walk').die && G.act(y, 'pond', 'walk').die, 'the pond warns, then drowns');
+  assert(!G.findSpot(y, 'bookworm'), 'the Bookworm hides while the Early Bird is awake');
+  const d = G.newState(); d.room = 'drownedshore'; d.inv = ['ring', 'coin', 'feather', 'lantern'];
+  assert(!G.act(d, 'river', 'hand').die && G.act(d, 'river', 'hand').die, 'the river warns, then takes your memory');
+  assert(!G.act(d, 'gate', 'walk').choose, 'no riddle before the toll'); G.act(d, 'tollman', 'item', 'coin'); assert(!d.flags.toll_paid, 'gold is no toll');
+  G.act(d, 'tollman', 'item', 'ring'); assert(d.flags.toll_paid && G.has(d, 'ring'), 'the ring is offered and returned');
+  const q = G.act(d, 'gate', 'walk'); assert.strictEqual(q.choose.id, 'riddle');
+  const wrong = JSON.parse(JSON.stringify(d)); assert(!G.choose(wrong, 'riddle', 'heart').die && G.choose(wrong, 'riddle', 'secret').die, 'a wrong word warns, then kills');
+  assert.strictEqual(G.choose(d, 'riddle', 'word').go.to, 'drownedcourt'); d.room = 'drownedcourt';
+  assert(!G.act(d, 'feast', 'hand').die && G.act(d, 'feast', 'hand').die, 'the feast warns, then keeps you');
+  G.act(d, 'tideking', 'item', 'lantern'); assert(!d.flags.maren_free); G.act(d, 'tideking', 'item', 'feather'); assert(d.flags.maren_free && G.has(d, 'feather'), 'the feather frees the queen and is kept');
+  const m = G.newState(); m.room = 'mistshore'; m.inv = ['lantern']; assert(!G.act(m, 'wisp', 'item', 'lantern').go, 'the wisp leads nowhere until the Oracle has spoken'); }
 // Every item needs a drawing: the bag draws each one, and a missing icon once locked it for good.
 { const art = require('fs').readFileSync(__dirname + '/../js/art.js', 'utf8'), from = art.indexOf('const items = {');
   for (const id of Object.keys(G.ITEMS)) assert(new RegExp('\\n    ' + id + ': c =>').test(art.slice(from)), 'no icon drawn for item: ' + id); }

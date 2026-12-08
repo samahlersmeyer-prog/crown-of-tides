@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const A = root.Art;
-  const NAMES = ['stair', 'checker', 'thorngate', 'thorngarden', 'aerie', 'beach', 'cellar', 'cliffs', 'clockharbor', 'clocktower', 'corridor', 'docks', 'gallery', 'gearworks', 'hall', 'inn', 'kitchen', 'ledge', 'lighthouse', 'mistshore', 'mistwood', 'oracle', 'reef', 'sentbase', 'shop', 'square', 'study', 'tidepools', 'tower', 'tunnel', 'workshop', 'cine_mirror', 'cine_storm'];
+  const NAMES = ['bullhall', 'drownedshore', 'drownedcourt', 'sayings', 'stair', 'checker', 'thorngate', 'thorngarden', 'aerie', 'beach', 'cellar', 'cliffs', 'clockharbor', 'clocktower', 'corridor', 'docks', 'gallery', 'gearworks', 'hall', 'inn', 'kitchen', 'ledge', 'lighthouse', 'mistshore', 'mistwood', 'oracle', 'reef', 'sentbase', 'shop', 'square', 'study', 'tidepools', 'tower', 'tunnel', 'workshop', 'cine_mirror', 'cine_storm'];
   const IMG = {};
   NAMES.forEach(n => { const im = new Image(); im.src = 'assets/bg/' + n + '.jpg'; IMG[n] = im; });
   const ready = n => IMG[n] && IMG[n].complete && IMG[n].naturalWidth > 0;
@@ -26,8 +26,20 @@
     crab: (c, x, y) => { c.beginPath(); c.ellipse(x, y + 0.5, 3.6, 2.2, 0, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x - 3, y - 1); c.lineTo(x - 6, y - 3); c.moveTo(x + 3, y - 1); c.lineTo(x + 6, y - 3); c.moveTo(x - 3, y + 2); c.lineTo(x - 5.5, y + 3.5); c.moveTo(x + 3, y + 2); c.lineTo(x + 5.5, y + 3.5); c.stroke(); },
     fish: (c, x, y) => { c.beginPath(); c.ellipse(x - 1, y, 4, 2, 0, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x + 3, y); c.lineTo(x + 6, y - 2.5); c.lineTo(x + 6, y + 2.5); c.closePath(); c.stroke(); }
   };
+  CARVE.skull = (c, x, y) => { c.beginPath(); c.arc(x, y - 1, 3.6, Math.PI * 0.85, Math.PI * 2.15); c.lineTo(x + 2, y + 3.5); c.lineTo(x - 2, y + 3.5); c.closePath(); c.stroke(); c.fillRect(x - 2.2, y - 1.6, 1.4, 1.4); c.fillRect(x + 0.8, y - 1.6, 1.4, 1.4); };
+  CARVE.anchor = (c, x, y) => { c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x, y + 4); c.moveTo(x - 2.5, y - 2); c.lineTo(x + 2.5, y - 2); c.stroke(); c.beginPath(); c.arc(x, y + 0.5, 4, Math.PI * 0.1, Math.PI * 0.9); c.stroke(); c.beginPath(); c.arc(x, y - 5, 1.2, 0, 7); c.stroke(); };
+  const PLATES = [['skull', 64, 140], ['anchor', 117, 140], ['gull', 173, 140], ['crab', 226, 140]];
   const STONES = [[121, 131], [154, 127], [185, 122], [214, 117]];
   const OVER = {
+    bullhall: { over(c, s, t) {
+      c.save(); c.lineWidth = 1; c.lineJoin = 'round';
+      for (const [k, x, y] of PLATES) for (const [d, col] of [[0.6, 'rgba(255,230,190,.4)'], [0, '#2a2018']]) { c.strokeStyle = c.fillStyle = col; CARVE[k](c, x + d, y + d); }
+      c.restore();
+      // the Bull's eyes: dark when stilled, a dull ember while it waits, bright once it has been provoked
+      if (!s.flags.bull_done) { const hot = s.flags.warn_bull ? 0.95 : 0.35 + Math.sin(t * 2) * 0.1; for (const ex of [243, 249]) { glow(c, ex, 88, 4, '255,60,30', hot); R(c, `rgba(255,${s.flags.warn_bull ? 120 : 60},40,${hot})`, ex - 0.5, 87.5, 1.5, 1.5); } }
+    } },
+    drownedshore: { over(c, s, t) { for (const [x, y, p] of [[52, 40, 0], [98, 30, 1.3], [150, 44, 2.1], [182, 56, 0.6], [34, 54, 2.8]]) glow(c, x, y + Math.sin(t * 0.8 + p) * 2, 9, '150,230,255', 0.16 + Math.sin(t * 1.3 + p) * 0.06); glow(c, 30, 176, 12, '120,200,255', 0.3 + Math.sin(t * 3) * 0.08); } },
+    drownedcourt: { over(c, s, t) { for (let i = 0; i < 7; i++) { const x = 30 + i * 41 + Math.sin(t * 0.7 + i) * 5, y = 190 - ((t * 9 + i * 37) % 180); c.fillStyle = 'rgba(210,245,255,.35)'; c.fillRect(Math.round(x), Math.round(y), 1.5, 1.5); } } },
     stair: { over(c, s, t) {
       const v = root.Game.stairView(s);
       c.save(); c.lineWidth = 1; c.lineJoin = 'round';

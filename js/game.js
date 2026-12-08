@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  const MAX_SCORE = 285;
+  const MAX_SCORE = 332;
 
   const ITEMS = {
     ring: { name: 'Signet ring', desc: 'Your signet ring, carved with the leaping stag of Thornmere. Proof of who you are, to anyone willing to look.' },
@@ -1172,7 +1172,7 @@
     s.flags.wstep = (s.flags.wstep || 0) + 1;
     if (s.flags.wstep < 3) return { say: ['The passage runs straight and dry, and the marks of old lanterns stain the roof. This is the way they came.'], choose: fork(s) };
     set(s, 'warren'); pts(s, 'warren', 5);
-    return { say: ['The last passage climbs, turns once, and ends at a wall of barrels. You have come through the Warren.', 'With a stub of chalk from the floor you mark the three turnings on your way. You will not need the rhyme again.'], go: { to: 'cellar', x: 30, y: 176 } };
+    return { say: ['The last passage climbs, turns once, and opens into torchlight. You have come through the Warren.', 'With a stub of chalk from the floor you mark the three turnings on your way. You will not need the rhyme again.'], go: { to: 'bullhall', x: 36, y: 180 } };
   }
 
   // ---- the Riddle Stair as a place: one landing, four stepping stones, a tablet. Each solved landing leads to the next. ----
@@ -1940,7 +1940,246 @@
     return H('Where did Wren go?', 'She rowed for the Isle of Thorns.', 'Go back to the walled garden on the Isle of Thorns, then talk to Lord Briar.');
   }
 
+
+  // =====================================================================================
+  // THE BULL HALL (heart of the Warren), THE ISLE OF SAYINGS, and THE DROWNED COURT.
+  // =====================================================================================
+  ITEMS.page = { name: 'A Word to the Wise', desc: 'A page the Bookworm tore out for you, in tiny neat handwriting: "A WORD TO THE WISE. Of all the things a person owns, only one can be given away and still kept, and broken without ever being touched: your word."' };
+  ISLES.sayings = { name: 'Isle of Sayings', to: 'sayings', x: 150, y: 186 };
+
+  // ---- the Bull Hall: three floor plates, pressed in the rhyme's order backwards ----
+  const PLATES = ['skull', 'anchor', 'gull', 'crab'];
+  const bullWant = s => route(s)[2 - (s.flags.bstep || 0)];
+  const plateFor = s => 'plate' + (PLATES.indexOf(bullWant(s)) + 1);
+  function pressPlate(s, i) {
+    if (flag(s, 'bull_done')) return say('The plate sinks a finger\'s width and rises again. The Bull has nothing more to say about it.');
+    if (PLATES[i] !== bullWant(s)) {
+      s.flags.bstep = 0;
+      return brink(s, 'bull', 'The plate sinks under your boot with a click. Across the hall, two red lamps light behind the Brass Bull\'s eyes, and something inside it begins to wind.\n\nYou step off. The lamps fade, slowly. Whatever the order is, that was not it, and you will have to begin again.', 'You stamp on the plate. The Brass Bull\'s eyes blaze, its head comes down, and four hundredweight of clockwork crosses the hall faster than anything that size has a right to.\n\nThe smugglers built it to deal with people who did not know the way. It gets down to brass tacks.');
+    }
+    s.flags.bstep = (s.flags.bstep || 0) + 1;
+    if (s.flags.bstep < 3) return say('The plate sinks with a soft, well-oiled click, and stays down. The Bull does not stir. ' + (s.flags.bstep === 1 ? 'One.' : 'Two.'));
+    set(s, 'bull_done'); pts(s, 'bull', 5);
+    return say('The third plate sinks. Deep in the Brass Bull something unwinds with a long, falling whirr. Its head droops, its eyes go dark, and it stands as quiet as a statue.', 'The way to the stairs is open.');
+  }
+  const PLATE = (i, rect) => ({
+    id: 'plate' + (i + 1), name: ['first', 'second', 'third', 'fourth'][i] + ' floor plate', rect, at: [rect[0] + 25, 168],
+    look: () => say('A square stone plate set in the floor, carved with ' + MARKS[PLATES[i]] + '. It sits a finger\'s width proud of the flags around it. It is meant to be stepped on, by the right person, at the right time.'),
+    hand: s => pressPlate(s, i), walk: s => pressPlate(s, i),
+    talk: () => say('You address the floor. The floor keeps its counsel. The Bull, you feel, is listening.')
+  });
+  ROOMS.bullhall = {
+    name: 'The Bull Hall', isle: 'crown', scale: [150, 0.92, 194, 1.06],
+    walk: [14, 152, 236, 194],
+    enter: s => once(s, 'seen_bull', ['The last passage opens into a hall the smugglers cut square and shored with ship\'s timbers. Torches burn in iron brackets. Somebody still tends them.', 'Four stone plates are set in the floor. Beyond them, between you and the stairs, stands a bull made of brass and clockwork, as tall as a hay cart.', 'From an iron cage in the corner, a small voice says: "Prince Rowan? Is that YOU?"']),
+    spots: [
+      { id: 'back', name: 'way back into the Warren', rect: [0, 100, 16, 100], at: [20, 182], exit: { to: 'tunnel', x: 200, y: 172 }, look: () => say('The passage back into the Warren. You chalked the turnings; it will not lose you twice.'), hand: () => say('The rock is dry here, and scored by a hundred years of barrels.'), talk: () => say('Your voice goes off down the passage and takes three wrong turnings.') },
+      { id: 'beam', name: 'carved beam', rect: [60, 26, 130, 12], look: () => say('Cut into the roof beam, in the same careful hand as the rhyme in the tunnel: "WHO CAME IN BY THE RHYME GOES OUT BY IT BACKWARDS. THREE STEPS. THE BULL COUNTS."'), hand: () => say('The beam is ten feet up. You can read it from here, which is all the smugglers wanted.'), talk: () => say('You read the beam aloud. "The Bull counts." You wish it had said how high.') },
+      {
+        id: 'bull', name: 'the Brass Bull', rect: [238, 72, 76, 64],
+        look: s => say(flag(s, 'bull_done') ? 'The Brass Bull, wound down, head lowered. Up close you can see the maker\'s mark on its flank: a small gear, and the words CLOCKHARBOR WORKS.' : 'A bull of brass plate and clockwork on a stone plinth, squarely between you and the stairs. Gears show at every joint. Its horns are polished where everything else is tarnished.'),
+        hand: s => flag(s, 'bull_done') ? say('You pat the brass flank. It is still warm. You do not pat it twice.') : brink(s, 'bull', 'You walk toward the Bull. Its head turns to follow you, with the sound of a very large clock deciding something.\n\nYou stop. It stops. You back away to the plates. There is a right way past it, and this is not that.', 'You try to slip past the Brass Bull. It has been standing guard for a hundred years with nobody to practise on.\n\nIt gets down to brass tacks at once.'),
+        talk: s => say(flag(s, 'bull_done') ? 'You say "good bull." It ticks once, faintly, like a clock in another room.' : 'You say "easy, now." It does not understand "easy." It was not built for easy.')
+      },
+      {
+        id: 'stairs', name: 'stairs up', rect: [200, 44, 44, 70], at: [226, 156],
+        look: () => say('Stone steps climbing behind the Bull. You can smell wine and old barrels from the top of them.'),
+        hand: () => say('They are stairs. They want feet, and a clear run at them.'),
+        talk: () => say('You whisper up the stairs. A snore whispers back. Somebody up there is very bad at guarding.'),
+        walk: s => flag(s, 'bull_done') ? { go: { to: 'cellar', x: 30, y: 176 } } : brink(s, 'bull', 'You make for the stairs. The Brass Bull\'s head swings round and its eyes light red. You stop dead, one foot in the air.\n\nIt holds you there a long moment, then lets its head sink. Not until it is satisfied, then.', 'You run for the stairs. You are quick. The Bull is clockwork, and was wound a hundred years ago for exactly this.\n\nIt gets down to brass tacks.')
+      },
+      {
+        id: 'cage', name: 'iron cage', rect: [44, 50, 34, 48], at: [70, 160],
+        look: s => say(flag(s, 'finn_free') ? 'An empty cage, its door hanging open, the cut rope coiled under it.' : 'An iron cage hung from the roof, its door lashed shut with tarred rope as thick as your thumb. Inside, hugging his knees, is Finn, the cabin boy from your ship.'),
+        hand: s => say(flag(s, 'finn_free') ? 'The cage swings, empty. Good.' : 'You haul at the rope. It was tied by a sailor who meant it. You will need a blade.'),
+        talk: s => say(...(flag(s, 'finn_free') ? ['The cage has nothing to say. Its tenant has gone home.'] : [['finn', 'I swam ashore on a hatch cover, sir! Then some men in sea-green caught me asking after you, and put me down here "till after the wedding."'], ['finn', 'Mind the Bull, sir. The men always trod the plates in a certain order. Backwards from something, they said. And could you cut me out? It\'s not the cage I mind, it\'s the Bull LOOKING at me.']])),
+        item: (s, i) => {
+          if (i !== 'shears') return null;
+          if (flag(s, 'finn_free')) return say('The rope is already cut.');
+          set(s, 'finn_free'); pts(s, 'finn', 5);
+          return say('Bram\'s shears go through the tarred rope as if it were wet string. The cage door swings open and Finn drops out like a sack of ship\'s biscuit.', ['finn', 'Thank you, sir! I\'ll wait by the wreck. Somebody ought to guard what\'s left of her. And sir? When you marry the princess, can I be an admiral?'], 'He is off down the passage before you can explain how navies work.');
+        }
+      },
+      PLATE(0, [40, 130, 50, 20]), PLATE(1, [92, 130, 50, 20]), PLATE(2, [148, 130, 50, 20]), PLATE(3, [198, 130, 50, 20])
+    ]
+  };
+  // The Warren now comes out in the Bull Hall, and so do the tunnel stairs once you know the way.
+  { const st = ROOMS.tunnel.spots.find(sp => sp.id === 'stairs'); st.exit = { to: 'bullhall', x: 36, y: 180 }; }
+
+  // ---- the Isle of Sayings: where figures of speech are simply true ----
+  const SPELL = [['bee1', 'LIGHTHOUSE', ['lighthouse', 'litehouse', 'lighthowse']], ['bee2', 'SORCERER', ['sorserer', 'sorcerer', 'sorcerror']], ['bee3', 'TREASURE', ['tresure', 'treazure', 'treasure']]];
+  const beeAsk = n => ({ id: SPELL[n][0], prompt: ['"First word," buzzes the Bee. "Where the lamp is lit."', '"Second word. What the Steward is, when nobody is looking."', '"Third and last. What every smuggler digs for."'][n] + '\n\nHow do you spell it?', options: SPELL[n][2].map(w => [w, w.toUpperCase()]).concat([['quit', 'Bow out of the spelling bee']]) });
+  SPELL.forEach(([id, right], n) => { CHOICES[id] = (s, o) => {
+    if (o === 'quit') return say(['busybee', 'Forfeit! Noted. I note everything.']);
+    if (o.toUpperCase() !== right) return say(['busybee', 'Bzzt. That is not how it is spelled, and I shall be telling everyone. Come back when you have looked it up.']);
+    if (n < 2) return { say: [['busybee', 'Correct. Annoyingly.']], choose: beeAsk(n + 1) };
+    set(s, 'bee_done'); pts(s, 'bee', 4);
+    return say(['busybee', 'Three out of three! A clean sweep! I have not had one since the Bookworm, and he cheats; he lives in a dictionary.'], ['busybee', 'Your prize is my business, which is everybody else\'s. Item: the Tide King under the sea has a guest who never drowned. Item: the blue lamps on the Isle of Mists are afraid of true fire, and will lead whoever carries it. Item: never eat at a table you did not set.'], 'You are not sure what you have won, but you write it on your cuff.');
+  }; });
+  TALKS.bookworm = { prompt: 'Ask the Bookworm about...', topics: s => [
+    ['isle', 'What is this island?', () => L('bookworm', 'The Isle of Sayings. Everything anybody ever said without meaning it literally washes up here and has to live with itself. I am a bookworm. He is a wet blanket. You get used to it.')],
+    ['bird', 'Why were you hiding?', () => L('bookworm', 'The early bird gets the worm. It is the oldest saying on the island and she takes it VERY seriously. Four o\'clock every morning, for eleven years. I have not finished a chapter in daylight since.')],
+    ['word', 'Have you any advice for me?', () => L('bookworm', 'A word to the wise, since you have earned one: when something very old and very grand asks you a riddle, the answer is usually something small that you carry about with you and never think of.')]
+  ] };
+  ROOMS.sayings = {
+    outdoors: true, name: 'Isle of Sayings', isle: 'sayings', scale: [152, 0.9, 194, 1.05],
+    walk: [16, 152, 300, 194],
+    enter: s => once(s, 'seen_sayings', ['A bright little meadow, with a book lying open in the grass that is very nearly the size of a cottage.', 'On a stump, a bluebird in a nightcap is staring at the book and tapping her foot. By the pond, something grey and soggy is feeling sorry for itself. A bee with a ledger looks you up and down and writes something.']),
+    spots: [
+      { id: 'book', name: 'giant book', rect: [40, 42, 144, 78], look: s => say(flag(s, 'worm_out') ? 'An enormous book, open at the middle. There is a neat worm-sized hole in the left-hand page, and a bookmark made of a daisy.' : 'An enormous book, open at the middle. The print is too small to read from here. Something inside it is turning pages very, very quietly.'), hand: () => say('You try to turn a page. It weighs as much as a barn door. Whoever reads this does it from the inside.'), talk: s => say(flag(s, 'worm_out') ? 'You wish the book good day. From somewhere in chapter nine, a muffled voice says "Shh. Reading."' : 'You say hello to the book. The page-turning stops. Somebody in there is holding their breath.') },
+      { id: 'signpost', name: 'signpost', rect: [184, 104, 32, 48], look: () => say('A signpost with two arms. Neither says anything. On this island that is a mercy: here, what is said is so.'), hand: () => say('You give the signpost a push. It points somewhere else, equally blank.'), talk: () => say('You ask the signpost the way. It is a sign of the times; it has no idea.') },
+      { id: 'pond', name: 'pond', rect: [222, 112, 90, 34], look: () => say('A round pond with lily pads. It looks about a foot deep. On this island you would not bet on that.'), hand: () => say('You dip a finger. Cold, clear and perfectly ordinary. It is the still waters you have to watch.'), talk: () => say('You ask the pond how deep it is. Still waters, as they say, run deep. It says nothing, deeply.'), walk: s => brink(s, 'pond', 'You put one foot into the pond to wade across. There is no bottom. There is not even a suggestion of a bottom. You snatch the foot back, wet to the knee.\n\nStill waters run deep. Here, they mean it.', 'You wade into the pond. It looked a foot deep. Still waters run deep, and on the Isle of Sayings a saying is a law of nature.\n\nYou are in over your head, which is another one.') },
+      { id: 'line', name: 'clothesline', rect: [236, 68, 68, 32], look: () => say('A clothesline with three bits of washing on it. They have been out since Tuesday. Somebody has hung them out to dry and forgotten them, which here is probably a person.'), hand: () => say('You feel a shirt. Dry as a bone. You check: it is not actually a bone. You can never be sure here.'), talk: () => say('You address the washing. It hangs there. It has been hung out to dry and knows it.') },
+      {
+        id: 'bird', name: 'the Early Bird', rect: [22, 76, 30, 30], at: [70, 172],
+        look: s => say(flag(s, 'blanket_dry') ? 'The Early Bird, fast asleep on her stump under a warm grey blanket, nightcap over one eye, snoring like a very small saw.' : 'A bluebird in a nightcap, clutching an alarm clock, with rings under her eyes you could keep a napkin in. She is watching the book and not blinking.'),
+        hand: s => say(flag(s, 'blanket_dry') ? 'You tuck the blanket in. She mutters "worm" and smiles in her sleep.' : 'You reach for the alarm clock. She pecks your knuckle without taking her eyes off the book.'),
+        talk: s => say(...(flag(s, 'blanket_dry') ? ['She is asleep. It would be a crime to wake her. On this island it may actually be one.'] : [['earlybird', 'Can\'t talk. Up since four. The early bird gets the worm; that is the saying, and the saying is the law.'], ['earlybird', 'I am SO tired. If I could get warm I would sleep for a week. But there is nothing warm on this island. Only HIM.'], 'She jerks her beak at the soggy thing by the pond.'])),
+      },
+      {
+        id: 'blanket', name: 'the Wet Blanket', rect: [210, 134, 32, 36], at: [192, 182], gone: s => flag(s, 'blanket_dry'),
+        look: () => say('A grey blanket standing up by itself, dripping, with two sad eyes and a mouth like a dropped horseshoe. It is, there is no kinder way to put it, a wet blanket.'),
+        hand: () => say('You pat him. Your hand comes away soaked. He apologises. Then he apologises for apologising.'),
+        talk: () => say(['wetblanket', 'Oh. Hello. You won\'t like it here. Nobody does once I arrive. I went to a picnic once. It rained.'], ['wetblanket', 'I\'d give anything to be dry. A dry blanket is a comfort. People WANT a dry blanket. But the sun never gets round to me.']),
+        item: (s, i) => {
+          if (i !== 'lantern') return null;
+          set(s, 'blanket_dry'); set(s, 'worm_out'); pts(s, 'blanket', 4);
+          return say('You hold the forge lantern close. True fire does not go out, and it does not do things by halves. The Wet Blanket steams, sighs, fluffs, and turns a soft, warm dove grey.', ['wetblanket', 'I\'m DRY. I\'m... cosy. I feel like a nap by the fire. I feel like somebody\'s favourite.'], 'He drifts across the meadow and settles over the Early Bird\'s shoulders. Her eyes close in the middle of a blink. The alarm clock slides from her wing, and she begins to snore.', 'In the giant book, a page lifts. Two round spectacles peer over the edge.');
+        }
+      },
+      {
+        id: 'bookworm', name: 'the Bookworm', rect: [100, 92, 30, 30], at: [116, 160], gone: s => !flag(s, 'worm_out'),
+        look: () => say('A plump green worm in round spectacles, reared up on the edge of the page with a small book of his own. He has the calm of someone who has just got eleven years of his life back.'),
+        hand: () => say('You offer a finger. He shakes it, gravely, with the end that has the spectacles.'),
+        talk: s => {
+          if (!flag(s, 'got_page')) { set(s, 'got_page'); gain(s, 'page'); pts(s, 'worm', 4); return openTalk(s, 'bookworm', L('bookworm', 'She\'s asleep? In DAYLIGHT? Sir, you have done what eleven years of hiding could not.', 'I have nothing to give but words, so you shall have a good one. Here. I tore it out specially, and I do not tear pages lightly.'), ); }
+          return openTalk(s, 'bookworm');
+        }
+      },
+      {
+        id: 'bee', name: 'the Busy Bee', rect: [188, 78, 28, 26], at: [176, 172],
+        look: () => say('A fat bee in a waistcoat, with a ledger and a quill. He is writing down what you are wearing. Now he is writing down that you noticed.'),
+        hand: () => say('You wave him away from your ear. He notes it. "Waved. Rude."'),
+        talk: s => flag(s, 'bee_done') ? say(['busybee', 'No more prizes. But I hear the pawn on the Checkered Isle has been made a knight. I hear everything.']) : { say: [['busybee', 'Busy, busy. Minding everyone\'s business; somebody has to. Do you spell? I hold a spelling bee. I am one. Three words, a prize at the end.']], choose: beeAsk(0) }
+      }
+    ]
+  };
+
+  // ---- the Drowned Court: down the wisp's stair, with true fire to lead ----
+  TALKS.oracle.topics = (orig => s => orig(s).concat([has(s, 'feather') && ['drowned', 'Was Queen Maren truly lost at sea?', s => { set(s, 'knows_court'); pts(s, 'court', 2); return L('oracle', 'Lost. Not drowned. The Steward gave her to the sea the night he came, and the Tide King took her in as he takes everyone. She sits at his table and remembers nothing.', 'The blue lights on my shore are the lamps of his people. Follow one and you drown. But they are afraid of true fire. Show a wisp your forge lantern, and it must lead you down the stair and back again.', 'Three things to remember. Do not touch the river. Do not eat at the table. And the Tide King has not seen the sun in a thousand years.'); }]]))(TALKS.oracle.topics);
+  { const wisp = ROOMS.mistshore.spots.find(sp => sp.id === 'wisp');
+    wisp.item = (s, i) => {
+      if (i !== 'lantern') return null;
+      if (!flag(s, 'knows_court')) return say('You hold up the forge lantern. The blue light flinches back from it, then hangs there, waiting. You have the feeling it is waiting to be told where to go, and you do not know what to tell it.');
+      pts(s, 'wisp', 4);
+      return { say: ['You hold up the forge lantern. The blue light shrinks from the true fire, dips once, like a servant caught out, and drifts away along the shore. Slowly. So that you can keep up.', 'It leads you down. Down past the roots, down a stair of wet black stone, down until the sound overhead is no longer wind but water.'], go: { to: 'drownedshore', x: 120, y: 184 } };
+    }; }
+  TALKS.tollman = { prompt: 'Ask the Tollman about...', topics: s => [
+    ['who', 'Who are you?', () => L('tollman', 'I keep the gate. Before that I kept a ferry. Before that I forget. Everyone here forgets; it is the river.')],
+    ['toll', 'What is the toll?', () => L('tollman', 'Not gold. The dead bring gold by the sackful and it buys nothing. I take the one thing you would hate to lose. I only want to see you offer it.')],
+    ['queen', 'Is Queen Maren here?', () => L('tollman', 'A lady with copper hair, who came without drowning. She sits at the King\'s table. She asks me sometimes whether she has a daughter. I tell her I do not know. That is true of me about most things.')]
+  ] };
+  TALKS.tideking = { prompt: 'Ask the Tide King about...', topics: s => [
+    ['who', 'You rule here?', () => L('tideking', 'I rule everything the sea has kept. Every ship, every sailor, every ring dropped over a rail. I have ruled it since before your islands had names.')],
+    ['maren', 'Queen Maren does not belong here.', s => flag(s, 'maren_free') ? L('tideking', 'She did not. I have said so. Take her home before I recall how quiet my hall was with her in it.') : L('tideking', 'No. She was sent by sorcery, not taken by the sea, and I knew it the night she came. But I have kept her three years, and I do not give back what I keep.', 'I might, for something I have not seen in a thousand years. Everything comes down to me in the end. Everything but one thing. Bring me that, and ask again.')],
+    ['sun', 'What have you not seen?', () => L('tideking', 'If I could remember what it looked like, little prince, I would not need you to show me.')]
+  ] };
+  ROOMS.drownedshore = {
+    name: 'The Drowned Shore', isle: 'deep', scale: [158, 0.9, 194, 1.05],
+    walk: [16, 160, 280, 194],
+    enter: s => once(s, 'seen_dshore', ['You stand on black sand, under a sky that is the underside of the sea. Pale jellyfish hang in it like lanterns. A river crosses the dark, perfectly still.', 'A boat is tied at a stone jetty, and beside it waits a tall figure in a grey hood. At the far end of the shore stands a gate made of the ribs of something enormous.', 'Your wisp hovers at the foot of the stair behind you, as far from your lantern as it can get. It will wait.']),
+    spots: [
+      { id: 'up', name: 'stair back to the shore', rect: [0, 150, 18, 50], at: [22, 184], exit: { to: 'mistshore', x: 226, y: 170 }, look: () => say('The black stair, and the wisp waiting to light you up it. It bobs anxiously whenever your lantern swings its way.'), hand: () => say('The stone is cold and wet, and it is the only way back to the air.'), talk: () => say('You tell the wisp to wait. It has no choice, and it knows it.') },
+      { id: 'jellies', name: 'jellyfish', rect: [30, 16, 230, 70], look: () => say('Jellyfish, hanging in the water overhead and glowing blue and violet. They are the only stars this country has.'), hand: () => say('They are fathoms out of reach, and you have been stung by smaller ones.'), talk: () => say('You call up to the jellyfish. One pulses, slowly. It is not an answer. It is only how they breathe.') },
+      { id: 'river', name: 'black river', rect: [86, 98, 150, 40], look: () => say('A river with no current, black and still as a tabletop. It shows no reflection of the jellyfish, or of you. Nothing that goes into it comes out the same.'), hand: s => brink(s, 'river', 'You kneel to touch the water. Before your fingers reach it, you cannot remember why you wanted to. Then you cannot remember the name of your ship.\n\nYou jerk your hand back. The name returns, slowly. "Do not touch the river," she said.', 'You trail your hand in the still black water. It is not cold. It is not anything.\n\nA little while later, a young man in a green cloak is standing on a beach, wondering pleasantly who he is, and the Tollman is sighing and making room at the table. Forget it. You have.'), talk: () => say('You speak to the river. The words go out over it and do not come back. You find you cannot quite remember what you said.') },
+      { id: 'boat', name: 'ferry boat', rect: [84, 114, 48, 34], look: () => say('A narrow old boat with one lamp at the prow. It has not left the jetty in a long while. Nobody who comes here now needs to be rowed; they simply arrive.'), hand: () => say('You put a hand on the gunwale. The Tollman turns his hood toward you. You take the hand away.'), talk: () => say('You ask the boat where it goes. Across, once. Now, nowhere.') },
+      {
+        id: 'tollman', name: 'the Tollman', rect: [48, 100, 26, 52], at: [92, 170],
+        look: () => say('A tall thin figure in a ragged grey oilskin, leaning on a pole. Under the hood there is only shadow. He does not seem unkind. He seems very, very tired of people offering him money.'),
+        hand: () => say('You offer your hand. A grey glove takes it, briefly, with a grip like wet rope, and lets it go.'),
+        talk: s => openTalk(s, 'tollman', flag(s, 'met_toll') ? null : (set(s, 'met_toll'), L('tollman', 'A live one. With a lamp that burns down here. Well, well. You will be wanting the gate. Everyone wants the gate. There is a toll.'))),
+        item: (s, i) => {
+          if (flag(s, 'toll_paid')) return say(['tollman', 'You have paid. I do not take a toll twice. I am not a bridge.']);
+          if (i === 'coin') return say(['tollman', 'Gold. They all bring gold. I have a boatful. It buys nothing here.']);
+          if (i !== 'ring') return say(['tollman', 'You would not miss that. Offer me the thing you would hate to lose.']);
+          set(s, 'toll_paid'); pts(s, 'toll', 4);
+          return say('You pull the signet of Thornmere from your finger. It is the only proof left that you are who you say you are. You hold it out.', 'The grey glove closes on it, weighs it, and opens again. The ring is still there.', ['tollman', 'You would have given it. That is the toll: the giving, not the gold. Keep it, Prince. The gate will hear you now. It asks a question; mind how you answer.']);
+        }
+      },
+      {
+        id: 'gate', name: 'the Rib Gate', rect: [240, 52, 58, 98], at: [236, 172],
+        look: () => say('A gate made from the ribs of a whale, bound with coral, twice your height. There is no latch and no lock. It has a patient look, like something that asks questions.'),
+        hand: s => say(flag(s, 'toll_paid') ? 'You push. It does not move. It is not that sort of gate; it wants an answer, not a shoulder.' : 'You push. The bones are as cold as the bottom of the sea, and the Tollman clears his throat behind you.'),
+        talk: s => say('You say "open." The gate has heard that from better kings than you.'),
+        walk: s => {
+          if (flag(s, 'riddle_done')) return { go: { to: 'drownedcourt', x: 40, y: 184 } };
+          if (!flag(s, 'toll_paid')) return say(['tollman', 'The toll first. Then the gate.']);
+          return { say: ['You stand before the Rib Gate. Somewhere in the bones, a voice like a slow tide speaks.'], choose: { id: 'riddle', prompt: '"YOU CAN GIVE ME AND STILL KEEP ME. YOU CAN BREAK ME AND NEVER TOUCH ME. THE LIVING CARRY ME EVERYWHERE AND THE DROWNED HAVE NONE LEFT.\n\nWHAT AM I?"', options: [['secret', 'A secret'], ['word', 'Your word'], ['heart', 'A heart'], ['shadow', 'A shadow'], ['wait', 'Step back and think']] } };
+        }
+      }
+    ]
+  };
+  CHOICES.riddle = (s, o) => {
+    if (o === 'wait') return say('You step back. The gate waits. It has all the time there is.');
+    if (o !== 'word') return brink(s, 'riddle', 'The bones groan. The gap between two ribs, where you had half stepped forward, closes like a jaw, and takes a corner of your cloak with it.\n\n"NO," says the gate. You tear the cloak free. It will not miss twice.', 'You give your answer and step forward, sure of it.\n\nIt was the wrong word. The Rib Gate closes the way a whale\'s mouth closes, and with about as much discussion.');
+    set(s, 'riddle_done'); pts(s, 'riddle', 5);
+    return { say: [['rowan', 'My word. I can give it and keep it. I can break it without laying a hand on it.'], '"YES," says the gate, and the great ribs swing apart without a sound.'], go: { to: 'drownedcourt', x: 40, y: 184 } };
+  };
+  ROOMS.drownedcourt = {
+    name: 'The Drowned Court', isle: 'deep', scale: [158, 0.9, 194, 1.05],
+    walk: [16, 160, 300, 194],
+    enter: s => once(s, 'seen_court', ['A hall of coral pillars and ship\'s timbers, lit from far above by long green shafts of light. A banquet is laid on a table that has no end you can see.', 'At the table sits a woman with copper hair, turning an empty cup in her hands. On a throne built from a ship\'s stern, something vast and barnacled opens its eyes.', ['tideking', 'A lamp. A LIVE lamp, in my hall. Come closer, little fire-carrier, and tell me what the surface wants with the sea.']]),
+    spots: [
+      { id: 'out', name: 'way back to the gate', rect: [0, 150, 16, 50], at: [20, 184], exit: { to: 'drownedshore', x: 230, y: 176 }, look: () => say('The Rib Gate stands open behind you. It answered you; it will let you out.'), hand: () => say('The bones are cold. You will be glad to see the sun.'), talk: () => say('Your voice goes out through the gate and across the still river, and is forgotten.') },
+      { id: 'pillars', name: 'coral pillars', rect: [20, 20, 190, 90], look: () => say('Pillars of coral grown round the masts of lost ships. You can still read a name on one: the WANDERING GULL. You hope her crew are well treated here.'), hand: () => say('The coral is rough and alive. It has been growing round that mast since before Thornmere had a king.'), talk: () => say('You say the ship\'s name aloud. Somewhere down the table, a drowned sailor lifts his cup to you.') },
+      { id: 'treasure', name: 'treasure', rect: [30, 160, 60, 34], look: () => say('Chests of gold, half buried in the sand, spilling coins nobody has bothered to pick up. Down here it is worth exactly what sand is worth.'), hand: () => say('You pick up a gold cup and put it down again. You have a feeling about taking things from this hall.'), talk: () => say('You ask the gold whom it belonged to. Everyone, once. Now, the sea.') },
+      { id: 'feast', name: 'banquet table', rect: [42, 124, 150, 30], look: () => say('Roast fowl, white bread, bowls of fruit, all perfect, all untouched. The woman with copper hair has an empty plate and an empty cup. Either she is not hungry, or somebody once warned her too.'), hand: s => brink(s, 'feast', 'You reach for a pear. It is the most beautiful pear you have ever seen, and you are suddenly certain that if you eat it you will be perfectly happy to stay.\n\nYou put it down. "Do not eat at the table."', 'You take one bite of the pear. It is delicious. It is so delicious that you sit down, and somebody fills your cup, and what was it you came for?\n\nThe woman with copper hair moves along to make room. You have very good table manners. You will have them for a long time.'), talk: () => say('You compliment the cook. Nobody at the table can remember who that is.') },
+      {
+        id: 'maren', name: 'Queen Maren', rect: [66, 106, 28, 50], at: [104, 176], gone: s => flag(s, 'maren_free'),
+        look: () => say('A woman of forty or so with copper hair and a faded sea-green gown, a thin silver circlet on her brow. She has Elowen\'s chin. She is looking at you as though you remind her of a word she has lost.'),
+        hand: () => say('You take her hand. It is cold, but she grips yours, hard, like someone who has been waiting to hold on to something.'),
+        talk: () => say(['maren', 'Do I know you? No. But you have a look of the upper air about you. I had a garden, I think. And there was a child. A girl. Was there a girl?'], ['rowan', 'There is, Your Majesty. Her name is Elowen, and she is waiting for you.'], ['maren', 'Elowen. Say it again. No, don\'t; he will hear. He does not let go of things.'])
+      },
+      {
+        id: 'tideking', name: 'the Tide King', rect: [236, 72, 60, 86], at: [214, 180],
+        look: () => say('The Tide King fills his throne the way the sea fills a harbor. His beard is kelp, his crown is coral, and his armor was bronze before your grandfather\'s grandfather was born. His eyes are the green of deep water, and very old, and very tired.'),
+        hand: () => say('You do not touch the Tide King. Ships touch the Tide King. It goes badly for the ships.'),
+        talk: s => openTalk(s, 'tideking'),
+        item: (s, i) => {
+          if (flag(s, 'maren_free')) return say(['tideking', 'You have shown me enough for one age of the world. Go up, little prince.']);
+          if (i === 'lantern') return say(['tideking', 'Fire. I have seen fire. Every burning ship brings me fire, for a moment. Show me something I have not seen.']);
+          if (i === 'mirror') return say(['tideking', 'A mirror. I know what I look like. That is rather the trouble.']);
+          if (i !== 'feather') return say(['tideking', 'That came down to me a thousand times over. Everything does. Show me the one thing that never has.']);
+          set(s, 'maren_free'); pts(s, 'maren', 10);
+          return say('You draw out the Feather of Dawn. Down here, where there has never been a morning, it burns like the first one.', 'Gold light runs up the coral pillars and along the endless table. The drowned turn their faces to it like flowers. The Tide King leans forward, and the bronze of his armor groans.', ['tideking', 'Oh. Oh, I remember. It comes up over the water. It was the first thing I ever saw.'], 'Something bright runs down into the kelp of his beard. It is some time before he speaks again.', ['tideking', 'Take her. She was never mine; she was sent, not drowned, and I have known it for three years. Go up into that light, both of you, and do not make me watch you leave.'], ['maren', 'Elowen. My daughter\'s name is Elowen. I remember all of it. Young man, whoever you are: lead on.'], 'The queen takes your arm. She will climb the black stair behind you and go by quiet ways to the castle, to be there when her husband wakes.');
+        }
+      }
+    ]
+  };
+
+  Object.assign(ITEM_LINES, { page: { hand: 'You smooth the page. The Bookworm\'s handwriting is so small you have to hold it at arm\'s length and squint the other way.', talk: 'You read it aloud. "Only one thing can be given away and still kept." It sounds like the answer to something.' } });
+  MISUSE.page = 'You read it the word to the wise. It is not wise, or not listening.';
+  APPRAISE.page = 'A word to the wise, eh? Free advice is usually worth what you pay for it. That one, though. I\'d hang on to that one.';
+  ['tollman', 'tideking', 'maren', 'finn', 'bookworm', 'bird', 'blanket', 'bee', 'bull', 'cage'].forEach(p => PEOPLE.add(p));
+  DEATHS.push(['brass tacks', 'Brass Tacks'], ['Forget it. You have', 'Forget It'], ['It was the wrong word', 'The Wrong Word'], ['very good table manners', 'Table Manners'], ['in over your head', 'In Over Your Head']);
+
+  const islesHints = allHints;
+  function deepHints(s) {
+    const m = islesHints(s), H = (q, nudge, answer) => ({ q, nudge, answer }), f = k => flag(s, k), h = i => has(s, i);
+    if (s.room === 'bullhall' && !f('bull_done')) return H('How do I get past the Brass Bull?', 'Read the beam. You came in by a rhyme.', 'Step on three floor plates in the rhyme\'s order backwards: ' + route(s).slice().reverse().map(k => MARKS[k]).join(', then ') + '. A wrong plate means starting again.');
+    if (s.room === 'bullhall' && !f('finn_free') && h('shears')) return H('How do I free Finn?', 'The cage is tied shut with rope.', 'Use the garden shears on the iron cage.');
+    if (s.room === 'drownedshore' || s.room === 'drownedcourt') {
+      if (!f('toll_paid')) return H('What toll does the Tollman want?', 'Not gold. The one thing you would hate to lose.', 'Give the Tollman your signet ring. He gives it back.');
+      if (!f('riddle_done')) return H('What is the answer to the gate\'s riddle?', 'The Bookworm on the Isle of Sayings wrote it down for you.', 'Answer "Your word".');
+      if (!f('maren_free')) return H('What does the Tide King want to see?', 'He has not seen the sun in a thousand years. You carry a piece of the first light of morning.', 'Use the Feather of Dawn on the Tide King. Do not eat anything.');
+    }
+    if (!/get into the castle|Warren/.test(m.q) || f('door_open')) return m;
+    if (h('lantern') && !f('got_page')) return H('What is there to do on the Isle of Sayings?', 'The Wet Blanket wants to be dry, and you carry a fire that never goes out.', 'Use the forge lantern on the Wet Blanket. Then talk to the Bookworm.');
+    if (h('feather') && !f('maren_free')) return H('Is there anything left to do before the castle?', 'Once you have the Feather of Dawn, ask the Oracle about Queen Maren.', f('knows_court') ? 'Use the forge lantern on the floating light on the Isle of Mists shore. Pay the Tollman with your ring, answer the gate "Your word", and show the Tide King the Feather of Dawn.' : 'Ask the Oracle on the Isle of Mists whether Queen Maren was truly lost at sea.');
+    return m;
+  }
+
   Object.keys(SPY).forEach(r => ROOMS[r].spots.unshift(spySpot(r)));
-  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: allHints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor, SPY };
+  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: deepHints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor, SPY, plateFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(this);

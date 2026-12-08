@@ -11,6 +11,8 @@
     reef: { bpm: 96, mel: 'D5:2 G5:2 B5:2 A5:4 G5:2 F#5:2 E5:2 D5:4 -:4 B4:2 D5:2 G5:2 F#5:4 E5:2 D5:4 C5:2 B4:4 -:2', bass: 'G2:6 D3:6 C3:6 D3:6 G2:6 E2:6 C3:6 D3:6', wave: 'triangle' },
     castle: { bpm: 100, mel: 'D5:2 -:2 D5:1 E5:1 F5:2 E5:2 C#5:2 -:4 D5:2 F5:2 A5:2 G5:1 F5:1 E5:2 C#5:2 D5:4', bass: 'D2:4 A2:4 D2:4 A2:4 A#2:4 A2:4 D2:4 A2:4' },
     inn: { bpm: 140, mel: 'G5:1 E5:1 C5:1 E5:1 G5:2 C6:2 B5:1 A5:1 G5:1 F5:1 E5:2 D5:2 E5:1 F5:1 G5:1 E5:1 D5:1 C5:1 D5:1 B4:1 C5:4', bass: 'C3:4 G2:4 C3:4 G2:4 F2:4 G2:4 C3:4' },
+    sayings: { bpm: 138, mel: 'G5:1 E5:1 G5:1 C6:2 A5:1 G5:2 E5:1 F5:1 G5:1 A5:1 G5:2 E5:2 D5:1 E5:1 F5:1 D5:1 E5:2 C5:2 D5:1 G4:1 C5:4', bass: 'C3:2 G3:2 C3:2 G3:2 F3:2 C3:2 G2:2 G3:2 C3:2 G3:2 F3:2 G2:2 C3:4', wave: 'square' },
+    deep: { bpm: 60, mel: 'E4:6 G4:2 B4:4 A4:4 F#4:6 E4:2 D4:8 E4:4 G4:4 B4:6 A4:2 G4:4 F#4:4 E4:8', bass: 'E2:8 C2:8 D2:8 B1:8 E2:8 C2:8 D2:8 E2:8', wave: 'triangle' },
     checker: { bpm: 126, mel: 'C5:2 E5:1 G5:1 C6:2 G5:2 A5:1 G5:1 F5:2 E5:2 D5:2 E5:1 F5:1 G5:2 E5:2 D5:1 C5:1 B4:2 C5:4', bass: 'C3:4 G2:4 F2:4 G2:4 C3:4 E3:4 G2:4 C3:4' },
     thorns: { bpm: 84, mel: 'D5:4 F5:2 A5:2 G5:4 F5:2 E5:2 D5:6 -:2 A4:2 D5:2 F5:4 E5:2 D5:2 C#5:4 D5:8', bass: 'D2:8 A#2:8 G2:8 A2:8 D2:8 A2:8', wave: 'triangle' },
     tower: { bpm: 150, mel: 'A4:1 A4:1 C5:1 A4:1 D#5:2 D5:2 A4:1 A4:1 C5:1 A4:1 F5:2 E5:2', bass: 'A2:2 A2:2 A2:2 A2:2 A2:2 A2:2 G#2:2 G#2:2' }

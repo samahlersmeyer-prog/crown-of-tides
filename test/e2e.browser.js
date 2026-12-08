@@ -66,6 +66,7 @@ const URL = process.argv[2] || 'http://localhost:8765/';
     else if (room === 'sentbase') steps = [['granite', 'talk'], ['@choose', 'ask_granite', 'other'], [await p.evaluate(() => window.__s.flags.safe), 'walk']];   // ask the clever question first: it is worth points
     else if (room === 'stair') steps = [[await p.evaluate(() => Game.stoneFor(window.__s)), 'walk']];
     else if (room === 'tunnel') steps = [['stairs', 'walk'], 0, 0, 0];
+    else if (room === 'bullhall') steps = (await p.evaluate(() => window.__s.flags.bull_done)) ? [] : [[await p.evaluate(() => Game.plateFor(window.__s)), 'walk']];
     else throw new Error('unknown puzzle step in ' + room);
     if (here !== room) throw new Error(`step ${i}: expected to be in ${room}, but the game is in ${here} (${JSON.stringify(st)})`);
     for (let k = 0; k < steps.length; k++) {

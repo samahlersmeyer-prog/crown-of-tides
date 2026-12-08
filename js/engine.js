@@ -92,16 +92,23 @@
   const FEMALE = /female|samantha|victoria|karen|zira|susan|fiona|moira|tessa|serena|kate|hazel|libby|sonia|aria|jenny/i;
   const MALE = /\bmale|daniel|alex|david|mark|fred|george|rishi|arthur|oliver|guy|ryan|thomas|aaron/i;
   const speech = window.speechSynthesis;
-  function pickVoice(g) {
+  // The device's better voices (Premium, Enhanced, Siri, Natural, Neural) sound far less like a machine, so they come first,
+  // and each character keeps one voice of their own from the best that are installed.
+  const GOOD = /premium|enhanced|natural|neural|siri|online/i;
+  function pickVoice(g, who) {
     const en = speech.getVoices().filter(v => /^en/i.test(v.lang));
-    return en.find(v => (g === 'f' ? FEMALE : MALE).test(v.name) && !(g === 'm' && FEMALE.test(v.name))) || en[0] || null;
+    const fits = en.filter(v => (g === 'f' ? FEMALE : MALE).test(v.name) && !(g === 'm' && FEMALE.test(v.name)));
+    const pool = fits.length ? fits : en, best = pool.filter(v => GOOD.test(v.name + ' ' + v.voiceURI)), from = best.length ? best : pool;
+    if (!from.length) return null;
+    let h = 0; for (const ch of String(who || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return from[h % from.length];
   }
   function speak(who, text, done) {
     if (!speech || talkMode === 'text' || volume === 0) return false;
     speech.cancel();
     const [g, pitch, rate] = VOICE[who] || VOICE.narrator;
     const u = new SpeechSynthesisUtterance(text.replace(/\n+/g, ' '));
-    u.voice = pickVoice(g); u.pitch = pitch; u.rate = rate * (speed >= 4 ? 1.15 : 1); u.volume = volume / 10;
+    u.voice = pickVoice(g, who); u.pitch = 1 + (pitch - 1) * 0.4; u.rate = 1 + (rate - 1) * 0.6; u.rate = u.rate * (speed >= 4 ? 1.15 : 1); u.volume = volume / 10;
     if (done) u.onend = done;
     speech.speak(u); return true;
   }

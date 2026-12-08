@@ -1,0 +1,66 @@
+# KQ6 coverage map
+
+What King's Quest VI is made of, piece by piece, and where Crown of Tides stands on each.
+Rule for every row: copy how the piece works and feels; write our own characters, names, lines, puzzle answers and art.
+Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
+
+## Systems
+
+| The original has | Crown of Tides | Status |
+|---|---|---|
+| Icon bar: walk, look, hand, talk, item, inventory, controls | Same order, drop-down with a mouse, below the screen on phones | Have |
+| A cursor per verb, right-click to cycle, item cursor | Same | Have |
+| Narrator with a line for every click | Every hotspot, verb and item has its own line | Have |
+| Talking portraits | 25 painted portraits | Have |
+| Magic map between islands, from the pawn shop | Magic map from Bram for the bottle, every island at once | Have |
+| Points, with a full score only on the long path | 245 points; long ending needed for all of them | Have |
+| Many deaths, each with its own joke | 30, with a death album and Try again | Have |
+| Guidebook you need for the cliff puzzles | Traveller's Guide you carry; used for one landing | Part |
+| Spells you learn and cast (three, each from collected ingredients) | None | Missing |
+| A second way to finish (short path and long path through the castle) | Short and long endings, but one route into the castle | Part |
+| Ending that changes with what you did (who is saved, who attends) | Two endings | Part |
+| Characters who walk, gesture and react | They breathe, bob and hop when speaking; nobody walks | Part |
+| Music that follows the story | One loop per island | Part |
+
+## Places and set pieces
+
+| The original has | What it does in play | Crown of Tides | Status |
+|---|---|---|---|
+| Shipwreck beach, ring in the wreck | Opening, first pickups | Shipwreck Beach | Have |
+| Village: pawn shop, book shop, ferry | Trading hub you return to all game | Saltmarrow: curio shop, inn, docks | Have |
+| Pawn shop "one item at a time" swap | You borrow, return and re-borrow tools all game | Bram trades fixed items once | Part |
+| Book shop: free book, poem, spell book | Clues and a spell source | Guidebook on Bram's counter only | Part |
+| Castle gates, guard dogs, villain's grand entrance | You meet the villain early and are thrown out | Guards turn you away; the villain is unseen until the end | Part |
+| A disguised spy who shadows you all game | Running threat; tricks that kill | None | Missing |
+| A bird that carries messages to the princess | Love-letter thread, earns the best ending details | Pip the gull, letter and ribbon | Have |
+| Lamp seller ("old lamps for new") | Needed to beat the villain's servant at the end | None | Missing |
+| Island of wordplay creatures | Many small pun puzzles | None | Missing |
+| Five guardians, one per sense | Beat each with the right item | Five Tide Wardens | Have |
+| Chessboard land, two feuding queens | Gift-swap puzzle, source of an ending item | None | Missing |
+| Garden of living plants, swamp with talking oddities | Item sources for the spells | None | Missing |
+| Beast's island: deadly pond, trapped gate, hedge | Three barriers, each needs a tool from elsewhere | None | Missing |
+| The Beast and the servant girl | Break a curse by bringing the right person; reward is a mirror | Mirror comes from the mer-queen instead | Part |
+| Mountain island: five-stage logic climb | Guidebook puzzles, climbed on screen | Riddle Stair: liar riddle plus three landings, as choice screens | Part |
+| Labyrinth with a tile trap and a bull-headed guardian | Maze, dark rooms, a rescue | The Warren: three-fork maze from a rhyme | Part |
+| Winged rulers and an oracle on the summit | Story turn: you are judged, then helped | Oracle on the Isle of Mists; roc and chick at the summit | Part |
+| Hidden island of druids, rain ritual, a night-mare to ride | Reached only late; needs a spell; gateway to the underworld | Isle of Mists exists, with none of this | Missing |
+| Underworld: ghosts, a ferryman, a riddle gate, a challenge to its lord | Optional deep chapter; saves two people; changes the ending | None | Missing |
+| Castle, short way in: disguise through the front | Quick finish, lesser ending | Servant's tabard through the kitchen | Have |
+| Castle, long way in: painted door, cellar, secret passages, a friend inside | Full finish; spy holes, a lamp swap, evidence | Smugglers' tunnel, cellar, study, letter | Part |
+| Wedding interrupted, chase up the tower | Climax | Same shape | Have |
+| Villain's servant turned with a swap; sword fight; the princess helps | Final three beats | Mirror shell turns the spell; no fight, no servant | Part |
+| Sleeping/lost parents restored on the long path | Best-ending payoff | King woken with the feather | Have |
+
+## Build order from here
+
+1. **Chessboard island** with its two queens and a gift-swap puzzle (source: *Through the Looking-Glass*).
+2. **Beast's island**: three barriers, the curse, the mirror moved here (source: *Beauty and the Beast*).
+3. **The climb as a real screen**, five stages, all answered from the guide.
+4. **Labyrinth** under the mountain with a guardian and a rescue (source: Greek myth).
+5. **Spells**: three, each from ingredients gathered across the islands; a spell book in the village.
+6. **The hidden island and the underworld** as the optional deep chapter the best ending depends on.
+7. **Castle long path**: second way in, the friend inside, the lamp swap, a final duel.
+8. **The spy** who shadows you, the villain's early entrance, and walking characters.
+9. **Borrow-and-return trading** at Bram's, and a wordplay island if there is appetite for a sixth.
+
+Each island needs painted backgrounds, sprites and portraits made the same way as the first 27 scenes.

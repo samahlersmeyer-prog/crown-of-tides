@@ -610,7 +610,7 @@
         const sp = [40, 55, 70, 95, 130][speed - 1] * dt * scaleAt(s.y);
         if (Math.abs(dx) > 0.5) dir = dx > 0 ? 1 : -1;
         if (d > 1) view = Math.abs(dy) > Math.abs(dx) * 1.3 ? (dy > 0 ? 'f' : 'b') : 's';
-        frameT += dt; if (frameT > 0.14) { frameT = 0; frame++; }
+        frameT += dt; if (frameT > (view === 's' ? 0.1 : 0.14)) { frameT = 0; frame++; }
         if (d <= sp) {
           s.x = tx; s.y = ty; walking.pts.shift();
           if (!walking.pts.length) { const f = walking.then; walking = null; frame = 0; if (f) f(); }

@@ -34,8 +34,8 @@ function toTower(s) {
     ['workshop', 'walk'], ['pim', 'talk'], ['door', 'walk'], ['tower', 'walk'], ['gear', 'item', 'oilcan'], ['out', 'walk'],
     ['fishmonger', 'talk'], ['workshop', 'walk'], ['pim', 'talk'], ['bench', 'hand'], ['back', 'walk'], ['forge', 'item', 'emptylantern'], ['west', 'walk'], ['door', 'walk'],
     // the two optional isles: settle the queens, pass the archer, cut the rose, fetch Wren, free the Champion
-    ['@sail', 'checker'], ['cup', 'look'], ['cup', 'hand'], ['poppies', 'hand'], ['chalk', 'hand'], ['redqueen', 'item', 'chalk'], ['chalk', 'hand'], ['whitequeen', 'item', 'poppy'], ['pawn', 'talk'], ['whitethrone', 'hand'],
-    ['@sail', 'crown'], ['west', 'walk'], ['shop', 'walk'], ['bram', 'item', 'lace'], ['door', 'walk'],
+    ['@sail', 'checker'], ['spy', 'look'], ['cup', 'look'], ['cup', 'hand'], ['poppies', 'hand'], ['chalk', 'hand'], ['redqueen', 'item', 'chalk'], ['chalk', 'hand'], ['whitequeen', 'item', 'poppy'], ['pawn', 'talk'], ['whitethrone', 'hand'],
+    ['@sail', 'crown'], ['boatman', 'look'], ['west', 'walk'], ['shop', 'walk'], ['bram', 'item', 'lace'], ['door', 'walk'],
     // the Isle of Sayings: dry the Wet Blanket, meet the Bookworm, take his primer and its ingredients, win the spelling bee
     ['@sail', 'sayings'], ['blanket', 'item', 'lantern'], ['bookworm', 'talk'], ['@choose', 'talk_bookworm', 'book'], ['@choose', 'talk_bookworm', 'bye'],
     ['daisies', 'hand'], ['toadstools', 'hand'],
@@ -403,3 +403,10 @@ console.log('three more ok');
   const f = G.newState(); f.room = 'gearworks'; f.flags.clock = true; r = G.act(f, 'anvil', 'hand'); assert(!r.choose.options.some(o => o[0] === 'rain')); r = G.choose(f, 'forge', 'fight'); assert(r.choose && !r.die); assert(G.choose(f, 'forge', 'fight').die);
   const t = G.newState(); t.room = 'drownedshore'; t.inv = ['draught']; G.act(t, 'boat', 'item', 'draught'); assert(!t.flags.ferried, 'the dead pay'); t.inv.push('pennies'); G.act(t, 'boat', 'item', 'draught'); assert(t.flags.ferried && G.has(t, 'draught')); }
 console.log('all of the above ok');
+
+// The boatman is the watcher as a man: he warns, then drowns you, unless you look first. A wrong turn deep in the Warren drops you into the Sump, which has one way out.
+{ const b = G.newState(); b.room = 'docks'; b.flags.met_varrick = b.flags.spy_square = b.flags.spy_beach = true; assert(G.findSpot(b, 'boatman')); assert(!G.act(b, 'boatman', 'walk').die); assert(G.act(b, 'boatman', 'hand').die);
+  const u = G.newState(); u.room = 'tunnel'; u.inv = ['lantern']; let r = G.act(u, 'stairs', 'walk'); r = G.choose(u, 'warren', G.answer(u, 'warren'));
+  const bad = r.choose.options.map(o => o[0]).find(o => !['bare', 'back', G.answer(u, 'warren')].includes(o)); r = G.choose(u, 'warren', bad); assert.strictEqual(r.choose.id, 'sump');
+  assert(G.choose(u, 'sump', 'wall').choose); assert(!G.choose(u, 'sump', 'light').die); assert(G.choose(JSON.parse(JSON.stringify(u)), 'sump', 'light').die); assert(!G.choose(u, 'sump', 'chain').choose && u.room === 'tunnel'); }
+console.log('boatman and sump ok');

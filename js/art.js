@@ -82,7 +82,7 @@
   }
   // Painted sprites (assets/sprites/*.png, cut from AI-painted sheets) replace the pixel figures when loaded.
   const SPR = {};
-  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'rowan_f0', 'rowan_f1', 'rowan_f2', 'rowan_b0', 'rowan_b1', 'rowan_b2', 'rowan_reach', 'rowan_kneel', 'rowan_talk', 'rowan_down', 'tobble', 'armour', 'bones_0', 'bones_1', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren', 'tollman', 'tideking', 'maren', 'finn', 'bookworm', 'earlybird', 'wetblanket', 'busybee', 'pedlar', 'spygull', 'spymagpie', 'spyowl', 'spycormorant'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
+  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'rowan_f0', 'rowan_f1', 'rowan_f2', 'rowan_b0', 'rowan_b1', 'rowan_b2', 'rowan_reach', 'rowan_kneel', 'rowan_talk', 'rowan_down', 'rowan_w0', 'rowan_w1', 'rowan_w2', 'rowan_w3', 'rowan_w4', 'rowan_w5', 'boatman', 'tobble', 'armour', 'bones_0', 'bones_1', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren', 'tollman', 'tideking', 'maren', 'finn', 'bookworm', 'earlybird', 'wetblanket', 'busybee', 'pedlar', 'spygull', 'spymagpie', 'spyowl', 'spycormorant'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
   // What the engine knows this frame: the clock, who is speaking, who just started, and who must hold still.
   const live = { t: 0, talker: null, since: 0, still: [], calm: false };
   const sprReady = n => SPR[n] && SPR[n].complete && SPR[n].naturalWidth > 0;
@@ -129,6 +129,8 @@
     if (pose && sprReady('rowan_' + pose)) return drawSprite(c, SPR['rowan_' + pose], x, y, H * ({ kneel: 0.75, down: 0.25 }[pose] || 1), dir < 0);
     const fb = 'rowan_' + view + (frame === 0 ? 0 : [1, 0, 2, 0][frame % 4]);
     if (view !== 's' && sprReady(fb)) return drawSprite(c, SPR[fb], x, y, H, false);
+    const w = 'rowan_w' + (frame === 0 ? 5 : frame % 6);   // six-frame stride; its passing frame doubles as standing
+    if (sprReady(w)) return drawSprite(c, SPR[w], x, y, H, dir < 0);
     const n = frame === 0 ? 'rowan_0' : 'rowan_' + [1, 2, 3, 2][frame % 4];
     if (sprReady(n)) return drawSprite(c, SPR[n], x, y, H, dir < 0);
     figure(c, x, y, Object.assign({}, HERO, { h: 36 * sc }), frame, dir);
@@ -1371,6 +1373,7 @@
     wrap('tidepools', (s, t) => [{ y: 150, d: c => { const open = s.flags.oyster_yawn && !s.flags.got_pearl ? 3.5 : Math.sin(t * 0.9) > 0.93 ? 0.8 : 0;
       ell(c, 'rgba(60,30,30,.3)', 176, 153, 9, 2); ell(c, '#6a6460', 176, 151, 8, 3); if (open) { ell(c, '#e8b8c0', 176, 150 - open / 2, 6.5, open / 2 + 0.6); if (open > 2) { circ(c, '#f4f6fc', 176, 149.4, 1.5); circ(c, '#fff', 175.6, 149, 0.6); } }
       c.save(); c.translate(176, 150.5 - open); ell(c, '#8a847e', 0, 0, 8, 3.4); ell(c, '#a8a29a', -1, -0.8, 5.5, 1.8); c.strokeStyle = '#6a6460'; c.lineWidth = 0.5; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * 2.6, -2.6); c.lineTo(i * 1.6, 2.4); c.stroke(); } c.restore(); } }]);
+    wrap('docks', s => shown(s, 'docks', 'boatman') ? [{ y: 162, d: c => creature(c, 'boatman', 132, 162, 50) }] : []);
     wrap('mistshore', (s, t) => shown(s, 'mistshore', 'light') ? [{ y: 110, d: c => { const x = 29 + Math.sin(t * 2.2) * 3, y = 104 + Math.sin(t * 3.1) * 2; for (const [r, al] of [[11, 0.16], [6, 0.3], [2.5, 0.9]]) circ(c, `rgba(255,236,150,${al})`, x, y, r); } }] : []);
   }
 

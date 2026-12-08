@@ -11,7 +11,7 @@
   let s = G.newState();
   let verb = 'walk', item = null;
   let walking = null;
-  let frame = 0, dir = 1, frameT = 0, view = 's', pose = null;
+  let frame = 0, dir = 1, frameT = 0, view = 's', pose = null, heroTalk = false, face = null, mouthUntil = 0;
   let queue = [], afterMsgs = null;
   let snapshot = null;       // state before the last action, for "Try again"
   let busy = true;
@@ -132,7 +132,7 @@
 
   function nextMsg() {
     hush();
-    if (!queue.length) { A.live.talker = null; if (mood) { mood = null; M.start(themeFor()); } $('msg').hidden = true; busy = false; const f = afterMsgs; afterMsgs = null; if (f) f(); return; }
+    if (!queue.length) { A.live.talker = null; heroTalk = false; face = null; A.live.mouth = 0; if (mood) { mood = null; M.start(themeFor()); } $('msg').hidden = true; busy = false; const f = afterMsgs; afterMsgs = null; if (f) f(); return; }
     busy = true;
     const line = queue.shift(), who = Array.isArray(line) ? line[0] : null, text = nameIt(Array.isArray(line) ? line[1] : line);
     const speaker = who === 'rowan' ? null : who;
@@ -141,7 +141,7 @@
     const want = MOOD[who] || null; if (want && want !== mood && themeFor() !== want) { mood = want; M.start(want); }
     const pc = $('portrait'), p = pc.getContext('2d');
     p.clearRect(0, 0, pc.width, pc.height);
-    pc.hidden = !(who && A.portrait(p, who));
+    A.live.mouth = 0; pc.hidden = !(who && A.portrait(p, who)); heroTalk = who === 'rowan'; face = pc.hidden ? null : who; mouthUntil = performance.now() + Math.min(5000, text.length * 55);
     $('msg-who').textContent = who ? nameIt(SPEAKER[who] || '') : '';
     $('msg-who').hidden = !who;
     $('msg-text').textContent = who ? `“${text}”` : text;
@@ -573,7 +573,7 @@
     if (fresh) { got.push(title); try { localStorage.setItem('cot_album' + (player ? '_' + slug() : ''), JSON.stringify(got)); } catch (e) {} }
     $('death-name').textContent = title ? `${fresh ? 'New death! ' : ''}“${title}” — ${got.length} of ${G.DEATHS.length} found` : '';
     $('death-text').textContent = nameIt(text);
-    openPanel('death');
+    pose = 'down'; busy = true; setTimeout(() => { busy = false; openPanel('death'); }, 750);   // he drops where he stands, then the bad news
   }
   $('d-retry').addEventListener('click', () => { if (snapshot) { snapshot.secs = s.secs; for (const k of Object.keys(snapshot.flags)) if (k.startsWith('warn_')) delete snapshot.flags[k];   // after a death you get the warning again
     startFrom(snapshot); } });
@@ -601,7 +601,7 @@
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const t = now / 1000;
-    A.live.t = t; A.live.still = s.flags.clock ? [] : ['baker', 'fishmonger'];   // the Isle of Clocks stands frozen until its clock runs
+    A.live.t = t; A.live.still = s.flags.clock ? ['armour'] : ['armour', 'baker', 'fishmonger'];   // the Isle of Clocks stands frozen until its clock runs
     document.body.classList.toggle('cine', !!scene);
     if (typeof scene === 'function') scene(cx, s, t);
     else {
@@ -616,12 +616,17 @@
           if (!walking.pts.length) { const f = walking.then; walking = null; frame = 0; if (f) f(); }
         } else { s.x += dx / d * sp; s.y += dy / d * sp; }
       }
+      if (face) {   // lips: the close-up's jaw moves while its owner is speaking (by the clip if there is one, by the length of the line if not)
+        const on = clip ? !clip.paused && !clip.ended : speech && speech.speaking || performance.now() < mouthUntil, pc = $('portrait');
+        const m = on ? Math.max(0, Math.sin(t * 19) * 0.6 + Math.sin(t * 7.3) * 0.4) : 0;
+        if (m !== A.live.mouth) { A.live.mouth = m; const p = pc.getContext('2d'); p.clearRect(0, 0, pc.width, pc.height); A.portrait(p, face); }
+      }
       const room = A.rooms[s.room];
       cx.clearRect(0, 0, 320, 200);
       const painted = A.drawRoom(cx, s.room, s, t);
       if (!painted) room.bg(cx, s, t);
       const sc = scaleAt(s.y);
-      const actors = (room.actors ? room.actors(s, t) : []).concat([{ y: s.y, d: c => A.player(c, s.x, s.y, frame, dir, sc, view, walking ? null : pose || (A.live.talker === 'rowan' ? 'talk' : null)) }]);
+      const actors = (room.actors ? room.actors(s, t) : []).concat([{ y: s.y, d: c => A.player(c, s.x, s.y, frame, dir, sc, view, walking ? null : pose || (heroTalk && view === 's' ? 'talk' : null)) }]);
       actors.sort((a, b) => a.y - b.y).forEach(a => a.d(cx));
       if (room.post && (!painted || s.room === 'tunnel' || s.room === 'mistshore')) room.post(cx, s, t);
       if (!painted && !G.ROOMS[s.room].outdoors && s.room !== 'tunnel') A.vignette(cx);

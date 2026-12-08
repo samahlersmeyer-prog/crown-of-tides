@@ -68,9 +68,8 @@ Each island needs painted backgrounds, sprites and portraits made the same way a
 ## Animation
 
 The original gave its hero walk cycles toward, away from and across the screen, and small acted gestures. Rowan now walks in three views
-(side, toward you, away), reaches or kneels before every Hand and Item action, and gestures while he speaks. Still short of the original:
-its walk cycles had about twice as many frames, other characters walked about and acted out their scenes, deaths were animated, and
-close-up portraits moved their lips. Here other characters breathe and bob when they speak, the drowned watch dance, and that is all.
+(side, toward you, away), reaches or kneels before every Hand and Item action, and gestures while he speaks. Close-up portraits move their jaws while their owner speaks, he falls before the death screen, and the pedlar, Tobble and the baker pace about.
+Still short of the original: its walk cycles had about twice as many frames, and other characters acted out whole scenes.
 
 ## Voices
 
@@ -80,12 +79,13 @@ A line with no clip, or one that includes the player's own name, falls back to t
 
 ## Still not in the game (from a walkthrough of the original)
 
-- A paid ferry across the underworld river, with coins taken from the catacombs.
-- A crushing-ceiling room stopped by jamming its gears, a dark room that needs a torch, a trapdoor to a lower level.
-- Being captured on the hidden island and saved by your own rain spell.
-- An oyster with a pearl, coaxed open by boring it to sleep; the pearl traded back for your ring.
-- Borrow-and-return at the shop: one tool out at a time, swapped back and forth all game.
-- A potion that lets you play dead.
-- Spells mixed step by step in a vessel, each ingredient added in order.
+- A trapdoor to a lower maze level, and a room that is simply dark (the tunnel needs the lantern, which is the same idea).
+- The watcher in human disguises (ours is always a bird).
+- Characters who cross between screens on their own business.
+
+Since this list was first written, all of these went in, in our own form: the oyster and its pearl; Bram's loan shelf (the pearl in pledge,
+one tool out at a time); the Press, a falling-roof passage stopped by jamming its wheels; the dead man's fare and the ferry (play dead with
+Stonesleep, pay with two pennies); a tight corner at the Great Forge that only the Rain Rhyme gets you out of; and charms mixed one
+ingredient at a time, in the order the rhyme names them.
 
 Also in since this list was first written: the dancing skeletons and their key (the drowned watch), and the mother's keepsake carried up to her daughter (the sea-green locket).

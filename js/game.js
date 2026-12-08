@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  const MAX_SCORE = 403;
+  const MAX_SCORE = 424;
 
   const ITEMS = {
     ring: { name: 'Signet ring', desc: 'Your signet ring, carved with the leaping stag of Thornmere. Proof of who you are, to anyone willing to look.' },
@@ -2211,6 +2211,18 @@
     if (o === 'shut') return say('You close the book. The charms can wait.');
     const lack = RECIPE[o].filter(i => !has(s, i));
     if (lack.length) return say(`You find the page for ${SPELL_NAME[o]} and read the list twice. You still need: ${lack.map(i => ITEMS[i].name.toLowerCase()).join(', ')}.`);
+    s.mix = { o, n: 0 };
+    return { say: [`You open the Primer at ${SPELL_NAME[o]} and lay out what it asks for. A charm is mixed in the order the rhyme names things, and in no other.`], choose: mixChoice(s) };
+  };
+  const mixChoice = s => ({ id: 'mix', prompt: ['First into the charm...', 'Then...', 'And last...'][s.mix.n], options: RECIPE[s.mix.o].slice().sort().map(i => [i, ITEMS[i].name + '.']).concat([['stop', 'Close the book.']]) });
+  CHOICES.mix = (s, pick) => {
+    const m = s.mix; s.mix = null;
+    if (!m || pick === 'stop') return say('You close the book. The charms can wait.');
+    if (pick !== RECIPE[m.o][m.n]) return say('The moment it goes in you know it is wrong. The charm gives a small grey cough of smoke and falls apart in your hands, leaving everything exactly as it was, only slightly embarrassed.', 'The rhyme names its things in order. Read it again.');
+    if (m.n < 2) { s.mix = { o: m.o, n: m.n + 1 }; return { say: [['In it goes. The air tightens, like a held breath.', 'That too. The page under your thumb has grown warm.'][m.n]], choose: mixChoice(s) }; }
+    return castSpell(s, m.o);
+  };
+  const castSpell = (s, o) => {
     if (o === 'rain') {
       if (flag(s, 'rained')) return say('It is still raining on Saltmarrow. You overdid it slightly the first time.');
       if (s.room !== 'square') return say('You begin the Rain Rhyme, and stop. Rain here would only get you wet. The book says it works best "where rain is least wanted": somewhere with people who are standing about in their best uniforms.');
@@ -2530,6 +2542,115 @@
     if (s.room === 'drownedcourt' && has(s, 'bonekey') && !f('chest_open')) return H('What does the bone key open?', 'It came from a sailor. Sailors keep sea chests.', 'Use the bone key on the treasure.');
     if (s.room === 'drownedcourt' && has(s, 'locket') && !f('maren_knows') && !f('maren_free')) return H('Who is the locket for?', 'There is a woman here who has lost a name.', 'Give the locket to Queen Maren.');
     return null; };
-  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: s => threeHints(s) || deepHints(s), path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor, SPY, plateFor, RECIPE, DISGUISE };
+  // =====================================================================================
+  // ALL OF THE ABOVE: charms mixed one ingredient at a time, the oyster's pearl, Bram's
+  // loan shelf (one tool out at a time), the Press in the Warren, the dead man's fare
+  // and the ferry, and a tight corner at the Great Forge that only rain gets you out of.
+  // =====================================================================================
+  Object.assign(ITEMS, {
+    pearl: { name: 'Sea pearl', desc: 'A pearl the size of a hazelnut, taken from a sleeping oyster. It has the soft glow of something that was an annoyance for thirty years and is now worth a house.' },
+    bar: { name: 'Iron bar', desc: 'A short iron pry bar on loan from Bram, stamped B.C. on the shank. "Bring it back straight," he said, "or bring it back with a good story."' },
+    draught: { name: 'Stonesleep', desc: 'A thumb-sized blue bottle on loan from Bram. The label reads: "STONESLEEP. One sip and you are cold, grey and still for the length of a short sermon. Undertakers hate it."' },
+    pennies: { name: 'Dead man\'s fare', desc: 'Two worn copper pennies from the smugglers\' strongbox, thin as leaves. Sailors were buried with a pair of these, one for each eye, to pay for the last crossing.' }
+  });
+  // ---- 1. the oyster ----
+  ROOMS.tidepools.spots.unshift({
+    id: 'oyster', name: 'oyster', rect: [166, 142, 20, 14], at: [196, 162],
+    look: s => say(flag(s, 'got_pearl') ? 'The oyster is asleep, shut tight, and lighter by one pearl. It will feel much better in the morning.' : flag(s, 'oyster_yawn') ? 'The oyster is yawning, wide and helpless. Deep in the grey frill of it, something round is shining.' : 'A fat old oyster at the edge of the pool, shut like a miser\'s purse. Now and then it opens the width of a fingernail, sighs a bubble, and shuts again. It looks like something that has not slept in years.'),
+    talk: s => say(['rowan', 'Can\'t sleep?'], flag(s, 'got_pearl') ? 'It snores, wetly.' : 'A bubble. You gather that there is a lump in its bed, that there has been a lump in its bed for thirty years, and that nobody has ever once read it a story.'),
+    hand: s => {
+      if (flag(s, 'got_pearl')) return say('Let it sleep. It has earned it.');
+      if (!flag(s, 'oyster_yawn')) return say('You try to pry the shell with your fingers. It clamps shut on nothing and sulks. An oyster that is wide awake keeps what it has.');
+      set(s, 'got_pearl'); gain(s, 'pearl'); pts(s, 'pearl', 3);
+      return say('In the middle of its longest yawn you reach in, quick and gentle, and lift out the lump from its bed.', 'The oyster closes with a sigh of pure relief, and is asleep before the shell has finished shutting. You are holding a pearl the size of a hazelnut.');
+    },
+    item: (s, i) => {
+      if (i !== 'guide' && i !== 'primer' && i !== 'page' && i !== 'songsheet') return say('You show it to the oyster. The oyster has no eyes, and no interest.');
+      if (flag(s, 'oyster_yawn')) return say('It is already yawning. Any more of that and you will be asleep yourself.');
+      if (i !== 'guide') return say('You read to the oyster. It listens, rather too well. That one is too interesting. You want something duller. Something with tide tables in it.');
+      set(s, 'oyster_yawn');
+      return say('You sit on a rock, open the Traveller\'s Guide, and read aloud: the tide tables, the ferry tariffs of forty years ago, and a full page on the correct stowing of rope.', 'Halfway through the rope, the oyster opens. It is not a sigh this time. It is a yawn, enormous and helpless, and it goes on and on.');
+    }
+  });
+  // ---- 2. Bram's loan shelf: the pearl stands pledge, and only one tool is out at a time ----
+  const LOAN = { bar: 'The iron bar.', draught: 'The bottle of Stonesleep.' };
+  const loanOut = s => Object.keys(LOAN).find(i => has(s, i));
+  const loanChoice = s => ({ id: 'loan', prompt: 'Borrow from Bram...', options: Object.keys(LOAN).filter(i => !has(s, i)).map(i => [i, LOAN[i]]).concat([['pearl', 'Nothing. I will have my pearl back.'], ['bye', 'Nothing just now.']]) });
+  { const bram = ROOMS.shop.spots.find(sp => sp.id === 'bram'), was = bram.item;
+    bram.item = (s, i) => {
+      if (i === 'pearl') { lose(s, 'pearl'); set(s, 'pledged'); pts(s, 'pledge', 2); return { say: [['bram', 'Now THAT is a pearl. No, lad, I\'ll not buy it, I haven\'t the coin in the shop. But I\'ll hold it in pledge. See that shelf? Borrow what you like off it. One thing at a time, mind, and bring each back before you take the next. I\'ve been robbed by princes before.']], choose: loanChoice(s) }; }
+      if (LOAN[i]) return { say: [['bram', 'Back in one piece? Good. On the shelf with it. Something else?']], choose: (lose(s, i), loanChoice(s)) };
+      return was(s, i);
+    };
+    const shelf = ROOMS.shop.spots.find(sp => sp.id === 'shelf'), sh = shelf.hand;
+    shelf.hand = s => !flag(s, 'pledged') ? sh(s) : loanOut(s) ? say(['bram', 'One at a time, lad. Bring back what you have and then we\'ll talk.']) : { say: [['bram', 'The loan shelf. Go on, then.']], choose: loanChoice(s) }; }
+  CHOICES.loan = (s, o) => {
+    if (!flag(s, 'pledged') || (LOAN[o] && loanOut(s))) return say(['bram', 'Nothing leaves that shelf without a pledge, lad, and never two things at once.']);
+    if (o === 'bye') return say(['bram', 'It\'ll keep. So will your pearl.']);
+    if (o === 'pearl') { delete s.flags.pledged; gain(s, 'pearl'); return say(['bram', 'There. Not a scratch on it. I only breathed on it twice.']); }
+    gain(s, o);
+    return say(o === 'bar' ? ['bram', 'My pry bar. It has opened every crate that ever came through this shop, and one or two that were not strictly mine. It will hold a door or stop a wheel.'] : ['bram', 'Stonesleep. I had it off an undertaker who was sick of customers sitting up. One sip, and for the length of a short sermon you are as dead as makes no difference. Do NOT take it anywhere you would mind waking up.']);
+  };
+  // ---- 3. the Press: a side passage in the Bull Hall with a roof that comes down ----
+  ROOMS.bullhall.spots.unshift({
+    id: 'passage', name: 'side passage', rect: [286, 54, 32, 36], at: [232, 168], gone: s => !flag(s, 'bull_done'),
+    look: s => say(flag(s, 'press_done') ? 'The side passage, its roof stopped a foot above the floor with Bram\'s bar... no, you took the bar back out. The roof stays where it stopped. Something in the gears has given up.' : 'A black side passage behind the Bull, low and square, cut far more neatly than the rest of the Warren. The floor is one great slab. So is the roof. There are toothed wheels let into the walls where the two meet.'),
+    hand: () => say('You feel the edge of the opening. The stone is polished, as if a great weight had slid up and down it for a hundred years.'),
+    talk: () => say(['rowan', 'Hello?'], 'Your voice comes back flat and quick. It is not a long passage. It only has to be long enough.'),
+    walk: s => {
+      if (flag(s, 'press_done')) return say('You have had everything out of that passage that was in it, including, very nearly, yourself.');
+      return { say: ['You squeeze past the still Bull and duck into the passage. Three steps in, the slab under your boot sinks a finger\'s width. Behind the walls, something heavy begins to turn.', 'The roof is coming down. It is in no hurry. At the far end, ten paces off, you can see an iron-bound box.'], choose: { id: 'press', prompt: 'The roof is coming down...', options: (has(s, 'bar') ? [['jam', 'Jam the iron bar into the wheels.']] : []).concat([['run', 'Run for the box.'], ['back', 'Back out, now.']]) } };
+    }
+  });
+  CHOICES.press = (s, o) => {
+    if (o === 'back') return say('You throw yourself backwards out of the passage. The roof settles to the floor with a sound like a full stop, waits, and grinds slowly back up. It will do that as often as you like.');
+    if (o === 'run') return brink(s, 'press', 'You sprint for the box. Halfway there the roof touches your hair, and you turn and dive back the way you came with a hand\'s breadth to spare.\n\nNobody runs that. Those wheels in the wall want something hard put in them.', 'You run for the box. You very nearly reach it.\n\nThe smugglers called this room the Press. You have been pressed for time, and then just pressed.');
+    set(s, 'press_done'); gain(s, 'pennies'); pts(s, 'press', 5);
+    return say('You ram Bram\'s bar between two toothed wheels. They bite, shriek, and stop. The roof hangs a foot above your head, humming like a struck bell.', 'You crawl to the box. It is a smugglers\' strongbox, and it has been emptied by experts, long ago. All they left is what no sailor will steal: two copper pennies, thin as leaves, the fare the dead carry.', 'You pocket them, crawl back, and work the bar free. The roof stays where it is. Something in the wheels has finally given up.');
+  };
+  // ---- 4. the dead man's fare: the Tollman rows only the dead, and the dead pay ----
+  { const boat = ROOMS.drownedshore.spots.find(sp => sp.id === 'boat'), was = boat.item;
+    boat.item = (s, i) => {
+      if (i === 'pennies') return say(['tollman', 'The fare. Yes. But I row the dead, little prince, and you are breathing all over my jetty.']);
+      if (i !== 'draught') return was ? was(s, i) : null;
+      if (flag(s, 'ferried')) return say(['tollman', 'Once is a courtesy. Twice is a habit. I do not encourage the habit.']);
+      if (!has(s, 'pennies')) return say('You uncork the Stonesleep, and stop. Being dead would get you into the boat. Getting anywhere in it is another matter: the Tollman is watching the bottle with interest, and holding out an empty glove.', ['tollman', 'The dead pay, little prince. Two coppers. Not gold. The other kind.']);
+      set(s, 'ferried'); lose(s, 'pennies'); pts(s, 'ferry', 6);
+      return say('You lie down in the bottom of the ferry, put a penny on each eyelid, and take one sip of Stonesleep. The cold comes up from your feet like a tide.', ['tollman', 'Oh, very good. Very good indeed. It is a long time since anyone took the trouble.'], 'The pole dips. The boat moves out on water that does not ripple. Through the pennies you see, or dream, the far bank: a grey orchard, and people walking in it slowly, and one old man with a crown and a fishing rod who looks up and nods to you as if you had met.', 'Then the pole dips again, and you are back at the jetty, sitting up with a headache and no pennies.', ['tollman', 'Fare taken. You have seen it now. Most only get the one look, and not the ride home. Go and deserve it.']);
+    }; }
+  Object.assign(ITEM_ACTS, { draught: { hand: s => say(s.room === 'drownedshore' ? 'Not here on the sand. If you mean to be dead, be dead somewhere it will get you a seat.' : 'You sniff the Stonesleep. Your nose goes numb. This is not a place you would care to lie down cold and grey for the length of a short sermon.') } });
+  // ---- 5. a tight corner at the Great Forge ----
+  { const anvil = ROOMS.gearworks.spots.find(sp => sp.id === 'anvil'), was = anvil.hand;
+    anvil.hand = s => {
+      if (!flag(s, 'clock') || flag(s, 'forge_done')) return flag(s, 'forge_done') ? say(['anvil', 'YOU ARE FILED UNDER: NOT SCRAP. PLEASE DO NOT TOUCH THE SMITH.']) : was(s);
+      return { say: ['You rap your knuckles on the brass plate on Anvil\'s chest. The bellows stop. The head turns all the way round to look at you.', ['anvil', 'UNSORTED BRASS DETECTED. ONE BUCKLE. ALL BRASS GOES TO THE FIRE.'], 'A hand like a vice closes on your belt, and you are lifted off the floor and carried, at arm\'s length, toward the mouth of the forge.'], choose: forgeChoice(s) };
+    }; }
+  const canRain = s => has(s, 'primer') && RECIPE.rain.every(i => has(s, i));
+  const forgeChoice = s => ({ id: 'forge', prompt: 'Held over the Great Forge...', options: (canRain(s) ? [['rain', 'Read the Rain Rhyme.']] : []).concat([['fight', 'Fight the brass hand.'], ['argue', 'Explain that you are a prince.'], ['belt', 'Unbuckle the belt.']]) });
+  CHOICES.forge = (s, o) => {
+    if (o === 'argue') return { say: [['rowan', 'I am Rowan, Prince of Thornmere!'], ['anvil', 'PRINCE: ZERO PARTS BRASS. BUCKLE: ALL PARTS BRASS. THE BUCKLE GOES TO THE FIRE. YOU MAY ACCOMPANY IT.']], choose: forgeChoice(s) };
+    if (o === 'fight') { const r = brink(s, 'forge', 'You haul at the brass fingers. They do not so much as creak, and the heat of the forge is on your face now.\n\nStrength will not do it. Either the fire goes, or the buckle does.', 'You wrestle the automaton. The automaton does not notice.\n\nYou go into the Great Forge with your buckle, and come out, in due course, as a very small part of a very fine clock.'); return r.die ? r : { say: r.say, choose: forgeChoice(s) }; }
+    set(s, 'forge_done');
+    if (o === 'belt') return say('You unbuckle your belt. You drop. The belt goes into the forge with a small sad flare, and Anvil goes back to the bellows, satisfied.', 'You find a length of cord on the workbench. It does the job. It does not do it with dignity.');
+    pts(s, 'forgerain', 5);
+    return say('Dangling by your belt, you get the Primer open one-handed: daisy, toadstool, a pinch of chalk, and the rhyme, shouted.', 'There is no sky in here. The rain comes anyway, straight down the great flue, a solid grey column of it. The forge goes out with a roar of steam.', ['anvil', 'FIRE LOST. PRIORITY ONE: RELIGHT.'], 'The brass hand opens. You land on wet flagstones, buckle and all, while Anvil stumps off for kindling. By the time you have your breath back the forge is burning again, and he has forgotten you entirely.');
+  };
+  DEATHS.push(['and then just pressed', 'Pressed for Time'], ['a very small part of a very fine clock', 'Melted Down']);
+  Object.assign(ITEM_LINES, {
+    pearl: { hand: 'You roll the pearl in your palm. It is warm, like something that has been slept on.', talk: 'You thank the pearl for its patience. Thirty years in a bed with an oyster.' },
+    bar: { hand: 'You heft the bar. It is an honest piece of iron. It would stop a wheel, or start an argument.', talk: 'You promise the bar you will bring it back straight.' },
+    draught: { hand: 'You hold the blue bottle up to the light. Nothing moves in it. That seems to be the idea.', talk: 'You read the label aloud. "Undertakers hate it." You can see why.' },
+    pennies: { hand: 'You stack the two pennies. Together they are thinner than one honest coin.', talk: 'You ask the pennies whose eyes they were meant for. They are saying nothing. They are saving themselves.' }
+  });
+  Object.assign(MISUSE, { pearl: 'You hold up the pearl. It is admired, briefly, and that is all.', bar: 'There is nothing here to pry, jam or lever. You looked.', draught: 'You are not going to waste a sip of borrowed death on that.', pennies: 'The dead man\'s fare buys one thing only, and it is not for sale here.' });
+  Object.assign(APPRAISE, { pearl: 'I told you, lad, I can\'t buy it. Leave it in pledge and take something off the shelf.', bar: 'That\'s mine. I\'d know it in the dark.', draught: 'That\'s mine too. Still corked? Good lad.', pennies: 'Put those AWAY. Eye-pennies. You don\'t show those in a shop, you\'ll have every sailor in Saltmarrow crossing the street.' });
+  ['oyster', 'passage'].forEach(p => PEOPLE.add(p));
+  const moreHints = s => { const H = (q, nudge, answer) => ({ q, nudge, answer }), f = k => flag(s, k), h = i => has(s, i);
+    if (s.room === 'tidepools' && !f('got_pearl')) return f('oyster_yawn') ? H('The oyster is yawning. Now what?', 'Something is shining inside.', 'Use the Hand on the oyster.') : H('What does the oyster want?', 'It cannot sleep. Nobody ever read it anything dull.', 'Use the Traveller\'s Guide from Bram\'s counter on the oyster.');
+    if (s.room === 'shop' && h('pearl')) return H('What is the pearl good for?', 'Bram cannot buy it, but he lends.', 'Give the pearl to Bram, then borrow from the loan shelf. One thing at a time.');
+    if (s.room === 'bullhall' && f('bull_done') && !f('press_done')) return H('What is the side passage?', 'The roof comes down on wheels. Wheels can be stopped.', 'Leave the pearl with Bram, borrow the iron bar, and jam it in the wheels.');
+    if (s.room === 'drownedshore' && !f('ferried') && (h('pennies') || h('draught'))) return H('Will the Tollman ever row me?', 'He rows the dead, and the dead pay with two pennies.', 'Bring the dead man\'s fare from the Press and the Stonesleep from Bram, and use the Stonesleep on the ferry boat.');
+    return null; };
+  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: s => moreHints(s) || threeHints(s) || deepHints(s), path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor, SPY, plateFor, RECIPE, DISGUISE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(this);

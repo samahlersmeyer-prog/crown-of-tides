@@ -74,13 +74,14 @@
   const updateScore = () => { $('score').textContent = `Score: ${s.score} of ${G.MAX_SCORE}`; };
 
   // ---------- messages with talker portraits ----------
-  const SPEAKER = { tollman: 'The Tollman', tideking: 'The Tide King', maren: 'Queen Maren', finn: 'Finn', bookworm: 'The Bookworm', earlybird: 'The Early Bird', wetblanket: 'The Wet Blanket', busybee: 'The Busy Bee', redqueen: 'The Red Queen', whitequeen: 'The White Queen', pawn: 'Pawn', beast: 'The Beast', briar: 'Lord Briar', wren: 'Wren', rowan: 'Rowan', bram: 'Old Bram', nell: 'Ferrywoman', oracle: 'The Oracle', pim: 'Pim', hester: 'Hester', fishmonger: 'Fishmonger', guard: 'Guard', granite: 'Granite', basalt: 'Basalt', nerissa: 'Queen Nerissa', elowen: 'Elowen', orla: 'Captain Orla', varrick: 'Varrick', king: 'King Aldous', marla: 'Marla', fennick: 'Fennick', weft: 'Madame Weft', anvil: 'Anvil', bertha: 'Bertha', goggle: 'Goggle', lugs: 'Lugs', snoot: 'Snoot', lick: 'Lick', grabby: 'Grabby' };
+  const SPEAKER = { pedlar: 'The Pedlar', tollman: 'The Tollman', tideking: 'The Tide King', maren: 'Queen Maren', finn: 'Finn', bookworm: 'The Bookworm', earlybird: 'The Early Bird', wetblanket: 'The Wet Blanket', busybee: 'The Busy Bee', redqueen: 'The Red Queen', whitequeen: 'The White Queen', pawn: 'Pawn', beast: 'The Beast', briar: 'Lord Briar', wren: 'Wren', rowan: 'Rowan', bram: 'Old Bram', nell: 'Ferrywoman', oracle: 'The Oracle', pim: 'Pim', hester: 'Hester', fishmonger: 'Fishmonger', guard: 'Guard', granite: 'Granite', basalt: 'Basalt', nerissa: 'Queen Nerissa', elowen: 'Elowen', orla: 'Captain Orla', varrick: 'Varrick', king: 'King Aldous', marla: 'Marla', fennick: 'Fennick', weft: 'Madame Weft', anvil: 'Anvil', bertha: 'Bertha', goggle: 'Goggle', lugs: 'Lugs', snoot: 'Snoot', lick: 'Lick', grabby: 'Grabby' };
   function showMsgs(lines, then) {
     if (!lines || !lines.length) { if (then) then(); return; }
     queue = lines.slice(); afterMsgs = then || null; nextMsg();
   }
   // ---------- spoken dialogue (browser speech, one voice per character) ----------
   const VOICE = {
+    pedlar: ['m', 1.2, 1.05],
     tollman: ['m', 0.3, 0.75], tideking: ['m', 0.05, 0.7], maren: ['f', 0.95, 0.9], finn: ['m', 1.7, 1.15], bookworm: ['m', 1.2, 0.9], earlybird: ['f', 1.5, 1.2], wetblanket: ['m', 0.6, 0.8], busybee: ['m', 1.6, 1.25],
     redqueen: ['f', 0.7, 1.05], whitequeen: ['f', 1.3, 0.85], pawn: ['m', 1.4, 1.1], beast: ['m', 0.1, 0.8], briar: ['m', 0.7, 0.95], wren: ['f', 1.15, 1.05],
     narrator: ['m', 0.95, 0.98], rowan: ['m', 1.1, 1.02], bram: ['m', 0.75, 0.9], nell: ['f', 0.8, 0.9], oracle: ['f', 0.6, 0.78],
@@ -103,16 +104,31 @@
     let h = 0; for (const ch of String(who || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return from[h % from.length];
   }
-  function speak(who, text, done) {
-    if (!speech || talkMode === 'text' || volume === 0) return false;
-    speech.cancel();
+  // Recorded voices: every line the build could reach has a clip named by a hash of its speaker and text (tools/voice_corpus.js
+  // makes the list, tools/voice_build.py the clips). A line without a clip falls back to the device's own speech.
+  let voiceIdx = null, clip = null;
+  fetch('assets/voice/index.json').then(r => r.ok ? r.json() : []).then(a => { voiceIdx = new Set(a); }).catch(() => {});
+  const voiceKey = (who, text) => { let h = 2166136261; for (const ch of who + '|' + text) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+  function synth(who, text, done) {
+    if (!speech) return false;
     const [g, pitch, rate] = VOICE[who] || VOICE.narrator;
     const u = new SpeechSynthesisUtterance(text.replace(/\n+/g, ' '));
     u.voice = pickVoice(g, who); u.pitch = 1 + (pitch - 1) * 0.4; u.rate = 1 + (rate - 1) * 0.6; u.rate = u.rate * (speed >= 4 ? 1.15 : 1); u.volume = volume / 10;
     if (done) u.onend = done;
     speech.speak(u); return true;
   }
-  const hush = () => { if (speech) speech.cancel(); };
+  function speak(who, text, done) {
+    if (talkMode === 'text' || volume === 0) return false;
+    hush();
+    const k = voiceKey(who, text);
+    if (!voiceIdx || !voiceIdx.has(k)) return synth(who, text, done);
+    const a = clip = new Audio('assets/voice/' + k + '.mp3'); a.volume = volume / 10; a.playbackRate = speed >= 4 ? 1.12 : 1;
+    let fell = false; const fall = () => { if (fell || clip !== a) return; fell = true; clip = null; synth(who, text, done); };
+    a.onended = () => { if (clip === a) { clip = null; if (done) done(); } }; a.onerror = fall;
+    const pl = a.play(); if (pl && pl.catch) pl.catch(fall);
+    return true;
+  }
+  const hush = () => { if (clip) { const a = clip; clip = null; a.onended = a.onerror = null; a.pause(); } if (speech) speech.cancel(); };
 
   function nextMsg() {
     hush();
@@ -253,6 +269,7 @@
   });
 
   const DESC = {
+    thornshore: 'A wild shore. A boiling brook crosses the way inland, steam rolling off its stepping stones.',
     bullhall: 'A torchlit hall at the heart of the Warren: four carved floor plates, a hanging cage, and a brass bull guarding the stairs.',
     drownedshore: 'A black shore under the sea, lit by jellyfish: a still river, a moored boat, and a gate of whale ribs.',
     drownedcourt: 'The Tide King\'s hall: coral pillars, an endless banquet, and a throne built from a ship\'s stern.',

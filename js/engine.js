@@ -328,6 +328,7 @@
     'btn-map': 'Magic map: the sea chart. Open it anywhere outdoors to sail to another island.',
     'btn-inv': 'Bag: everything you are carrying. Look at items, use them on each other, or choose one to use in the world.',
     'btn-menu': 'Controls: save, restore, restart, hints, volume, walking speed, spoken dialogue and the icon bar.',
+    'btn-hint': 'Hint: stuck? This tells you what to try next, a nudge first and the answer only if you ask.',
     'btn-help': 'Help: pick this, then any icon, and you will be told what it does. Exactly like now.'
   };
   let helpMode = false;
@@ -431,6 +432,7 @@
     openPanel('hints');
   }
   $('m-hints').addEventListener('click', openHints);
+  $('btn-hint').addEventListener('click', () => { if (playing && !busy) openHints(); });
 
   // ---------- panels ----------
   function openPanel(id) { busy = true; document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== id); const f = $(id).querySelector('button:not([disabled])'); if (f) f.focus({ preventScroll: true }); $(id).scrollTop = 0; }

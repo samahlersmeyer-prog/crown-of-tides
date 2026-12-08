@@ -65,7 +65,7 @@ body.mouse .mouse-only { display: block; }
 .map-foot { display: flex; gap: 12px; align-items: center; font-size: clamp(14px, 2.4vw, 18px); }
 .map-foot button { background: linear-gradient(#2c3c5e, #1a2640); border: 2px solid var(--gold-dim); border-radius: 3px; padding: 6px 14px; cursor: pointer; min-height: 40px; }
 .btns button, .inv-item { background: linear-gradient(#2c3c5e, #1a2640); border: 2px solid var(--gold-dim); border-radius: 3px; padding: 8px 16px; font-size: clamp(15px, 2.6vw, 19px); cursor: pointer; min-height: 44px; transition: border-color .15s, background .15s; }
-.btns button:hover, .inv-item:hover { border-color: var(--gold); background: linear-gradient(#36496f, #20304e); }
+@media (hover: hover) { .btns button:hover, .inv-item:hover { border-color: var(--gold); background: linear-gradient(#36496f, #20304e); } }
 .btns button[hidden] { display: none; }
 
 .inv-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 560px; }
@@ -91,7 +91,7 @@ body.help-mode #screen, body.help-mode .icons button { cursor: help; }
 body.help-mode #btn-help { background: #2a2414; border-color: var(--gold); color: var(--gold); }
 .icons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 4px; background: linear-gradient(#24324f, #16213a); border: 2px solid var(--gold-dim); border-radius: 3px; }
 .icons button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; min-height: 52px; background: #111a2e; border: 1px solid #2c3c5e; border-radius: 3px; cursor: pointer; font-size: 12px; color: #cdbf9f; }
-.icons button:hover { border-color: var(--gold-dim); }
+@media (hover: hover) { .icons button:hover { border-color: var(--gold-dim); } }
 .icons button[aria-pressed="true"] { background: #2a2414; border-color: var(--gold); color: var(--gold); }
 .icons svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .icons canvas { width: 26px; height: 26px; image-rendering: pixelated; border: 1px dashed #3c4c6e; border-radius: 3px; }
@@ -134,3 +134,20 @@ body.help-mode #btn-help { background: #2a2414; border-color: var(--gold); color
 .board td { padding: 5px 8px; border-bottom: 1px solid #2c3c5e; }
 .board td:nth-child(2) { text-align: left; }
 .board tr.me td { color: var(--gold); }
+
+/* Feel: every button presses in at once, panels and the score answer back. */
+button { touch-action: manipulation; transition: transform 120ms cubic-bezier(.2,.8,.2,1), border-color .15s, background .15s; }
+button:not(:disabled):active { transform: scale(.95); filter: brightness(1.25); }
+.panel { animation: panel-in 180ms cubic-bezier(.2,.8,.2,1); }
+@keyframes panel-in { from { opacity: 0; } }
+.death h2 { animation: drop 420ms cubic-bezier(.34,1.56,.64,1); }
+@keyframes drop { from { opacity: 0; transform: translateY(-18px) scale(1.15); } }
+#score { display: inline-block; }
+#score.bump { animation: bump 380ms cubic-bezier(.34,1.56,.64,1); }
+@keyframes bump { 40% { transform: scale(1.18); color: #fff3c4; } }
+@media (prefers-reduced-motion: reduce) {
+  button, button:not(:disabled):active { transition: none; transform: none; }
+  .panel, .death h2 { animation: none; }
+  #score.bump { animation: flash 380ms; }
+}
+@keyframes flash { 40% { color: #fff3c4; } }

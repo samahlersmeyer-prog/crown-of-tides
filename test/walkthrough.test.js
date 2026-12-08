@@ -31,8 +31,15 @@ function toTower(s) {
     ['@sail', 'clocks'],
     ['workshop', 'walk'], ['pim', 'talk'], ['door', 'walk'], ['tower', 'walk'], ['gear', 'item', 'oilcan'], ['out', 'walk'],
     ['fishmonger', 'talk'], ['workshop', 'walk'], ['pim', 'talk'], ['bench', 'hand'], ['back', 'walk'], ['forge', 'item', 'emptylantern'], ['west', 'walk'], ['door', 'walk'],
+    // the two optional isles: settle the queens, pass the archer, cut the rose, fetch Wren, free the Champion
+    ['@sail', 'checker'], ['poppies', 'hand'], ['chalk', 'hand'], ['redqueen', 'item', 'chalk'], ['whitequeen', 'item', 'poppy'], ['pawn', 'talk'],
+    ['@sail', 'crown'], ['west', 'walk'], ['shop', 'walk'], ['bram', 'item', 'lace'], ['door', 'walk'],
+    ['@sail', 'thorns'], ['archer', 'item', 'shield'], ['gate', 'walk'], ['beast', 'talk'], ['@choose', 'talk_beast', 'wren'], ['@choose', 'talk_beast', 'bye'], ['roses', 'item', 'shears'],
+    ['@sail', 'crown'], ['west', 'walk'], ['wren', 'item', 'rose'],
+    ['@sail', 'thorns'], ['gate', 'walk'], ['briar', 'talk'], ['@choose', 'talk_briar', 'bye'],
     ['@sail', 'crown'], ['shore', 'walk'], ['hester', 'item', 'lantern'], ['down', 'walk']
   ]);
+  assert(G.has(s, 'crest') && s.flags.briar_free, 'the Champion should be free and his crest in hand');
   assert(G.has(s, 'compass') && G.has(s, 'lantern') && G.has(s, 'prism'), 'Bram gives the map; Hester gives the prism and hands the lantern back');
   assert(play(s, [['boat', 'walk']]).map, 'boat should open the map once you have it');
   play(s, [['@sail', 'sentinels']]);
@@ -271,6 +278,19 @@ for (const s0 of [fresh(), (() => { const z = fresh(); toTower(z); return z; })(
   for (const isle of Object.keys(G.ISLES)) { const c = JSON.parse(JSON.stringify(m)); assert(G.travel(c, isle).go, 'the map should reach ' + isle); }
   const old = G.newState(); old.flags.traded = true; old.flags.paid = true; old.inv = ['token', 'ring'];
   G.migrate(old); assert(G.has(old, 'compass') && !old.inv.includes('token') && old.flags.compass, 'an old save with a ferry token should get the map'); }
+// The optional isles: wrong gifts and trespass warn before they kill, and the crest wins Orla without the princess.
+{ const c = G.newState(); c.room = 'checker'; c.inv = ['poppy', 'chalk'];
+  const w1 = G.act(c, 'redqueen', 'item', 'poppy'); assert(w1.say && !w1.die); assert(G.act(c, 'redqueen', 'item', 'poppy').die, 'red to the Red Queen should kill the second time');
+  assert(!G.act(c, 'whitequeen', 'item', 'chalk').die && G.has(c, 'chalk'), 'chalk to the White Queen is only a sigh');
+  const g = G.newState(); g.room = 'thorngate';
+  assert(!G.act(g, 'gate', 'walk').die && G.act(g, 'gate', 'walk').die, 'the archer warns once, then shoots');
+  g.flags = { archer_ok: true }; assert(G.act(g, 'gate', 'walk').go);
+  const r = G.newState(); r.room = 'thorngarden'; r.inv = ['shears'];
+  assert(!G.act(r, 'roses', 'hand').die && G.act(r, 'roses', 'hand').die, 'taking a rose unasked warns, then kills');
+  assert(!G.has(r, 'rose') && !G.act(r, 'roses', 'item', 'shears').die && !G.has(r, 'rose'), 'no rose without the Beast\'s leave');
+  const o = G.newState(); o.room = 'hall'; o.inv = ['crest', 'letter'];
+  assert(!o.flags.trust); G.act(o, 'orla', 'item', 'crest'); assert(o.flags.trust, 'the crest should win Orla\'s trust');
+  assert(G.act(o, 'orla', 'item', 'letter').say && o.flags.unmasked, 'with the crest shown, Orla reads the letter'); }
 // Every item needs a drawing: the bag draws each one, and a missing icon once locked it for good.
 { const art = require('fs').readFileSync(__dirname + '/../js/art.js', 'utf8'), from = art.indexOf('const items = {');
   for (const id of Object.keys(G.ITEMS)) assert(new RegExp('\\n    ' + id + ': c =>').test(art.slice(from)), 'no icon drawn for item: ' + id); }

@@ -82,7 +82,7 @@
   }
   // Painted sprites (assets/sprites/*.png, cut from AI-painted sheets) replace the pixel figures when loaded.
   const SPR = {};
-  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
+  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
   // What the engine knows this frame: the clock, who is speaking, who just started, and who must hold still.
   const live = { t: 0, talker: null, since: 0, still: [], calm: false };
   const sprReady = n => SPR[n] && SPR[n].complete && SPR[n].naturalWidth > 0;
@@ -1203,6 +1203,12 @@
 
   // ---------- talker portraits (drawn into 56x56) ----------
   const P = {
+    redqueen: { bg: '#7a1c22', skin: '#e8b89a', hair: '#3a2018', shirt: '#a82030' },
+    whitequeen: { bg: '#8a93a8', skin: '#f0d4c0', hair: '#b08a5a', shirt: '#f0ead8' },
+    pawn: { bg: '#6a7a52', skin: '#e0a884', hair: '#5a4030', shirt: '#d8d0b8', hat: '#e8e8e8' },
+    beast: { bg: '#3a4a30', skin: '#5a4a40', hair: '#3a3028', shirt: '#4a6a3a' },
+    briar: { bg: '#2f5a3a', skin: '#e0b08a', hair: '#6a4a2a', shirt: '#3f7a4a' },
+    wren: { bg: '#8a6a3a', skin: '#ecc0a0', hair: '#7a4a2a', long: true, shirt: '#e8dcc0', hat: '#d8b860' },
     rowan: { bg: '#2f6b3a', skin: '#e8b48a', hair: '#6b3f1d', shirt: '#2f6b3a', collar: '#efe6d0' },
     bram: { bg: '#5a3a22', skin: '#e3b08c', hair: '#d8d8d8', beard: '#e4e4e4', shirt: '#3d5a8a', hat: '#8c1d26', squint: true },
     nell: { bg: '#4a6a8a', skin: '#c9906a', hair: '#a8a8a8', long: true, shirt: '#c8a43a', hat: '#c8a43a', pipe: true },
@@ -1292,8 +1298,27 @@
     return '#' + [16, 8, 0].map(sh => cl(((n >> sh) & 255) + amt).toString(16).padStart(2, '0')).join('');
   }
 
+  // ---------- the Checkered Isle and the Isle of Thorns (painted; the fallback is a plain wash) ----------
+  const wash = cols => (c) => bands(c, 0, 0, 320, 200, cols);
+  rooms.checker = {
+    bg: wash(['#6ab0d8', '#98c8e0', '#c8d8b0', '#d8c088', '#c8a868']),
+    actors: () => [
+      { y: 126, d: c => creature(c, 'redqueen', 72, 126, 46) },
+      { y: 126, d: c => creature(c, 'whitequeen', 250, 126, 46, true) },
+      { y: 93, d: c => creature(c, 'pawn', 160, 93, 24) }
+    ]
+  };
+  rooms.thorngate = { bg: wash(['#98c8e0', '#a8c8a0', '#7a9a5a', '#a89060', '#8a7a4a']) };
+  rooms.thorngarden = {
+    bg: wash(['#c8b088', '#a87a4a', '#7a6a4a', '#8a8a7a', '#6a6a5a']),
+    actors: s => s.flags.briar_free
+      ? [{ y: 172, d: c => creature(c, 'briar', 228, 172, 48, true) }, { y: 170, d: c => creature(c, 'wren', 92, 170, 42) }]
+      : [{ y: 172, d: c => creature(c, 'beast', 228, 172, 60, true) }]
+  };
+  { const was = rooms.square.actors; rooms.square.actors = (s, t) => was(s, t).concat(s.flags.wren_gone ? [] : [{ y: 180, d: c => creature(c, 'wren', 134, 180, 40) }]); }
+
   // ---------- the sea chart ----------
-  const MAP_SPOTS = { crown: [104, 104, 34], mists: [222, 60, 26], clocks: [240, 146, 26], sentinels: [56, 44, 22], reef: [60, 160, 24] };
+  const MAP_SPOTS = { crown: [104, 104, 34], mists: [222, 60, 26], clocks: [240, 146, 26], sentinels: [56, 44, 22], reef: [60, 160, 24], checker: [156, 168, 22], thorns: [284, 104, 22] };
   function chart(c, s, t, here) {
     dith(c, 0, 0, 320, 200, '#e8d8b0', '#e0cea2');
     c.strokeStyle = '#8a6a3a'; c.lineWidth = 3; c.strokeRect(5, 5, 310, 190); c.lineWidth = 1; c.strokeRect(10, 10, 300, 180);
@@ -1304,6 +1329,8 @@
     isle('clocks', (x, y) => { ell(c, '#b09060', x, y, 22, 12); R(c, '#c8b08a', x - 3, y - 18, 6, 14); circ(c, '#f6eedc', x, y - 14, 3); gear(c, x + 10, y - 4, 4, 6, t, '#c99a22'); });
     isle('sentinels', (x, y) => { ell(c, '#8a8478', x, y + 6, 16, 7); poly(c, '#6a6458', [x - 8, y + 6, x, y - 18, x + 8, y + 6]); });
     isle('reef', (x, y) => { ell(c, '#f0c8b8', x, y, 20, 10); ell(c, '#40c4c8', x + 4, y, 8, 4); R(c, '#7a5a32', x - 10, y - 12, 2, 10); ell(c, '#2f7a30', x - 9, y - 13, 6, 2); });
+    isle('checker', (x, y) => { ell(c, '#d8c088', x, y, 20, 11); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) R(c, (i + j) % 2 ? '#f4f0e6' : '#b82a2a', x - 10 + i * 5, y - 5 + j * 5, 5, 5); });
+    isle('thorns', (x, y) => { ell(c, '#8a9a6a', x, y, 20, 11); ell(c, '#4a6a3a', x, y - 2, 14, 7); circ(c, '#f4f4f0', x - 4, y - 4, 2); circ(c, '#f4f4f0', x + 5, y - 1, 2); circ(c, '#c84a5a', x, y - 6, 1.5); });
     c.font = '9px Georgia, serif'; c.textAlign = 'center';
     for (const k in MAP_SPOTS) { const [x, y, r] = MAP_SPOTS[k]; c.fillStyle = k === here ? '#8c1d26' : '#3a2a1a'; c.fillText(window.Game.ISLES[k].name, x, y + r - 2); if (k === here) { c.strokeStyle = '#8c1d26'; c.setLineDash([3, 2]); c.beginPath(); c.arc(x, y, r - 4, 0, 7); c.stroke(); c.setLineDash([]); } }
     // compass rose
@@ -1371,6 +1398,13 @@
     kelp: c => { c.strokeStyle = '#2f6a3a'; c.lineWidth = 3; c.beginPath(); c.moveTo(5, 22); c.bezierCurveTo(14, 16, 4, 10, 16, 2); c.stroke(); c.strokeStyle = '#4a8a4a'; c.lineWidth = 1; c.beginPath(); c.moveTo(6, 21); c.bezierCurveTo(14, 15, 5, 10, 16, 3); c.stroke(); R(c, '#bfe6f0', 18, 14, 2, 2); },
     letter: c => { R(c, '#f4ead2', 3, 5, 18, 14); poly(c, '#d8ccb0', [3, 5, 12, 13, 21, 5]); circ(c, '#8c1d26', 12, 13, 3); },
     guide: c => { R(c, '#2f6a8a', 5, 3, 14, 18); R(c, '#1f4a66', 5, 3, 3, 18); R(c, '#f4ead2', 9, 6, 8, 5); R(c, '#8a7a5a', 10, 8, 6, 0.8); circ(c, '#e2b23a', 13, 16, 2.5); poly(c, '#8c1d26', [13, 13.5, 14, 16, 12, 16]); },
+    poppy: c => { R(c, '#3a7a3a', 11, 11, 2, 12); circ(c, '#c8201a', 12, 8, 6); circ(c, '#e8402a', 10, 7, 3); circ(c, '#e8402a', 14, 9, 3); circ(c, '#1a1210', 12, 8, 1.8); },
+    chalk: c => { poly(c, '#d8d8d0', [5, 17, 8, 8, 16, 6, 20, 13, 17, 19, 9, 20]); poly(c, '#f6f6f0', [8, 9, 15, 7, 17, 12, 10, 13]); R(c, '#b8b8b0', 9, 17, 7, 1); },
+    lace: c => { c.strokeStyle = '#f4f0e6'; c.lineWidth = 1; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(4 + i * 4, 9, 2, 0, Math.PI); c.stroke(); c.beginPath(); c.arc(4 + i * 4, 14, 2, 0, 7); c.stroke(); c.beginPath(); c.arc(4 + i * 4, 19, 2, Math.PI, 7); c.stroke(); } R(c, '#f4f0e6', 2, 6, 20, 1.5); },
+    shield: c => { circ(c, '#7a5a32', 12, 12, 10); circ(c, '#a07a48', 12, 12, 8); circ(c, '#b8bcc0', 12, 12, 3); circ(c, '#e8ecf0', 11, 11, 1.2); R(c, '#5a4024', 6, 16, 3, 1); R(c, '#5a4024', 15, 6, 2, 1); },
+    shears: c => { c.strokeStyle = '#cfd6d8'; c.lineWidth = 2; c.beginPath(); c.moveTo(4, 3); c.lineTo(14, 15); c.moveTo(20, 3); c.lineTo(10, 15); c.stroke(); c.strokeStyle = '#8c1d26'; c.beginPath(); c.arc(8, 19, 3, 0, 7); c.stroke(); c.beginPath(); c.arc(16, 19, 3, 0, 7); c.stroke(); circ(c, '#555', 12, 12.5, 1); },
+    rose: c => { R(c, '#3a7a3a', 11, 12, 2, 11); poly(c, '#3a7a3a', [13, 17, 18, 15, 14, 19]); circ(c, 'rgba(210,235,255,.35)', 12, 8, 8); circ(c, '#f4f4f0', 12, 8, 5.5); circ(c, '#dfe4e8', 12, 8, 3.2); circ(c, '#f8f8f6', 11.5, 7.5, 1.6); R(c, '#bfe6ff', 7, 4, 1, 1); R(c, '#bfe6ff', 17, 6, 1, 1); },
+    crest: c => { poly(c, '#b8bcc4', [4, 4, 20, 4, 20, 13, 12, 22, 4, 13]); poly(c, '#e2e6ec', [6, 6, 18, 6, 18, 12, 12, 19, 6, 12]); circ(c, '#b82a3a', 12, 10, 3.2); circ(c, '#e0586a', 11.4, 9.4, 1.4); R(c, '#3a7a3a', 11.5, 13, 1, 4); },
     seaglass: c => { circ(c, 'rgba(120,230,190,.3)', 12, 12, 10); poly(c, '#3fae8a', [6, 9, 14, 5, 20, 11, 17, 19, 8, 18]); poly(c, '#8fe0c0', [8, 10, 13, 7, 16, 10, 10, 13]); R(c, '#e8fff6', 9, 9, 3, 1); },
     parchment: c => { R(c, '#f4ead2', 5, 3, 13, 18); R(c, '#d8ccb0', 5, 3, 13, 2); R(c, '#d8ccb0', 5, 19, 13, 2); c.save(); c.translate(17, 17); c.rotate(-0.7); R(c, '#2a2a2a', -1, -7, 3, 10); R(c, '#111', -1, 2, 3, 2); c.restore(); },
     reply: c => { R(c, '#f4ead2', 3, 6, 18, 13); for (let i = 0; i < 3; i++) R(c, '#8a7a5a', 6, 9 + i * 3, 12 - i * 3, 0.8); R(c, '#2f8a7a', 3, 15, 18, 2); circ(c, '#2f8a7a', 16, 16, 2.5); },

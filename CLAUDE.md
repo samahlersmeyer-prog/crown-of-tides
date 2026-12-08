@@ -17,7 +17,7 @@ Original Sierra-style point-and-click adventure (inspired by King's Quest VI). P
 - `js/painted.js` — painted backgrounds from `assets/bg/*.jpg` plus live overlays (pickups, state changes, light)
 - `tools/import_bg.py` — turns a captured painting into a 320×200 background
 - `js/music.js` — chiptune sequencer, one original theme per island
-- `test/walkthrough.test.js` — plays both endings (long = 245/245) and checks deaths, exits, walk boxes
+- `test/walkthrough.test.js` — plays both endings (long = 285/285) and checks deaths, exits, walk boxes
 
 - `js/board.js` + `tools/scoreboard.gs` — family scoreboard (Apps Script web app)
 - `test/stuck.test.js` — random play, then proves the game can still be won (no dead ends)

@@ -73,13 +73,14 @@
   const updateScore = () => { $('score').textContent = `Score: ${s.score} of ${G.MAX_SCORE}`; };
 
   // ---------- messages with talker portraits ----------
-  const SPEAKER = { rowan: 'Rowan', bram: 'Old Bram', nell: 'Ferrywoman', oracle: 'The Oracle', pim: 'Pim', hester: 'Hester', fishmonger: 'Fishmonger', guard: 'Guard', granite: 'Granite', basalt: 'Basalt', nerissa: 'Queen Nerissa', elowen: 'Elowen', orla: 'Captain Orla', varrick: 'Varrick', king: 'King Aldous', marla: 'Marla', fennick: 'Fennick', weft: 'Madame Weft', anvil: 'Anvil', bertha: 'Bertha', goggle: 'Goggle', lugs: 'Lugs', snoot: 'Snoot', lick: 'Lick', grabby: 'Grabby' };
+  const SPEAKER = { redqueen: 'The Red Queen', whitequeen: 'The White Queen', pawn: 'Pawn', beast: 'The Beast', briar: 'Lord Briar', wren: 'Wren', rowan: 'Rowan', bram: 'Old Bram', nell: 'Ferrywoman', oracle: 'The Oracle', pim: 'Pim', hester: 'Hester', fishmonger: 'Fishmonger', guard: 'Guard', granite: 'Granite', basalt: 'Basalt', nerissa: 'Queen Nerissa', elowen: 'Elowen', orla: 'Captain Orla', varrick: 'Varrick', king: 'King Aldous', marla: 'Marla', fennick: 'Fennick', weft: 'Madame Weft', anvil: 'Anvil', bertha: 'Bertha', goggle: 'Goggle', lugs: 'Lugs', snoot: 'Snoot', lick: 'Lick', grabby: 'Grabby' };
   function showMsgs(lines, then) {
     if (!lines || !lines.length) { if (then) then(); return; }
     queue = lines.slice(); afterMsgs = then || null; nextMsg();
   }
   // ---------- spoken dialogue (browser speech, one voice per character) ----------
   const VOICE = {
+    redqueen: ['f', 0.7, 1.05], whitequeen: ['f', 1.3, 0.85], pawn: ['m', 1.4, 1.1], beast: ['m', 0.1, 0.8], briar: ['m', 0.7, 0.95], wren: ['f', 1.15, 1.05],
     narrator: ['m', 0.95, 0.98], rowan: ['m', 1.1, 1.02], bram: ['m', 0.75, 0.9], nell: ['f', 0.8, 0.9], oracle: ['f', 0.6, 0.78],
     pim: ['m', 1.5, 1.15], hester: ['f', 0.85, 0.92], fishmonger: ['m', 0.6, 0.95], guard: ['m', 0.7, 1], granite: ['m', 0.2, 0.75],
     basalt: ['m', 0.35, 0.85], nerissa: ['f', 1.05, 0.9], elowen: ['f', 1.2, 1], orla: ['f', 0.8, 1], varrick: ['m', 0.5, 0.85],
@@ -241,6 +242,9 @@
   });
 
   const DESC = {
+    checker: 'A beach that turns into a chessboard: red and white marble, two thrones, and hedges clipped into knights and rooks.',
+    thorngate: 'A sandy path up to an iron gate in a rose-covered wall, watched by a stone archer.',
+    thorngarden: 'A walled garden gone to autumn: a cracked fountain, a thorn hedge, and one bush of frosted white roses.',
     beach: 'A wide golden beach strewn with the remains of your ship. Cliffs rise to the west; a path leads east toward a village.',
     cliffs: 'Windy cliffs high above the sea. A strange doorway is carved into the rock face.',
     square: 'The village square of Saltmarrow, in the shadow of Tidewater Castle.',
@@ -542,7 +546,7 @@
   function win(kind) {
     sfx.win(); M.start('title'); localStorage.removeItem(key('auto')); playing = false;
     $('end-title').textContent = ENDINGS[kind][0];
-    $('end-text').textContent = nameIt(ENDINGS[kind][1]);
+    $('end-text').textContent = nameIt(ENDINGS[kind][1]) + (s.flags.briar_free ? '\n\nLord Briar stands at the king\'s right hand again, and the castle gardens are white with winter roses.' : '');
     $('end-stats').textContent = `Time: ${clock(s.secs || 0)}. Deaths found: ${album().length} of ${G.DEATHS.length}.` + (kind === 'short' ? ' There is a happier ending to find.' : '');
     postScore(true);
     $('end-score').textContent = `Final score: ${s.score} of ${G.MAX_SCORE}`;

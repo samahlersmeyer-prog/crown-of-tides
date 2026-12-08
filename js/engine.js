@@ -59,6 +59,7 @@
   // Every button answers with a tick, so a tap never lands in silence.
   document.addEventListener('click', e => { if (e.target.closest('button')) sfx.tick(); }, true);
 
+  const MOOD = { varrick: 'tower', tideking: 'deep', tollman: 'deep', beast: 'thorns' }; let mood = null;
   const themeFor = () => {
     const r = s.room;
     if (s.won) return 'title';
@@ -108,11 +109,13 @@
 
   function nextMsg() {
     hush();
-    if (!queue.length) { A.live.talker = null; $('msg').hidden = true; busy = false; const f = afterMsgs; afterMsgs = null; if (f) f(); return; }
+    if (!queue.length) { A.live.talker = null; if (mood) { mood = null; M.start(themeFor()); } $('msg').hidden = true; busy = false; const f = afterMsgs; afterMsgs = null; if (f) f(); return; }
     busy = true;
     const line = queue.shift(), who = Array.isArray(line) ? line[0] : null, text = nameIt(Array.isArray(line) ? line[1] : line);
     const speaker = who === 'rowan' ? null : who;
     if (speaker !== A.live.talker) { A.live.talker = speaker; A.live.since = performance.now() / 1000; }
+    // the music follows the story: the Steward brings his own theme with him, the drowned king brings the deep
+    const want = MOOD[who] || null; if (want && want !== mood && themeFor() !== want) { mood = want; M.start(want); }
     const pc = $('portrait'), p = pc.getContext('2d');
     p.clearRect(0, 0, pc.width, pc.height);
     pc.hidden = !(who && A.portrait(p, who));

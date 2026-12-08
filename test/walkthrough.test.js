@@ -99,7 +99,7 @@ function toTower(s) {
   assert(!s.flags.unmasked, 'Orla should refuse before Elowen vouches');
   play(s, [['elowen', 'item', 'ring'], ['orla', 'item', 'letter']]);
   assert.strictEqual(s.room, 'tower');
-  play(s, [['@inv', 'primer', 'hand'], ['@choose', 'spell', 'unbind'], ['varrick', 'item', 'mirror']]);
+  play(s, [['@inv', 'primer', 'hand'], ['@choose', 'spell', 'unbind'], ['varrick', 'item', 'mirror'], ['@choose', 'duel1', 'high'], ['@choose', 'duel2', 'low'], ['@choose', 'duel3', 'pearl']]);
 }
 
 // Long ending: full score.
@@ -347,7 +347,12 @@ for (const s0 of [fresh(), (() => { const z = fresh(); toTower(z); return z; })(
   G.choose(c, 'spell', 'rain'); assert(c.flags.rained && c.inv.length === 8, 'rain falls and nothing is used up');
   assert.strictEqual(G.act(c, 'castle', 'walk').go.to, 'corridor', 'in the rain the gate is a second way in');
   c.room = 'tower'; G.choose(c, 'spell', 'unbind'); assert(c.flags.elowen_unbound);
-  c.inv.push('mirror'); assert(G.act(c, 'varrick', 'item', 'mirror').say.some(l => /candlestick/.test(l)), 'the freed princess joins the last fight');
+  // the last fight: the mirror only cracks the pearl; then three exchanges, each wrong guess warned once
+  c.inv.push('mirror'); let d = G.act(c, 'varrick', 'item', 'mirror'); assert(c.flags.pearl_cracked && !c.flags.beaten && d.choose.id === 'duel1');
+  const lost = JSON.parse(JSON.stringify(c)), w1 = G.choose(lost, 'duel1', 'low'); assert(!w1.die && w1.choose.id === 'duel1', 'a wrong parry warns and asks again'); assert(G.choose(lost, 'duel1', 'lunge').die, 'a second wrong parry kills');
+  assert.strictEqual(G.act(c, 'varrick', 'item', 'mirror').choose.id, 'duel1', 'the duel can be taken up again');
+  d = G.choose(c, 'duel1', 'high'); d = G.choose(c, 'duel2', 'low'); assert.strictEqual(d.choose.id, 'duel3'); d = G.choose(c, 'duel3', 'pearl');
+  assert(c.flags.beaten && d.say.some(l => /candlestick/.test(l)), 'striking the pearl ends it, and the freed princess joins in');
   // ingredients can always be picked again, so no charm can strand you
   const q = G.newState(); q.room = 'checker'; G.act(q, 'chalk', 'hand'); G.act(q, 'redqueen', 'item', 'chalk'); assert(!G.has(q, 'chalk') && G.findSpot(q, 'chalk')); G.act(q, 'chalk', 'hand'); assert(G.has(q, 'chalk'));
   assert(G.act(q, 'redqueen', 'item', 'chalk').say && G.has(q, 'chalk'), 'the Red Queen only wants one'); }

@@ -1316,7 +1316,7 @@
       ? [{ y: 172, d: c => creature(c, 'briar', 228, 172, 48, true) }, { y: 170, d: c => creature(c, 'wren', 92, 170, 42) }]
       : [{ y: 172, d: c => creature(c, 'beast', 228, 172, 60, true) }]
   };
-  { const was = rooms.square.actors; rooms.square.actors = (s, t) => was(s, t).concat(s.flags.wren_gone ? [] : [{ y: 180, d: c => creature(c, 'wren', 134, 180, 40) }]); }
+  { const was = rooms.square.actors; rooms.square.actors = (s, t) => was(s, t).concat(s.flags.wren_gone ? [] : [{ y: 180, d: c => creature(c, 'wren', 134, 180, 40) }], live.talker === 'varrick' ? [{ y: 163, d: c => creature(c, 'varrick', 284, 163, 50) }] : []); }
 
   // ---------- the sea chart ----------
   const MAP_SPOTS = { crown: [104, 104, 34], mists: [222, 60, 26], clocks: [240, 146, 26], sentinels: [56, 44, 22], reef: [60, 160, 24], checker: [156, 168, 22], thorns: [284, 104, 22] };

@@ -291,6 +291,13 @@ for (const s0 of [fresh(), (() => { const z = fresh(); toTower(z); return z; })(
   const o = G.newState(); o.room = 'hall'; o.inv = ['crest', 'letter'];
   assert(!o.flags.trust); G.act(o, 'orla', 'item', 'crest'); assert(o.flags.trust, 'the crest should win Orla\'s trust');
   assert(G.act(o, 'orla', 'item', 'letter').say && o.flags.unmasked, 'with the crest shown, Orla reads the letter'); }
+// The Steward shows himself at the gate once, and after that his raven watches from every perch until he is beaten.
+{ const v = G.newState(); v.room = 'square'; v.inv = ['ring'];
+  assert(!G.findSpot(v, 'spy'), 'no raven before you have met him');
+  const r = G.act(v, 'guards', 'item', 'ring'); assert(v.flags.met_varrick && r.say.some(l => Array.isArray(l) && l[0] === 'varrick'), 'Varrick should come out to the gate');
+  assert(!G.act(v, 'guards', 'item', 'ring').say.some(l => Array.isArray(l) && l[0] === 'varrick'), 'only once');
+  for (const room of Object.keys(G.SPY)) { v.room = room; assert(G.findSpot(v, 'spy') && G.act(v, 'spy', 'look').say, 'the raven should watch in ' + room); }
+  v.flags.beaten = true; assert(!G.findSpot(v, 'spy'), 'the raven goes when its master does'); }
 // Every item needs a drawing: the bag draws each one, and a missing icon once locked it for good.
 { const art = require('fs').readFileSync(__dirname + '/../js/art.js', 'utf8'), from = art.indexOf('const items = {');
   for (const id of Object.keys(G.ITEMS)) assert(new RegExp('\\n    ' + id + ': c =>').test(art.slice(from)), 'no icon drawn for item: ' + id); }

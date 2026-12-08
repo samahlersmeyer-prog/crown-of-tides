@@ -74,6 +74,8 @@
     if (!ready(room)) return false;
     c.drawImage(IMG[room], 0, 0, 320, 200);
     if (OVER[room]) OVER[room].over(c, s, t);
+    // the Steward's raven keeps an eye on you wherever there is a perch
+    const spy = root.Game.SPY[room]; if (spy && s.flags.met_varrick && !s.flags.beaten) A.creature(c, 'raven', spy[0], spy[1] + (Math.sin(t * 1.7) > 0.93 ? -1 : 0), 14, room !== 'square');
     return true;
   }
   const cine = {

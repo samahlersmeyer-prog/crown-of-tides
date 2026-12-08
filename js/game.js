@@ -218,6 +218,20 @@
   ];
   const wardensLeft = s => WARDENS.filter(w => !flag(s, 'w_' + w.id)).length;
 
+  // The first time you try the castle gate, the Grand Steward comes out to see who is asking.
+  function varrickAtTheGate(s, first) {
+    set(s, 'met_varrick');
+    return say(first, ['rowan', 'I am Rowan, Prince of Thornmere. I have come a month\'s sail to see the Princess Elowen.'], 'The guards exchange a look. Before either can answer, the gate behind them swings open, and the square goes very quiet.', 'A tall man in black steps out. A black pearl hangs at his throat, and the bunting above him stops moving in the wind.', ['varrick', 'A prince. Washed up with the driftwood, by the smell. How very romantic.'], ['varrick', 'I am Varrick, Grand Steward of these isles. The princess is not receiving. She is to be married at sundown. To me.'], ['varrick', 'You have until then to find a boat, Prince of Thornmere. After that I shall stop being hospitable.'], 'He looks at you a moment longer than is comfortable, as if deciding where to put you. Then the gate closes behind him.', 'On the castle wall, a raven with a silver ring on its leg shakes out its wings and settles down to watch you.');
+  }
+  // After that, his raven is never far away.
+  const SPY = { beach: [95, 40], square: [70, 64], checker: [35, 22], thorngate: [165, 30], stair: [186, 26] };
+  const spyHere = s => flag(s, 'met_varrick') && !flag(s, 'beaten');
+  const spySpot = room => ({
+    id: 'spy', name: 'raven', rect: [SPY[room][0] - 9, SPY[room][1] - 14, 18, 16], gone: s => !spyHere(s),
+    look: () => say('A raven with a silver ring on one leg. It was on the castle wall. You are almost sure it was also on the last island. It looks at you with one eye, then the other.'),
+    hand: () => say('You take a step toward it. It hops exactly one step further off. It has done this before.'),
+    talk: () => say(['rowan', 'Tell your master I am still here.'], 'The raven tilts its head. "STEWARD," it croaks, very softly, and goes on watching.')
+  });
   const ROOMS = {
     // ================= ISLE OF THE CROWN =================
     beach: {
@@ -319,9 +333,10 @@
         {
           id: 'guards', name: 'castle guards', rect: [252, 110, 68, 58], at: [240, 176],
           look: () => say('Two guards in sea-green armor stand at the castle gate, looking as bored as only gate guards can.'),
-          talk: s => flag(s, 'lit') ? say(['guard', 'Nobody enters till after the wedding. And no, we don\'t know who lit the lighthouse. The Steward\'s been shouting about it all afternoon.'], ['guard', 'Sundown\'s not far off now. Move along.']) : say(['guard', 'By order of the Grand Steward, nobody enters the castle until after the wedding. Move along.']),
+          talk: s => !flag(s, 'met_varrick') ? varrickAtTheGate(s, ['guard', 'By order of the Grand Steward, nobody enters the castle until after the wedding. Move along.']) : flag(s, 'lit') ? say(['guard', 'Nobody enters till after the wedding. And no, we don\'t know who lit the lighthouse. The Steward\'s been shouting about it all afternoon.'], ['guard', 'Sundown\'s not far off now. Move along.']) : say(['guard', 'By order of the Grand Steward, nobody enters the castle until after the wedding. Move along.']),
           hand: () => say('The guards have spears. You have hands. You decide against it.'),
           item: (s, i) => {
+            if (i === 'ring' && !flag(s, 'met_varrick')) return varrickAtTheGate(s, ['guard', 'A Thornmere signet? Lad, rings wash up on this beach every week. Move along.']);
             if (i === 'ring') return say(['guard', 'A Thornmere signet? Lad, rings wash up on this beach every week. Move along.'], 'They don\'t even look at it properly.');
             if (i === 'letter') return say(['guard', 'Letters go through the Steward\'s office.'], 'Handing proof of the Steward\'s treachery to the Steward\'s office seems unwise.');
             return say(['guard', 'Not interested.']);
@@ -1925,6 +1940,7 @@
     return H('Where did Wren go?', 'She rowed for the Isle of Thorns.', 'Go back to the walled garden on the Isle of Thorns, then talk to Lord Briar.');
   }
 
-  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: allHints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor };
+  Object.keys(SPY).forEach(r => ROOMS[r].spots.unshift(spySpot(r)));
+  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: allHints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor, SPY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(this);

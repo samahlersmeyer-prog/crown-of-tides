@@ -21,6 +21,7 @@ Original Sierra-style point-and-click adventure (inspired by King's Quest VI). P
 
 - `js/board.js` + `tools/scoreboard.gs` — family scoreboard (Apps Script web app)
 - `test/stuck.test.js` — random play, then proves the game can still be won (no dead ends)
+- `test/e2e.browser.js` — plays the whole long ending in a real browser at phone size through real taps (needs Playwright and `python3 -m http.server 8765`); run it before merging anything that touches the engine or art
 
 Deploys: bump the `?v=` on every script and stylesheet tag in `index.html`, or returning players mix new HTML with cached old code.
 

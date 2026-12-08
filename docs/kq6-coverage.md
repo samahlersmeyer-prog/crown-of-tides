@@ -28,7 +28,7 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 |---|---|---|---|
 | Shipwreck beach, ring in the wreck | Opening, first pickups | Shipwreck Beach | Have |
 | Village: pawn shop, book shop, ferry | Trading hub you return to all game | Saltmarrow: curio shop, inn, docks | Have |
-| Pawn shop "one item at a time" swap | You borrow, return and re-borrow tools all game | Bram trades fixed items once | Part |
+| Pawn shop "one item at a time" swap | You borrow, return and re-borrow tools all game | Bram trades fixed items, and lends his shears for lace | Part |
 | Book shop: free book, poem, spell book | Clues and a spell source | Guidebook on Bram's counter only | Part |
 | Castle gates, guard dogs, villain's grand entrance | You meet the villain early and are thrown out | Guards turn you away; the villain is unseen until the end | Part |
 | A disguised spy who shadows you all game | Running threat; tricks that kill | None | Missing |
@@ -36,10 +36,10 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Lamp seller ("old lamps for new") | Needed to beat the villain's servant at the end | None | Missing |
 | Island of wordplay creatures | Many small pun puzzles | None | Missing |
 | Five guardians, one per sense | Beat each with the right item | Five Tide Wardens | Have |
-| Chessboard land, two feuding queens | Gift-swap puzzle, source of an ending item | None | Missing |
+| Chessboard land, two feuding queens | Gift-swap puzzle, source of an ending item | The Checkered Isle: two queens, a pawn, a gift swap | Have |
 | Garden of living plants, swamp with talking oddities | Item sources for the spells | None | Missing |
-| Beast's island: deadly pond, trapped gate, hedge | Three barriers, each needs a tool from elsewhere | None | Missing |
-| The Beast and the servant girl | Break a curse by bringing the right person; reward is a mirror | Mirror comes from the mer-queen instead | Part |
+| Beast's island: deadly pond, trapped gate, hedge | Three barriers, each needs a tool from elsewhere | Isle of Thorns: stone archer (shield), guarded roses (shears, his leave) | Have |
+| The Beast and the servant girl | Break a curse by bringing the right person; reward is a mirror | Lord Briar and Wren; reward is the Champion's crest, a second way to win the captain | Have |
 | Mountain island: five-stage logic climb | Guidebook puzzles, climbed on screen | Riddle Stair: liar riddle plus three landings, as choice screens | Part |
 | Labyrinth with a tile trap and a bull-headed guardian | Maze, dark rooms, a rescue | The Warren: three-fork maze from a rhyme | Part |
 | Winged rulers and an oracle on the summit | Story turn: you are judged, then helped | Oracle on the Isle of Mists; roc and chick at the summit | Part |

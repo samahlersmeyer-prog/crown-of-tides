@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  const MAX_SCORE = 245;
+  const MAX_SCORE = 285;
 
   const ITEMS = {
     ring: { name: 'Signet ring', desc: 'Your signet ring, carved with the leaping stag of Thornmere. Proof of who you are, to anyone willing to look.' },
@@ -1615,6 +1615,278 @@
     return e ? e(s) : null;
   }
 
-  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate };
+
+  // =====================================================================================
+  // THE CHECKERED ISLE and THE ISLE OF THORNS: two optional isles and the champion's story.
+  // Chalk and a poppy settle two queens; their pawn gives up his shield; the shield passes the stone
+  // archer; Bram's shears cut one winter rose; the rose brings Wren; Wren breaks the curse on Lord Briar.
+  // =====================================================================================
+  Object.assign(ITEMS, {
+    poppy: { name: 'Red poppy', desc: 'A poppy from the Checkered Isle, as red as a thing can be. On that island, red is a matter of state.' },
+    chalk: { name: 'Chalk stone', desc: 'A lump of chalk from the Checkered Isle, white all the way through. It leaves your fingers dusty.' },
+    lace: { name: 'Queen\'s lace', desc: 'A collar of lace from the White Queen, fine as frost on a window. She called it "a trifle." It is the finest thing you have ever held.' },
+    shield: { name: 'Pawn\'s buckler', desc: 'A small round shield, dented by forty years of standing in the front rank. It has stopped worse than you are likely to meet. Probably.' },
+    shears: { name: 'Garden shears', desc: 'Bram\'s garden shears, sharp enough to cut a thought in half. He wants them back, eventually, in the way Bram wants everything back.' },
+    rose: { name: 'Winter rose', desc: 'A white rose from the walled garden on the Isle of Thorns, with frost on its petals that does not melt. Roses like this grew in one garden only.' },
+    crest: { name: 'Champion\'s crest', desc: 'A silver badge with a briar rose on it: the crest of the King\'s Champion. Every guard in Tidewater Castle swore an oath to the man who wore it.' }
+  });
+  Object.assign(ISLES, {
+    checker: { name: 'The Checkered Isle', to: 'checker', x: 160, y: 184 },
+    thorns: { name: 'Isle of Thorns', to: 'thorngate', x: 36, y: 182 }
+  });
+  const queensLeft = s => !(flag(s, 'q_red') && flag(s, 'q_white'));
+  const QUEEN_DONE = ['The two queens look at one another across the board for a long moment.', ['redqueen', 'I believe, madam, it is my move.'], ['whitequeen', 'I believe, madam, it has been for some time. Do get on with it.'], 'A red knight slides forward with a sound like a millstone. After forty years, the game is on again. At the back of the board, a small pawn gives a cheer.'];
+
+  TALKS.redqueen = { prompt: 'Ask the Red Queen about...', topics: s => [
+    ['game', 'Whose move is it?', s => flag(s, 'q_red') ? L('redqueen', 'Mine, and I have taken it. Kindly do not distract me. I am three moves from something devastating.') : L('redqueen', 'MINE. It has been mine for forty years. I shall move when I am in the mood, and I am never in the mood, because of all this RED.')],
+    ['red', 'You don\'t care for red?', s => flag(s, 'q_red') ? L('redqueen', 'I keep your stone on the arm of my throne. When the red becomes too much, I look at it and breathe.') : L('redqueen', 'Red throne. Red gown. Red squares. Red herrings for supper. If one more red thing is put in front of me I shall not answer for my knights.', 'What I would give for something plain. Something pale. Something with no opinion.')],
+    ['white', 'And the White Queen?', () => L('redqueen', 'A draught in a dress. She has all the white in the world and does nothing with it but complain.')]
+  ] };
+  TALKS.whitequeen = { prompt: 'Ask the White Queen about...', topics: s => [
+    ['game', 'Whose move is it?', s => flag(s, 'q_white') ? L('whitequeen', 'Hers, then mine, then hers. It is all coming back to me. I had forgotten how much I enjoy winning.') : L('whitequeen', 'Hers. It has been hers since before my rooks were clipped. I gave up waiting and took up sighing instead.')],
+    ['white', 'You don\'t care for white?', s => flag(s, 'q_white') ? L('whitequeen', 'I wear your flower. It is the only thing on my side of the board that looks alive.') : L('whitequeen', 'White throne, white gown, white squares, white bread with no butter. I am fading, young man. I can feel myself fading.', 'One spot of colour. One warm, loud, unmannerly spot of colour. That is all I ask.')],
+    ['pawn', 'Who is the pawn at the back?', () => L('whitequeen', 'One of mine. One square from the far rank these forty years, poor thing. He cannot move until she does, and she will not.')]
+  ] };
+  TALKS.beast = { prompt: 'Ask the Beast about...', topics: s => [
+    ['who', 'Who are you?', () => L('beast', 'I was Aldric Briar, Champion to King Aldous. I stood at his right hand for twenty years.', 'Now I am what you see. Keep your distance. I am not always master of it.')],
+    ['curse', 'Who did this to you?', () => L('beast', 'The Steward. The day he took his chain of office I told the king what I thought of him. That night I woke here, like this, with a stone archer set to keep the world out.', 'He laughed as he did it. "Until one who knew you as you were knows you as you are," he said. Nobody comes here. That is the joke.')],
+    ['wren', 'Did anyone know you well?', s => { set(s, 'beast_trust'); pts(s, 'btrust', 3); return L('beast', 'The gardener\'s girl at the castle. Wren. She was a child when I planted these roses, and I taught her to prune them. White winter roses. They grow nowhere else.', 'If she saw one, she would know where it came from. Take her one. Cut it clean, with a blade, or the bush will take your hand for it.'); }],
+    ['king', 'The king is not dying. He is enchanted.', () => L('beast', 'I knew it. Aldous never had a sick day in his life. Find proof, and find Captain Orla. She was my lieutenant. She will listen to the truth if it comes from someone she trusts.')]
+  ] };
+  TALKS.briar = { prompt: 'Ask Lord Briar about...', topics: s => [
+    ['orla', 'Will Captain Orla listen to me?', () => L('briar', 'To a stranger, no. To my crest, yes. Show it to her and she will hear you out. I trained her myself; she has been waiting three years for an order she can believe in.')],
+    ['varrick', 'How do I fight Varrick?', () => L('briar', 'Not with a sword. I tried. His power is all in that black pearl, and it does not like to see itself. Whatever he throws at you, give it back to him.')],
+    ['wren', 'And Wren?', () => L('briar', 'She says the roses want cutting back and that I have let the place go. She is right on both counts. We have three years of gardening to catch up on.')]
+  ] };
+  TALKS.wren = { prompt: 'Ask Wren about...', topics: s => [
+    ['self', 'Do you work at the castle?', () => L('wren', 'I did. My father kept the castle gardens and I kept them after him. Then the Steward said my roses were "not ordered" and had them dug up. I sell herbs in the square now.')],
+    ['roses', 'What roses were they?', () => L('wren', 'White winter roses. They bloom in the frost. Lord Briar brought the first cutting from his own garden on the Isle of Thorns and showed me how to prune it, when I was no taller than the watering can.', 'I would know one anywhere. There are none left now. Not one.')],
+    ['briar', 'What became of Lord Briar?', s => flag(s, 'met_beast') ? L('wren', 'You have been to Thorns? Nobody goes there. They say a monster keeps the garden now.', 'If you had one of those roses I would believe anything you told me.') : L('wren', 'Vanished, three years ago, the night after he quarrelled with the Steward. The best man in the kingdom, and nobody even looked for him. Nobody dared.')]
+  ] };
+
+  ROOMS.checker = {
+    outdoors: true, name: 'The Checkered Isle', isle: 'checker', scale: [128, 0.7, 194, 1.04],
+    walk: [14, 128, 306, 194],
+    enter: s => once(s, 'seen_checker', ['The map sets you down on a beach that stops being a beach quite suddenly. Beyond the sand lies a chessboard the size of a village green, all red and white marble.', 'Two queens stand by their thrones, glaring at one another across it. Neither of them, by the look of the dust, has moved in years.']),
+    spots: [
+      { id: 'sea', name: 'the sea', rect: [118, 52, 84, 16], look: () => say('A strip of blue between the hedges. From here even the sea looks as if it is waiting for somebody to move.'), hand: () => say('The sea is on the far side of a chessboard, two queens and forty years of bad feeling.'), talk: () => say('You wish the sea good day. It, at least, keeps moving.') },
+      { id: 'topiary', name: 'topiary', rect: [0, 18, 320, 44], look: () => say('Hedges clipped into knights and rooks, each as tall as a house. Somebody loves this game very much, or did once.'), hand: () => say('You rustle a rook. A sparrow flies out, scolds you, and flies back in.'), talk: () => say('You say "check" to a hedge knight. It does not resign.') },
+      { id: 'board', name: 'chessboard', rect: [60, 84, 200, 50], look: s => say(queensLeft(s) ? 'Red and white marble squares, each the size of a bed. The dust lies thick on all of them. No piece has crossed this board in a very long time.' : 'The game is under way again. Stone knights grind across the squares, and both queens are leaning forward in their thrones.'), hand: () => say('You polish a square with your sleeve. Underneath the dust it is white. Or red. One of those.'), talk: () => say('You announce "pawn to king four," hopefully. Nothing moves. You are not a queen.') },
+      { id: 'redthrone', name: 'red throne', rect: [26, 54, 28, 44], look: () => say('A throne of red velvet and gilt on a red dais. The cushion has been sat in so long it has given up springing back.'), hand: () => say('You are a prince, but not of this board. You leave the throne alone.'), talk: () => say('The throne has heard forty years of royal complaints and is not taking new ones.') },
+      { id: 'whitethrone', name: 'white throne', rect: [266, 54, 28, 44], look: () => say('A throne carved of something white and cold, on a white dais. It looks exactly as comfortable as a snowdrift.'), hand: () => say('You touch the arm of the white throne. Cold. You begin to see her point.'), talk: () => say('You murmur something polite to the furniture. It is that sort of island.') },
+      {
+        id: 'poppies', name: 'poppies', rect: [0, 156, 76, 44], at: [70, 184], gone: s => flag(s, 'got_poppy'),
+        look: () => say('A patch of poppies, red as a shout, growing in the sand as if they had every right to.'),
+        hand: s => { set(s, 'got_poppy'); gain(s, 'poppy'); return say('You pick the brightest poppy. It is the loudest thing on the island that is not a queen.'); },
+        talk: () => say('You say hello to the poppies. They nod. That is the wind, but you take it kindly.')
+      },
+      {
+        id: 'chalk', name: 'chalk stones', rect: [252, 164, 62, 30], at: [246, 186], gone: s => flag(s, 'got_chalk'),
+        look: () => say('A tumble of white stones. Chalk, by the look of the dust they leave on the sand.'),
+        hand: s => { set(s, 'got_chalk'); gain(s, 'chalk'); return say('You pick up a lump of chalk. It is as white and plain as a stone can be, and it gets on everything.'); },
+        talk: () => say('You ask the stones if they are chalk. They leave a white mark on your boot by way of answer.')
+      },
+      {
+        id: 'redqueen', name: 'the Red Queen', rect: [56, 78, 28, 48], at: [92, 134],
+        look: s => say(flag(s, 'q_red') ? 'The Red Queen, studying the board with the smile of a woman who has remembered she is good at this.' : 'The Red Queen: crimson from crown to hem, arms folded, chin up, and not moving, on principle.'),
+        hand: () => say('One does not touch a queen. One especially does not touch this queen.'),
+        talk: s => openTalk(s, 'redqueen', flag(s, 'met_red') ? null : (set(s, 'met_red'), L('redqueen', 'A pawn out of uniform! State your square and your business, and do it without the colour red.'))),
+        item: (s, i) => {
+          if (i === 'poppy') return brink(s, 'redq', 'You hold out the poppy. The Red Queen goes very still. Behind her, two stone knights turn their heads toward you with a grinding sound.\n\n"Is that," she says quietly, "RED?" You put the poppy behind your back. That was close.', 'You present the Red Queen with a flower. A red flower. More RED.\n\nShe does not scream. She only points. Her knights are stone, and very heavy, and they take the short way across the board, which is over you.');
+          if (i !== 'chalk') return null;
+          lose(s, 'chalk'); set(s, 'q_red'); pts(s, 'q_red', 4);
+          return say('You offer the Red Queen the lump of chalk. She takes it between finger and thumb and holds it up to the light.', ['redqueen', 'White. Plain, dull, honest white, with no opinion about anything. Oh, that is restful. I could look at this all day.'], ...(queensLeft(s) ? [['redqueen', 'I feel almost well enough to move. Almost. If only she would stop sighing.']] : QUEEN_DONE));
+        }
+      },
+      {
+        id: 'whitequeen', name: 'the White Queen', rect: [236, 78, 28, 48], at: [228, 134],
+        look: s => say(flag(s, 'q_white') ? 'The White Queen, a red poppy pinned at her collar, looking ten years younger and twice as dangerous.' : 'The White Queen: ivory from crown to hem, pale as milk, and sighing at intervals like a kettle going off the boil.'),
+        hand: () => say('You offer your arm. She looks at it as if it were a fish. One does not touch a queen.'),
+        talk: s => openTalk(s, 'whitequeen', flag(s, 'met_white') ? null : (set(s, 'met_white'), L('whitequeen', 'Oh. A visitor. How nice. You will forgive me if I do not get up; I have not the colour for it.'))),
+        item: (s, i) => {
+          if (i === 'chalk') return say(['whitequeen', 'White. You have brought me something white. Young man, look around you.'], 'She sighs so long that a rook loses a leaf.');
+          if (i !== 'poppy') return null;
+          lose(s, 'poppy'); set(s, 'q_white'); pts(s, 'q_white', 4); gain(s, 'lace');
+          return say('You offer the White Queen the poppy. For a moment she only stares at it. Then two spots of pink appear in her cheeks.', ['whitequeen', 'Colour! Loud, warm, unmannerly colour! Pin it here. No, here. Oh, I feel positively vulgar.'], ['whitequeen', 'You must have something for it. Take my collar. It is only lace, and it is white, and I never want to see it again.'], ...(queensLeft(s) ? ['You now have a collar of queen\'s lace. Across the board, the Red Queen pretends not to have noticed any of this.'] : QUEEN_DONE));
+        }
+      },
+      {
+        id: 'pawn', name: 'pawn', rect: [150, 66, 20, 26], at: [160, 132],
+        look: s => say(flag(s, 'got_shield') ? 'Sir Pawn that was, now a knight, standing very straight on the far rank and trying not to grin.' : 'A short, stout pawn in a round helmet, one square from the far rank. He has the look of a man who has been next in line for forty years.'),
+        hand: () => say('You give the pawn an encouraging pat on the helmet. It rings like a small bell.'),
+        talk: s => {
+          if (queensLeft(s)) return say(['pawn', 'One square, sir. One square from the back rank, and a pawn who gets there is made a knight. Forty years I have looked at that square.'], ['pawn', 'But I can\'t move till Her Majesty moves, and Her Majesty won\'t move till the other Her Majesty moves. If someone could only cheer the pair of them up.']);
+          if (flag(s, 'got_shield')) return say(['pawn', 'Sir Pawn, they call me now. I keep looking round for whoever they mean.']);
+          set(s, 'got_shield'); gain(s, 'shield'); pts(s, 'shield', 4);
+          return say('The board shudders. The little pawn takes one step, onto the far rank. Both queens incline their heads, a trumpet sounds from nowhere in particular, and he is a pawn no longer.', ['pawn', 'A knight! Me! Sir, I don\'t know how you did it and I shan\'t ask.'], ['pawn', 'Knights carry lances, so I shan\'t want the old buckler. You have it. It has stopped arrows, swords and one very determined goose.'], 'You now have the pawn\'s buckler.');
+        }
+      }
+    ]
+  };
+
+  ROOMS.thorngate = {
+    outdoors: true, name: 'The Garden Gate', isle: 'thorns', scale: [142, 0.82, 194, 1.04],
+    walk: [8, 142, 250, 194],
+    enter: s => once(s, 'seen_thorns', ['A wild, quiet island. A sandy path climbs from the shore to an iron gate in a wall thick with climbing roses.', 'Beside the path stands a statue of an archer, bow drawn. Its stone is old and mossy. The bowstring is not.']),
+    spots: [
+      sea([0, 78, 50, 34]),
+      {
+        id: 'archer', name: 'stone archer', rect: [78, 56, 38, 88], at: [70, 170],
+        look: s => say(flag(s, 'archer_ok') ? 'The stone archer stands with his bow lowered and his head bowed. He looks relieved, if stone can.' : 'A stone archer on a plinth, arrow nocked, aiming straight across the path at about the height of your heart. The stone is mossy. The arrowhead is bright.'),
+        hand: s => say(flag(s, 'archer_ok') ? 'You shake the archer\'s stone hand. He has a firm grip. Obviously.' : 'You reach toward the bow. The stone eyes move, just a little, to follow your hand. You take the hand back.'),
+        talk: s => say(flag(s, 'archer_ok') ? 'You thank the archer. He keeps his head bowed. He has had enough of shooting.' : ['rowan', 'I mean no harm here.'], ...(flag(s, 'archer_ok') ? [] : ['The archer has no orders about what you mean. Only about where you walk.'])),
+        item: (s, i) => {
+          if (i !== 'shield') return null;
+          if (flag(s, 'archer_ok')) return say('The archer has already stood down.');
+          set(s, 'archer_ok'); pts(s, 'archer', 5);
+          return say('You raise the pawn\'s buckler and step onto the path. The bow sings. The arrow strikes the little shield dead centre and bursts into gravel.', 'The archer looks at his empty bow, then at you. Slowly he lowers it and bows his stone head. Whatever spell set him here has been waiting three years for somebody to pass that test.');
+        }
+      },
+      {
+        id: 'gate', name: 'garden gate', rect: [172, 30, 62, 104], at: [200, 146],
+        look: () => say('A tall gate of wrought iron, rusted to the colour of old blood. Through the bars you can see leaves, a fountain, and something large moving slowly among the roses.'),
+        hand: s => say(flag(s, 'archer_ok') ? 'The latch lifts easily. Somebody on the far side keeps it oiled.' : 'You would have to cross the archer\'s line of fire to reach the latch. You look at the arrowhead. You stay where you are.'),
+        talk: () => say('You call through the bars. Something heavy stops moving, and listens, and does not answer.'),
+        walk: s => flag(s, 'archer_ok') ? { go: { to: 'thorngarden', x: 60, y: 184 } } : brink(s, 'archer', 'You start up the path. The stone archer\'s head turns with a grating sound, and an arrow thuds into the gatepost a hand\'s width from your ear.\n\nYou back away slowly. That was a warning. Statues do not give two.', 'You march up the path to the gate, past the statue with the drawn bow.\n\nIt was only a statue, you tell yourself, a moment before the arrow arrives. A point well made.')
+      },
+      { id: 'wall', name: 'rose wall', rect: [236, 40, 84, 100], look: () => say('An old stone wall, half swallowed by climbing roses. Pink ones, ordinary and sweet. The famous white ones must be inside.'), hand: () => say('You reach for a pink rose and get a thorn in your thumb for it. Everything on this island is armed.'), talk: () => say('You compliment the roses. A bee gives you a look. This is its wall.') },
+      { id: 'trees', name: 'trees', rect: [60, 0, 180, 40], look: () => say('Old oaks leaning over the wall, gone a little wild. Nobody has pruned anything on this island in years. Nobody has dared.'), hand: () => say('The lowest branch is well out of reach, and the archer is watching you consider it.'), talk: () => say('The oaks creak. Old trees are always in the middle of saying something.') }
+    ]
+  };
+
+  const beastHere = s => !flag(s, 'briar_free');
+  ROOMS.thorngarden = {
+    outdoors: true, name: 'The Walled Garden', isle: 'thorns', scale: [158, 0.9, 194, 1.05],
+    walk: [16, 160, 300, 194],
+    enter: s => {
+      if (flag(s, 'wren_gone') && !flag(s, 'briar_free')) {
+        set(s, 'briar_free'); pts(s, 'briar', 8);
+        return ['Wren is here before you, standing by the fountain with the white rose in her hands. The Beast has backed against the hedge, as far from her as he can get.', ['beast', 'Go home, child. There is nothing here you would want to see.'], ['wren', 'You taught me to cut above the third leaf and never in the rain. You gave me my first pair of gloves. They were too big. I know you, my lord. I would know you anywhere.'], 'She crosses the flagstones and puts the rose into his great clawed hand. The frost on its petals catches the light, and the light does not stop.', 'When you can see again, a tall man in a green tunic is standing where the Beast stood, looking at his own hands as if he had never seen anything so fine.', ['briar', 'One who knew me as I was, knowing me as I am. He never thought anyone would come. Varrick has always been a poor judge of people.']];
+      }
+      return once(s, 'seen_garden', ['Inside the wall is a garden gone to autumn: a cracked fountain, leaves on the flagstones, and a hedge of thorns as high as a house.', 'By the fountain stands the thing you saw through the gate. It is a head taller than you, tusked, bristled, and wearing what was once a very good coat.', ['beast', 'You passed my archer. Few try, and none succeed. Say what you want and go, before I forget I was once a gentleman.']]);
+    },
+    spots: [
+      { id: 'out', name: 'way back to the gate', rect: [0, 150, 14, 50], at: [18, 184], exit: { to: 'thorngate', x: 200, y: 150 }, look: () => say('The path back to the gate, and the archer who no longer minds you.'), hand: () => say('The gate swings on oiled hinges. Somebody here has kept one thing in good repair.'), talk: () => say('You say you will be back. On this island, that seems to matter.') },
+      { id: 'manor', name: 'manor door', rect: [8, 44, 36, 84], look: () => say('The door of an old manor, deep in ivy. No light in the windows. Whoever lives here does not sit indoors much.'), hand: s => say(beastHere(s) ? 'You take one step toward the door. A growl from the fountain suggests you take it back.' : 'Lord Briar\'s door. He says the house wants airing and you are welcome in a week, when it smells less of boar.'), talk: () => say('You call hello at the dark doorway. The ivy rustles. Nobody is home but the one in the garden.') },
+      { id: 'bench', name: 'stone bench', rect: [62, 90, 50, 34], look: () => say('A mossy stone bench. One end is worn smooth, and deeply dented, by somebody very heavy who sits here every evening.'), hand: () => say('You sit for a moment. It is a good place to watch the roses. Somebody chose it with care.'), talk: () => say('You have nothing to say to a bench, and the bench respects that.') },
+      { id: 'fountain', name: 'fountain', rect: [106, 76, 108, 80], look: () => say('A cracked marble fountain, still running. The water is very clear. Something large has been using it as a mirror and not liking what it sees.'), hand: () => say('You trail your fingers in the water. It is as cold as the frost on the roses.'), talk: () => say('You make a wish at the fountain, out of habit. No coin. It probably does not count.') },
+      { id: 'hedge', name: 'thorn hedge', rect: [120, 30, 180, 50], look: () => say('A hedge of briars as high as a house, every thorn as long as your finger. It was a rose hedge once. It has had three bad years.'), hand: () => say('You touch one thorn, very carefully, and it draws blood anyway. The hedge is in no mood.'), talk: () => say('You ask the hedge to be reasonable. Hedges are never reasonable. That is what shears are for.') },
+      {
+        id: 'roses', name: 'white rose bush', rect: [254, 78, 66, 100], at: [262, 190],
+        look: () => say('A rose bush covered in white blooms, each one dusted with frost that does not melt in the sun. Winter roses. You have never seen their like.'),
+        hand: s => {
+          if (flag(s, 'got_rose')) return say('One was enough. These are not roses to be greedy with.');
+          if (beastHere(s) && !flag(s, 'beast_trust')) return brink(s, 'roses', 'You reach for a white rose. The Beast is between you and the bush before you see him move, and his growl shakes leaves off the hedge.\n\n"NOT those." You step back. He has not been asked properly, and it shows.', 'You help yourself to a rose from the Beast\'s garden while the Beast is standing in it.\n\nThere is an old story about what happens to people who do that. It turns out to be a true story. Stop and smell the roses, they say; they do not say take.');
+          return say('You try to snap a stem. The thorns close on your glove like teeth, and the stem does not so much as bend. "Cut it clean," he said. You need a blade.');
+        },
+        talk: () => say('You tell the roses they are beautiful. The frost on them glitters. They have heard.'),
+        item: (s, i) => {
+          if (i !== 'shears') return null;
+          if (flag(s, 'got_rose')) return say('One was enough.');
+          if (beastHere(s) && !flag(s, 'beast_trust')) return say(['beast', 'Put those away. Nobody cuts my roses without my leave, and you have not earned it.']);
+          set(s, 'got_rose'); gain(s, 'rose'); pts(s, 'rose', 4);
+          return say('You choose a bloom and cut above the third leaf. The shears go through the stem like water, and the bush lets it go.', 'You now have a winter rose. The frost on it does not melt in your hand.');
+        }
+      },
+      {
+        id: 'beast', name: 'the Beast', rect: [208, 112, 40, 62], at: [190, 188], gone: s => !beastHere(s) || flag(s, 'wren_gone'),
+        look: () => say('He stands like a man and is built like a boar: tusks, bristles, small sad eyes, and a green coat with the buttons done up wrong because his hands no longer manage buttons.'),
+        hand: () => say('You hold out a hand. He looks at it for a long time, and does not take it, and you understand that this is him being kind.'),
+        talk: s => { set(s, 'met_beast'); return openTalk(s, 'beast'); }
+      },
+      {
+        id: 'briar', name: 'Lord Briar', rect: [212, 124, 32, 50], at: [190, 188], gone: s => !flag(s, 'briar_free'),
+        look: () => say('Lord Aldric Briar, Champion of Tidewater: tall, weathered, and unable to stop smiling at perfectly ordinary things, such as his own thumbs.'),
+        hand: () => say('He shakes your hand in both of his, hard enough that you count your fingers afterward. He has three years of handshakes saved up.'),
+        talk: s => {
+          if (!flag(s, 'got_crest')) { set(s, 'got_crest'); gain(s, 'crest'); return openTalk(s, 'briar', L('briar', 'I owe you more than I can pay, Prince Rowan. Take my crest. Every guard in that castle swore an oath on it, and Captain Orla was my own lieutenant.', 'Show it to her and she will hear whatever you have to say. I will follow as soon as I can stand in a crowd without flinching.')); }
+          return openTalk(s, 'briar');
+        }
+      },
+      {
+        id: 'wren', name: 'Wren', rect: [80, 126, 26, 46], at: [116, 186], gone: s => !flag(s, 'briar_free'),
+        look: () => say('Wren, sleeves rolled, eyeing the hedge the way a general eyes a map. The hedge looks nervous.'),
+        hand: () => say('She hands you a rake. You hand it back. You have a wedding to stop.'),
+        talk: () => say(['wren', 'Three years of neglect and he calls it a garden. Give me till spring. And thank you. I never thought to say that to a stranger with a flower.'])
+      }
+    ]
+  };
+
+  // Wren sells herbs in the village square until a winter rose calls her away.
+  ROOMS.square.spots.push({
+    id: 'wren', name: 'herb seller', rect: [122, 138, 26, 44], at: [118, 180], gone: s => flag(s, 'wren_gone'),
+    look: () => say('A young woman in a straw hat, selling bundles of herbs from a basket. She has a gardener\'s hands and the look of someone doing the wrong job.'),
+    hand: () => say('You pick up a bundle of thyme. She tells you the price. You put down the bundle of thyme. Shipwreck is hard on a purse.'),
+    talk: s => openTalk(s, 'wren', flag(s, 'met_wren') ? null : (set(s, 'met_wren'), L('wren', 'Thyme, sage, and rosemary for remembrance. I had a whole garden once. Now I have a basket.'))),
+    item: (s, i) => {
+      if (i !== 'rose') return null;
+      lose(s, 'rose'); set(s, 'wren_gone'); pts(s, 'wren', 5);
+      return say('You hold out the winter rose. Wren goes as white as its petals.', ['wren', 'Frost that doesn\'t melt. Cut above the third leaf. There is one garden in the world these grow in, and one man who ever cut them like that.'], ['wren', 'He\'s alive. Don\'t tell me how he looks, I don\'t care how he looks. Mind my basket.'], 'She is across the square and down the dock road before you can answer. A fishing skiff puts out a minute later, rowing hard for the Isle of Thorns.');
+    }
+  });
+  // Bram lends his shears for queen's lace.
+  { const bram = ROOMS.shop.spots.find(sp => sp.id === 'bram'), was = bram.item;
+    bram.item = (s, i) => {
+      if (i !== 'lace') return was(s, i);
+      lose(s, 'lace'); gain(s, 'shears'); pts(s, 'shears', 3);
+      return say(['bram', 'Queen\'s lace! Real queen\'s lace, off a real queen! Lad, I have waited sixty years for a customer like you.'], ['bram', 'Name it. Shears? You want my GARDEN SHEARS for this? Take them. Take the whetstone. Sharpest blades on the island; they\'d cut a thought in half.'], 'You now have a pair of garden shears. Bram is already holding the lace up to the window and humming.');
+    };
+    TALKS.bram.topics = (orig => s => orig(s).concat([!has(s, 'shears') && !flag(s, 'got_rose') && ['shears', 'Have you anything with a blade?', () => L('bram', 'Garden shears, sharp as gossip. Not for sale. But I might lend them for something truly fine. Lace, say. Real lace. You don\'t see real lace on these isles, not unless a queen drops it.')]]))(TALKS.bram.topics);
+  }
+  // The Champion's crest earns Captain Orla's ear as surely as the princess's word.
+  { const orla = ROOMS.hall.spots.find(sp => sp.id === 'orla'), was = orla.item;
+    orla.item = (s, i) => {
+      if (i !== 'crest') return was(s, i);
+      if (flag(s, 'trust')) return say(['orla', 'I know that crest, and I am already listening. What have you got?']);
+      set(s, 'trust'); lose(s, 'crest');
+      return say('You open your hand. The silver briar rose catches the candlelight. Captain Orla\'s face does something complicated.', ['orla', 'The Champion\'s crest. He is alive? Three years I have taken orders from that man in black and hated every one.'], ['orla', 'Whoever carries this speaks with Lord Briar\'s voice. You have one minute, stranger, and my whole attention. What have you got?']);
+    };
+  }
+
+  Object.assign(ITEM_LINES, {
+    poppy: { hand: 'You twirl the poppy. It sheds one petal, which lands on your boot like a drop of sealing wax.', talk: 'You tell the poppy it is very red. It knew. On its island that is practically treason.' },
+    chalk: { hand: 'You write your initial on your palm with the chalk. Now you have a white R and a dusty hand.', talk: 'You speak to the chalk. It has no opinion. That is exactly what one queen likes about it.' },
+    lace: { hand: 'You run the lace through your fingers. It weighs nothing at all. Somebody went blind making this.', talk: 'You promise the lace a good home. Bram would give his eye teeth for it, and he has few to spare.' },
+    shield: { hand: 'You slip the buckler onto your arm and strike a pose. Forty years of dents look back at you. It will do.', talk: 'You ask the buckler what it has stopped. Arrows, swords and a goose, if the pawn is to be believed.' },
+    shears: { hand: 'You snip the air. The shears make a sound like a small, satisfied yes.', talk: 'You tell the shears to behave. They are Bram\'s; they have never behaved in their lives.' },
+    rose: { hand: 'You touch a petal. The frost is real, and cold, and stays. The scent is like snow with honey in it.', talk: ['rowan', 'I hope she remembers you. I think a great deal depends on it.'] },
+    crest: { hand: 'You polish the silver briar rose with your thumb. It is worn smooth at one edge, where a soldier\'s hand rested on it for twenty years.', talk: 'You practise: "I come in the name of Lord Briar." It sounds better than "I come in the name of a shipwreck."' }
+  });
+  Object.assign(MISUSE, {
+    poppy: 'You offer it the poppy. It does not care for flowers, or not for red ones.',
+    chalk: 'You chalk a small white X on it. It is now marked, and otherwise the same.',
+    lace: 'Queen\'s lace is not for that. It is for somebody who knows what it is worth.',
+    shield: 'You raise the buckler against it. It was not attacking you. You lower the buckler.',
+    shears: 'You snip at it with the shears. It does not want pruning.',
+    rose: 'The winter rose is for one person, and that is not her.',
+    crest: 'You show the Champion\'s crest. It commands soldiers, and that is not one.'
+  });
+  Object.assign(APPRAISE, {
+    poppy: 'A poppy off the Checkered Isle? Don\'t show the Red Queen that, lad. The other one, though. The pale one. She\'d go mad for it.',
+    chalk: 'Chalk. Plain white chalk. Worth nothing to anybody, unless you know somebody who is sick to death of colour.',
+    shield: 'A pawn\'s buckler! Good old-fashioned work. It\'ll stop one arrow, and one is usually the number that matters.',
+    shears: 'My shears! Mind you cut clean with them. Some roses bite back if you tear.',
+    rose: 'A winter rose. Frost and all. I\'ve not seen one since the castle garden was dug up. There\'s a girl selling herbs in the square who would know it at a glance.',
+    crest: 'Put that AWAY. That\'s the Champion\'s crest. Show it to Captain Orla and nobody else, and then stand well back.'
+  });
+  ['redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren', 'archer'].forEach(p => PEOPLE.add(p));
+  DEATHS.push(['A red flower. More RED', 'Seeing Red'], ['A point well made', 'A Point Well Made'], ['they do not say take', 'Stop and Smell the Roses']);
+
+  // Hints for the two optional isles, offered once the main road has nothing more urgent than the castle door.
+  const mainHints = hints;
+  function allHints(s) {
+    const m = mainHints(s), H = (q, nudge, answer) => ({ q, nudge, answer }), f = k => flag(s, k), h = i => has(s, i);
+    if (!f('compass') || f('briar_free') || !/get into the castle|Warren/.test(m.q) || f('door_open')) return m;
+    if (!f('q_red') || !f('q_white')) return H('What is there to do on the Checkered Isle?', 'Each queen is sick of her own colour. The beach has one thing of each colour.', 'Pick the poppy and a chalk stone from the beach. Give the chalk to the Red Queen and the poppy to the White Queen. Never show the Red Queen the poppy.');
+    if (!f('got_shield')) return H('The queens are playing again. Now what?', 'Somebody at the back of the board has waited forty years for this.', 'Talk to the pawn. He will give you his shield.');
+    if (!f('archer_ok')) return H('How do I get past the stone archer on the Isle of Thorns?', 'He only has one arrow nocked. What stops an arrow?', 'Use the pawn\'s buckler on the stone archer, then walk to the gate.');
+    if (!f('beast_trust')) return H('What does the Beast want?', 'Ask him who knew him well.', 'Talk to the Beast and ask whether anyone knew him well.');
+    if (!h('shears') && !f('got_rose')) return H('How do I cut a winter rose?', 'Bram has shears, and he would lend them for something truly fine. One queen gave you something fine.', 'Give the queen\'s lace to Old Bram in the curio shop. He will lend you his garden shears.');
+    if (!f('got_rose')) return H('I have the shears. Now what?', 'Cut it clean.', 'Use the garden shears on the white rose bush in the walled garden.');
+    if (!f('wren_gone')) return H('Who is the winter rose for?', 'A gardener\'s daughter sells herbs in the village square.', 'Give the winter rose to Wren, the herb seller in Saltmarrow square.');
+    return H('Where did Wren go?', 'She rowed for the Isle of Thorns.', 'Go back to the walled garden on the Isle of Thorns, then talk to Lord Briar.');
+  }
+
+  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: allHints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(this);

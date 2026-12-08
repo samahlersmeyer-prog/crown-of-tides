@@ -20,7 +20,7 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | A second way to finish (short path and long path through the castle) | Short and long endings; two ways in: the smugglers' Warren, or the front gate once the Rain Rhyme drives off the guards | Have |
 | Ending that changes with what you did (who is saved, who attends) | Two endings, plus lines for Lord Briar, Queen Maren and Finn if you saved them | Have |
 | Characters who walk, gesture and react | They breathe, bob and hop when speaking; nobody walks | Part |
-| Music that follows the story | One loop per island | Part |
+| Music that follows the story | A theme per island; the Steward's theme cuts in whenever he speaks, and the deep theme for the drowned | Have |
 
 ## Places and set pieces
 
@@ -29,7 +29,7 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Shipwreck beach, ring in the wreck | Opening, first pickups | Shipwreck Beach | Have |
 | Village: pawn shop, book shop, ferry | Trading hub you return to all game | Saltmarrow: curio shop, inn, docks | Have |
 | Pawn shop "one item at a time" swap | You borrow, return and re-borrow tools all game | Bram trades fixed items, and lends his shears for lace | Part |
-| Book shop: free book, poem, spell book | Clues and a spell source | Guidebook on Bram's counter only | Part |
+| Book shop: free book, poem, spell book | Clues and a spell source | Guidebook from Bram; the spell book from the Bookworm on the Isle of Sayings | Have |
 | Castle gates, guard dogs, villain's grand entrance | You meet the villain early and are thrown out | Varrick comes out to the gate the first time you ask for the princess | Have |
 | A disguised spy who shadows you all game | Running threat; tricks that kill | Varrick's raven watches from five screens; Bird-Tongue makes it talk, give up two secrets and desert him | Have |
 | A bird that carries messages to the princess | Love-letter thread, earns the best ending details | Pip the gull, letter and ribbon | Have |
@@ -37,7 +37,7 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Island of wordplay creatures | Many small pun puzzles | Isle of Sayings: an Early Bird, a Bookworm, a Wet Blanket and a Busy Bee with a spelling bee | Have |
 | Five guardians, one per sense | Beat each with the right item | Five Tide Wardens | Have |
 | Chessboard land, two feuding queens | Gift-swap puzzle, source of an ending item | The Checkered Isle: two queens, a pawn, a gift swap | Have |
-| Garden of living plants, swamp with talking oddities | Item sources for the spells | None | Missing |
+| Garden of living plants, swamp with talking oddities | Item sources for the spells | The Isle of Sayings meadow and the other isles supply the spell ingredients | Have |
 | Beast's island: deadly pond, trapped gate, hedge | Three barriers, each needs a tool from elsewhere | Isle of Thorns: stone archer (shield), guarded roses (shears, his leave) | Have |
 | The Beast and the servant girl | Break a curse by bringing the right person; reward is a mirror | Lord Briar and Wren; reward is the Champion's crest, a second way to win the captain | Have |
 | Mountain island: five-stage logic climb | Guidebook puzzles, climbed on screen | Riddle Stair: liar riddle plus three landings you stand on, each with carved stepping stones and a tablet | Have |
@@ -48,7 +48,7 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Castle, short way in: disguise through the front | Quick finish, lesser ending | Servant's tabard through the kitchen | Have |
 | Castle, long way in: painted door, cellar, secret passages, a friend inside | Full finish; spy holes, a lamp swap, evidence | Smugglers' tunnel, cellar, study, letter | Part |
 | Wedding interrupted, chase up the tower | Climax | Same shape | Have |
-| Villain's servant turned with a swap; sword fight; the princess helps | Final three beats | Mirror shell turns the spell; the Unbinding frees Elowen to join the fight; no sword duel or lamp swap | Part |
+| Villain's servant turned with a swap; sword fight; the princess helps | Final three beats | The raven is turned with Bird-Tongue; a three-exchange sword duel with the king's sword; the Unbinding frees Elowen to join in | Have |
 | Sleeping/lost parents restored on the long path | Best-ending payoff | King woken with the feather | Have |
 
 ## Build order from here

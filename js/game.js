@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  const MAX_SCORE = 354;
+  const MAX_SCORE = 362;
 
   const ITEMS = {
     ring: { name: 'Signet ring', desc: 'Your signet ring, carved with the leaping stag of Thornmere. Proof of who you are, to anyone willing to look.' },
@@ -2167,6 +2167,7 @@
   function deepHints(s) {
     const m = islesHints(s), H = (q, nudge, answer) => ({ q, nudge, answer }), f = k => flag(s, k), h = i => has(s, i);
     if (s.room === 'tower' && !f('beaten') && !f('elowen_unbound') && h('primer') && RECIPE.unbind.every(h)) return H('Can I free Elowen from the cage?', 'One charm in the Primer breaks a cage made by magic.', 'Use the Hand on the Primer in your bag and read the Unbinding. Then use the mirror shell on Varrick.');
+    if (s.room === 'tower' && f('pearl_cracked') && !f('beaten')) return H('How do I win the sword fight?', 'Each line tells you where his blade is going. Meet it there. At the end, do not aim at him.', 'Parry high, then parry low, then strike at the pearl.');
     if (s.room === 'bullhall' && !f('bull_done')) return H('How do I get past the Brass Bull?', 'Read the beam. You came in by a rhyme.', 'Step on three floor plates in the rhyme\'s order backwards: ' + route(s).slice().reverse().map(k => MARKS[k]).join(', then ') + '. A wrong plate means starting again.');
     if (s.room === 'bullhall' && !f('finn_free') && h('shears')) return H('How do I free Finn?', 'The cage is tied shut with rope.', 'Use the garden shears on the iron cage.');
     if (s.room === 'drownedshore' || s.room === 'drownedcourt') {
@@ -2247,11 +2248,37 @@
     for (const v of ['look', 'talk', 'hand', 'item']) { const was = guards[v]; guards[v] = (s, i) => flag(s, 'rained') ? say(v === 'look' ? 'Two guards huddled under the arch with their capes over their helmets, staring gloomily at the rain. Neither is looking at the gate.' : ['guard', 'Not in THIS, mate. Come back when it stops. If it stops.']) : was ? was(s, i) : null; }
     castle.at = guards.at;
     castle.walk = s => flag(s, 'rained') ? { say: ['You pull your hood up and walk through the rain, straight across the square and in at the castle gate, like a man with every right to be there. Nobody under the arch so much as turns round.', 'Inside, you shake yourself like a dog behind a pillar and follow the smell of cooking to the servants\' hall.'], go: { to: 'corridor', x: 86, y: 166 } } : say('The gate is that way, and so are two guards with nothing to do all day but stop you.'); }
-  // the princess, uncaged, joins the last fight
-  { const v = ROOMS.tower.spots.find(sp => sp.id === 'varrick'), was = v.item;
-    v.item = (s, i) => { const r = was(s, i); if (r && flag(s, 'beaten') && flag(s, 'elowen_unbound') && i === 'mirror') r.say.push('Elowen, who has been waiting for exactly this, brings the candlestick down on the crab\'s shell with a noise like a dinner gong. It does him no lasting harm. It does her a great deal of good.'); return r; };
+  // ---- the last fight: the mirror cracks the pearl, and then it comes down to swords ----
+  const DUEL = [
+    { id: 'duel1', prompt: 'Varrick comes in fast. His blade goes up, high over his head, for a great downward cut.', right: 'high', options: [['high', 'Parry high'], ['low', 'Parry low'], ['lunge', 'Lunge at him']], win: 'Steel rings on steel a hand above your head. The king\'s sword is heavier than it looks, and it holds.' },
+    { id: 'duel2', prompt: 'He spins away, stamps, and drives the point low, at your knees.', right: 'low', options: [['high', 'Parry high'], ['low', 'Parry low'], ['back', 'Stand your ground']], win: 'You sweep the thrust aside. His blade strikes sparks from the flagstones. He is breathing hard now, and the cracked pearl swings loose on its chain.' },
+    { id: 'duel3', prompt: 'Varrick draws back for one last cut. The pearl hangs at his throat, split down the middle, its light guttering like a candle in a draught.', right: 'pearl', options: [['pearl', 'Strike at the pearl'], ['him', 'Strike at Varrick'], ['high', 'Parry and wait']], win: '' }
+  ];
+  const duelAsk = n => ({ id: DUEL[n].id, prompt: DUEL[n].prompt, options: DUEL[n].options });
+  const startDuel = (s, lead) => ({ say: lead, choose: duelAsk(0) });
+  { const v = ROOMS.tower.spots.find(sp => sp.id === 'varrick'), was = v.item, AGAIN = ['Varrick shakes the hair from his eyes and comes at you again, blade first.'];
+    DUEL.forEach((d, n) => { CHOICES[d.id] = (s, o) => {
+      if (o !== d.right) {
+        const r = brink(s, 'duel', 'Wrong. His blade slides past your guard and opens your sleeve from wrist to elbow. An inch to the left and it would have been your arm.\n\nYou give ground. Watch the blade, not the man: it tells you where it is going.', 'You guess wrong a second time. Varrick was a swordsman long before he was a sorcerer, and he does not need magic for this.\n\n"Touché," he says, almost kindly.');
+        if (!r.die) r.choose = duelAsk(n);
+        return r;
+      }
+      if (n < 2) return { say: [d.win], choose: duelAsk(n + 1) };
+      const r = was(s, 'mirror'); pts(s, 'duel', 8);
+      r.say = ['You do not strike at the man. You strike at the pearl. The king\'s sword takes it squarely, and it bursts like a dropped lamp.'].concat(r.say.slice(2));
+      if (flag(s, 'elowen_unbound')) r.say.push('Elowen, who has been waiting for exactly this, brings the candlestick down on the crab\'s shell with a noise like a dinner gong. It does him no lasting harm. It does her a great deal of good.');
+      return r;
+    }; });
+    v.item = (s, i) => {
+      if (i !== 'mirror' || flag(s, 'beaten')) return was(s, i);
+      if (flag(s, 'pearl_cracked')) return startDuel(s, AGAIN);
+      set(s, 'pearl_cracked');
+      return startDuel(s, ['Varrick hurls a bolt of black lightning. You raise the mirror shell.', 'The bolt strikes the shell, rebounds, and slams into the black pearl at Varrick\'s throat. The pearl cracks from side to side, and its light gutters.', ['varrick', 'You BROKE it. A beachcomber with a seashell. No matter. I was a swordsman before I was a sorcerer.'], 'He wrenches a long thin blade out of his staff. You have no weapon at all.', flag(s, 'elowen_unbound') ? ['elowen', 'Rowan! My father\'s sword! On the bier!'] : 'Then you see it: on the bier, by the sleeping king\'s hand, the sword of Tidewater.', 'You snatch it up as he comes for you.']);
+    };
+    for (const k of ['talk', 'hand']) { const w = v[k]; v[k] = s => flag(s, 'pearl_cracked') && !flag(s, 'beaten') ? startDuel(s, AGAIN) : w(s); }
     const e = ROOMS.tower.spots.find(sp => sp.id === 'elowen'), look = e.look;
     e.look = s => flag(s, 'elowen_unbound') && !flag(s, 'beaten') ? say('Elowen, out of the cage, a silver candlestick in her fist, circling to get behind him. Her eyes are on you. She is waiting for you to do your part.') : look(s); }
+  DEATHS.push(['"Touché," he says', 'Touché']);
 
   Object.assign(ITEM_LINES, {
     daisy: { hand: 'You twirl the daisy. It is as fresh as one. You are beginning to find that tiresome.', talk: 'You pull one petal. "She loves me." You stop there, while you are ahead.' },

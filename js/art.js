@@ -82,7 +82,7 @@
   }
   // Painted sprites (assets/sprites/*.png, cut from AI-painted sheets) replace the pixel figures when loaded.
   const SPR = {};
-  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
+  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren', 'tollman', 'tideking', 'maren', 'finn', 'bookworm', 'earlybird', 'wetblanket', 'busybee'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
   // What the engine knows this frame: the clock, who is speaking, who just started, and who must hold still.
   const live = { t: 0, talker: null, since: 0, still: [], calm: false };
   const sprReady = n => SPR[n] && SPR[n].complete && SPR[n].naturalWidth > 0;
@@ -1203,6 +1203,14 @@
 
   // ---------- talker portraits (drawn into 56x56) ----------
   const P = {
+    tollman: { bg: '#1a2a34', skin: '#8a9094', hair: '#30363a', shirt: '#5a6064', hat: '#4a5054' },
+    tideking: { bg: '#123a44', skin: '#4a8a80', hair: '#4a7a3a', shirt: '#7a6a3a' },
+    maren: { bg: '#2a5a54', skin: '#f0d0b8', hair: '#b85a2a', long: true, shirt: '#6a9a8a' },
+    finn: { bg: '#5a4a34', skin: '#e8b890', hair: '#6a4a2a', shirt: '#d8d8d0' },
+    bookworm: { bg: '#8a7a4a', skin: '#8ac060', hair: '#8ac060', shirt: '#8ac060' },
+    earlybird: { bg: '#5a7aa0', skin: '#5a8ad0', hair: '#5a8ad0', shirt: '#e8c8a0' },
+    wetblanket: { bg: '#4a5a6a', skin: '#9aa4ac', hair: '#9aa4ac', shirt: '#9aa4ac' },
+    busybee: { bg: '#7a8a4a', skin: '#e8b020', hair: '#2a2018', shirt: '#8a7a4a' },
     redqueen: { bg: '#7a1c22', skin: '#e8b89a', hair: '#3a2018', shirt: '#a82030' },
     whitequeen: { bg: '#8a93a8', skin: '#f0d4c0', hair: '#b08a5a', shirt: '#f0ead8' },
     pawn: { bg: '#6a7a52', skin: '#e0a884', hair: '#5a4030', shirt: '#d8d0b8', hat: '#e8e8e8' },
@@ -1308,6 +1316,19 @@
       { y: 93, d: c => creature(c, 'pawn', 160, 93, 24) }
     ]
   };
+  rooms.bullhall = { bg: wash(['#2a2018', '#4a3a28', '#5a4a34', '#4a3e30', '#3a3026']), actors: s => s.flags.finn_free ? [] : [{ y: 93, d: c => creature(c, 'finn', 61, 93, 30) }] };
+  rooms.drownedshore = { bg: wash(['#0e2a30', '#123a40', '#0a1a20', '#141418', '#0e0e12']), actors: () => [{ y: 152, d: c => creature(c, 'tollman', 62, 152, 54) }] };
+  rooms.drownedcourt = {
+    bg: wash(['#0e3a44', '#1a5a5a', '#2a5a50', '#8a8060', '#a09068']),
+    actors: s => [{ y: 152, d: c => creature(c, 'tideking', 266, 152, 72, true) }].concat(s.flags.maren_free ? [] : [{ y: 156, d: c => creature(c, 'maren', 80, 156, 46) }])
+  };
+  rooms.sayings = {
+    bg: wash(['#6ab0e0', '#a0d0e8', '#8ac070', '#6aa050', '#c0a870']),
+    actors: (s, t) => [
+      { y: 106, d: c => { if (s.flags.blanket_dry) creature(c, 'wetblanket', 40, 110, 30); creature(c, 'earlybird', 38, 106, 24); } },
+      { y: 100, d: c => creature(c, 'busybee', 202, 100 + Math.sin(t * 3) * 2, 22, true) }
+    ].concat(s.flags.blanket_dry ? [] : [{ y: 168, d: c => creature(c, 'wetblanket', 226, 168, 34, true) }], s.flags.worm_out ? [{ y: 121, d: c => creature(c, 'bookworm', 116, 121, 26) }] : [])
+  };
   rooms.stair = { bg: wash(['#98c8e0', '#c8a878', '#a8845a', '#8a6a48', '#6a5038']) };
   rooms.thorngate = { bg: wash(['#98c8e0', '#a8c8a0', '#7a9a5a', '#a89060', '#8a7a4a']) };
   rooms.thorngarden = {
@@ -1319,7 +1340,7 @@
   { const was = rooms.square.actors; rooms.square.actors = (s, t) => was(s, t).concat(s.flags.wren_gone ? [] : [{ y: 180, d: c => creature(c, 'wren', 134, 180, 40) }], live.talker === 'varrick' ? [{ y: 163, d: c => creature(c, 'varrick', 284, 163, 50) }] : []); }
 
   // ---------- the sea chart ----------
-  const MAP_SPOTS = { crown: [104, 104, 34], mists: [222, 60, 26], clocks: [240, 146, 26], sentinels: [56, 44, 22], reef: [60, 160, 24], checker: [156, 168, 22], thorns: [284, 104, 22] };
+  const MAP_SPOTS = { crown: [104, 104, 34], mists: [222, 60, 26], clocks: [240, 146, 26], sentinels: [56, 44, 22], reef: [60, 160, 24], checker: [156, 168, 22], thorns: [284, 104, 22], sayings: [186, 122, 16] };
   function chart(c, s, t, here) {
     dith(c, 0, 0, 320, 200, '#e8d8b0', '#e0cea2');
     c.strokeStyle = '#8a6a3a'; c.lineWidth = 3; c.strokeRect(5, 5, 310, 190); c.lineWidth = 1; c.strokeRect(10, 10, 300, 180);
@@ -1330,6 +1351,7 @@
     isle('clocks', (x, y) => { ell(c, '#b09060', x, y, 22, 12); R(c, '#c8b08a', x - 3, y - 18, 6, 14); circ(c, '#f6eedc', x, y - 14, 3); gear(c, x + 10, y - 4, 4, 6, t, '#c99a22'); });
     isle('sentinels', (x, y) => { ell(c, '#8a8478', x, y + 6, 16, 7); poly(c, '#6a6458', [x - 8, y + 6, x, y - 18, x + 8, y + 6]); });
     isle('reef', (x, y) => { ell(c, '#f0c8b8', x, y, 20, 10); ell(c, '#40c4c8', x + 4, y, 8, 4); R(c, '#7a5a32', x - 10, y - 12, 2, 10); ell(c, '#2f7a30', x - 9, y - 13, 6, 2); });
+    isle('sayings', (x, y) => { ell(c, '#8ac070', x, y, 15, 9); poly(c, '#f4ead2', [x - 8, y - 5, x, y - 3, x + 8, y - 5, x + 8, y + 2, x, y + 4, x - 8, y + 2]); R(c, '#8a7a5a', x - 0.5, y - 3, 1, 7); });
     isle('checker', (x, y) => { ell(c, '#d8c088', x, y, 20, 11); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) R(c, (i + j) % 2 ? '#f4f0e6' : '#b82a2a', x - 10 + i * 5, y - 5 + j * 5, 5, 5); });
     isle('thorns', (x, y) => { ell(c, '#8a9a6a', x, y, 20, 11); ell(c, '#4a6a3a', x, y - 2, 14, 7); circ(c, '#f4f4f0', x - 4, y - 4, 2); circ(c, '#f4f4f0', x + 5, y - 1, 2); circ(c, '#c84a5a', x, y - 6, 1.5); });
     c.font = '9px Georgia, serif'; c.textAlign = 'center';
@@ -1406,6 +1428,7 @@
     shears: c => { c.strokeStyle = '#cfd6d8'; c.lineWidth = 2; c.beginPath(); c.moveTo(4, 3); c.lineTo(14, 15); c.moveTo(20, 3); c.lineTo(10, 15); c.stroke(); c.strokeStyle = '#8c1d26'; c.beginPath(); c.arc(8, 19, 3, 0, 7); c.stroke(); c.beginPath(); c.arc(16, 19, 3, 0, 7); c.stroke(); circ(c, '#555', 12, 12.5, 1); },
     rose: c => { R(c, '#3a7a3a', 11, 12, 2, 11); poly(c, '#3a7a3a', [13, 17, 18, 15, 14, 19]); circ(c, 'rgba(210,235,255,.35)', 12, 8, 8); circ(c, '#f4f4f0', 12, 8, 5.5); circ(c, '#dfe4e8', 12, 8, 3.2); circ(c, '#f8f8f6', 11.5, 7.5, 1.6); R(c, '#bfe6ff', 7, 4, 1, 1); R(c, '#bfe6ff', 17, 6, 1, 1); },
     crest: c => { poly(c, '#b8bcc4', [4, 4, 20, 4, 20, 13, 12, 22, 4, 13]); poly(c, '#e2e6ec', [6, 6, 18, 6, 18, 12, 12, 19, 6, 12]); circ(c, '#b82a3a', 12, 10, 3.2); circ(c, '#e0586a', 11.4, 9.4, 1.4); R(c, '#3a7a3a', 11.5, 13, 1, 4); },
+    page: c => { c.save(); c.translate(12, 12); c.rotate(-0.12); R(c, '#f4ead2', -7, -9, 14, 18); poly(c, '#d8ccb0', [7, -9, 7, -4, 2, -9]); for (let i = 0; i < 5; i++) R(c, '#6a5a3a', -5, -5 + i * 2.6, i === 4 ? 6 : 10, 0.8); c.restore(); },
     seaglass: c => { circ(c, 'rgba(120,230,190,.3)', 12, 12, 10); poly(c, '#3fae8a', [6, 9, 14, 5, 20, 11, 17, 19, 8, 18]); poly(c, '#8fe0c0', [8, 10, 13, 7, 16, 10, 10, 13]); R(c, '#e8fff6', 9, 9, 3, 1); },
     parchment: c => { R(c, '#f4ead2', 5, 3, 13, 18); R(c, '#d8ccb0', 5, 3, 13, 2); R(c, '#d8ccb0', 5, 19, 13, 2); c.save(); c.translate(17, 17); c.rotate(-0.7); R(c, '#2a2a2a', -1, -7, 3, 10); R(c, '#111', -1, 2, 3, 2); c.restore(); },
     reply: c => { R(c, '#f4ead2', 3, 6, 18, 13); for (let i = 0; i < 3; i++) R(c, '#8a7a5a', 6, 9 + i * 3, 12 - i * 3, 0.8); R(c, '#2f8a7a', 3, 15, 18, 2); circ(c, '#2f8a7a', 16, 16, 2.5); },

@@ -18,7 +18,7 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Guidebook you need for the cliff puzzles | Traveller's Guide you carry; used for one landing | Part |
 | Spells you learn and cast (three, each from collected ingredients) | None | Missing |
 | A second way to finish (short path and long path through the castle) | Short and long endings, but one route into the castle | Part |
-| Ending that changes with what you did (who is saved, who attends) | Two endings | Part |
+| Ending that changes with what you did (who is saved, who attends) | Two endings, plus lines for Lord Briar, Queen Maren and Finn if you saved them | Have |
 | Characters who walk, gesture and react | They breathe, bob and hop when speaking; nobody walks | Part |
 | Music that follows the story | One loop per island | Part |
 
@@ -34,17 +34,17 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | A disguised spy who shadows you all game | Running threat; tricks that kill | Varrick's raven watches from a perch on five screens; it does not yet set traps | Part |
 | A bird that carries messages to the princess | Love-letter thread, earns the best ending details | Pip the gull, letter and ribbon | Have |
 | Lamp seller ("old lamps for new") | Needed to beat the villain's servant at the end | None | Missing |
-| Island of wordplay creatures | Many small pun puzzles | None | Missing |
+| Island of wordplay creatures | Many small pun puzzles | Isle of Sayings: an Early Bird, a Bookworm, a Wet Blanket and a Busy Bee with a spelling bee | Have |
 | Five guardians, one per sense | Beat each with the right item | Five Tide Wardens | Have |
 | Chessboard land, two feuding queens | Gift-swap puzzle, source of an ending item | The Checkered Isle: two queens, a pawn, a gift swap | Have |
 | Garden of living plants, swamp with talking oddities | Item sources for the spells | None | Missing |
 | Beast's island: deadly pond, trapped gate, hedge | Three barriers, each needs a tool from elsewhere | Isle of Thorns: stone archer (shield), guarded roses (shears, his leave) | Have |
 | The Beast and the servant girl | Break a curse by bringing the right person; reward is a mirror | Lord Briar and Wren; reward is the Champion's crest, a second way to win the captain | Have |
 | Mountain island: five-stage logic climb | Guidebook puzzles, climbed on screen | Riddle Stair: liar riddle plus three landings you stand on, each with carved stepping stones and a tablet | Have |
-| Labyrinth with a tile trap and a bull-headed guardian | Maze, dark rooms, a rescue | The Warren: three-fork maze from a rhyme | Part |
+| Labyrinth with a tile trap and a bull-headed guardian | Maze, dark rooms, a rescue | The Warren, then the Bull Hall: carved floor plates, a clockwork Brass Bull, and Finn the cabin boy to rescue | Have |
 | Winged rulers and an oracle on the summit | Story turn: you are judged, then helped | Oracle on the Isle of Mists; roc and chick at the summit | Part |
 | Hidden island of druids, rain ritual, a night-mare to ride | Reached only late; needs a spell; gateway to the underworld | Isle of Mists exists, with none of this | Missing |
-| Underworld: ghosts, a ferryman, a riddle gate, a challenge to its lord | Optional deep chapter; saves two people; changes the ending | None | Missing |
+| Underworld: ghosts, a ferryman, a riddle gate, a challenge to its lord | Optional deep chapter; saves two people; changes the ending | The Drowned Court: the Tollman, the Rib Gate's riddle, the Tide King; frees Queen Maren and changes the ending | Have |
 | Castle, short way in: disguise through the front | Quick finish, lesser ending | Servant's tabard through the kitchen | Have |
 | Castle, long way in: painted door, cellar, secret passages, a friend inside | Full finish; spy holes, a lamp swap, evidence | Smugglers' tunnel, cellar, study, letter | Part |
 | Wedding interrupted, chase up the tower | Climax | Same shape | Have |

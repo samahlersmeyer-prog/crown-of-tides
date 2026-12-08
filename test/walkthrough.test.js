@@ -192,5 +192,17 @@ for (const s0 of [fresh(), (() => { const z = fresh(); toTower(z); return z; })(
   assert(texts.length >= 28, 'found only ' + texts.length + ' deaths');
   for (const x of texts) { const hits = G.DEATHS.filter(([k]) => x.includes(k)); assert.strictEqual(hits.length, 1, 'death needs exactly one title: ' + x.slice(0, 60)); used.add(hits[0][1]); }
   assert.strictEqual(used.size, G.DEATHS.length, 'unused death titles'); }
+// The narrator has its own line for every click: no hotspot or item may fall back to a stock reply.
+{ const stock = Object.values(G.DEFAULTS), flat = r => (r.say || []).map(l => Array.isArray(l) ? l[1] : l);
+  for (const [rid, room] of Object.entries(G.ROOMS)) for (const sp of room.spots) for (const v of ['look', 'hand', 'talk']) {
+    const st = G.newState(); st.room = rid; if (!G.findSpot(st, sp.id)) continue;
+    const r = G.act(st, sp.id, v);
+    assert(r.die || r.go || r.choose || r.map || (flat(r).length && !flat(r).some(x => stock.includes(x))), `stock reply: ${v} ${rid}.${sp.id}`);
+  }
+  for (const id of Object.keys(G.ITEMS)) {
+    const st = G.newState(); st.inv = [id];
+    for (const v of ['hand', 'talk']) assert(!/^(You turn it over in your hands|Talking to your belongings)/.test(flat(G.invAct(st, id, v))[0] || ''), `stock reply: ${v} on item ${id}`);
+    st.room = 'beach'; assert(!stock.includes(flat(G.act(st, 'wreck', 'item', id))[0]) || id === 'compass', `stock reply: ${id} used on something`);
+  } }
 module.exports = { SOLUTION };
 if (require.main === module) console.log('walkthrough ok — long ending', s.score, 'of', G.MAX_SCORE, '| short ending', t.score);

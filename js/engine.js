@@ -222,7 +222,7 @@
     if (verb === 'item' && !item) { openInv(); return; }
     if (!sp) {
       if (verb === 'walk') walkTo(x, y);
-      else showMsgs([verb === 'look' ? DESC[s.room] : 'There\'s nothing there.']);
+      else showMsgs([verb === 'look' ? DESC[s.room] : { hand: 'You close your hand on empty air. It is not worth keeping.', talk: 'You address nobody in particular. Nobody in particular replies.' }[verb] || 'You hold it out to nothing at all. Nothing at all is not interested.']);
       return;
     }
     status(sp.name);

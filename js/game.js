@@ -1141,6 +1141,24 @@
     pickle: { hand: () => say('You lick it. Just once. Your tongue goes numb and your ears ring. You decide to save the rest for someone you dislike.') },
     kelp: { hand: () => say('Cold. Slimy. Clammy. Holding it, your hand feels like it belongs to a fish.') }
   };
+  // Hand and Talk on the items that have no trick to them.
+  const ITEM_LINES = {
+    token: { talk: 'You ask the little brass sailboat where it would like to go. Anywhere but a pocket, by the look of it.' },
+    oilcan: { talk: 'You promise the oil can you won\'t drink it. Pim\'s label suggests somebody once did.' },
+    emptylantern: { talk: 'You say "let there be light." There isn\'t. It needs fire, not confidence.' },
+    thread: { talk: 'You hold the silk to your lips and hum. It sings the note back, very faintly. No wonder Fennick wants it.' },
+    keys: { talk: 'You shush the keys. They jingle anyway. Keys cannot keep a secret.' },
+    coin: { talk: 'You ask the skull on the coin for luck. It grins. It was going to grin anyway.' },
+    tabard: { talk: 'You practise saying "Yes, m\'lord" in a humble voice. It needs work. You have never had to say it before.' },
+    prism: { talk: 'You whisper into the prism. Your whisper does not come out as seven smaller whispers, which is a little disappointing.' },
+    pickle: { talk: 'You tell the pickle you are not afraid of it. The pickle knows better.' },
+    kelp: { talk: 'You have nothing to say to the kelp, and it has nothing to say to you. It is the most honest friendship on the islands.' },
+    seaglass: { hand: 'You roll the sea glass between your fingers. Smooth as a river stone, and cool. The sea spent years on this.', talk: 'You tell the sea glass it used to be a bottle. It prefers not to discuss its past.' },
+    parchment: { hand: 'You smooth the parchment flat. One sheet. Whatever you write had better be worth it.', talk: 'You try out a first line aloud: "Dear Princess, you don\'t know me." You decide to keep working on it.' },
+    reply: { hand: 'You unfold Elowen\'s letter and read it again. The ink is smudged in one corner, as if she wrote it in a hurry, or in the dark.', talk: 'You read her letter under your breath. "Girls in towers notice things," Hester said. This one noticed a great deal.' },
+    ribbon: { hand: 'You wind the ribbon round your fingers. Sea-green silk, and a trace of roses. You put it away carefully.', talk: ['rowan', 'Hold on a little longer. I\'m coming.'] },
+    letter: { talk: 'You read Varrick\'s letter in a villain\'s voice. It needs no help. "Burn this," it ends. He really should have.' }
+  };
   const COMBOS = {
     'oilcan+ring': 'Now your ring is shiny AND slippery. That seems like a mistake.',
     'glowcap+lantern': 'The glowcap and the ember glow at each other. It\'s oddly sweet.',
@@ -1150,7 +1168,30 @@
     'conch+whistle': 'You whistle into the conch. It whistles back, sort of.',
     'bun+fish': 'Fish bun. No. Absolutely not.',
     'songsheet+whistle': 'The lullaby doesn\'t fit in three notes. Fennick would be appalled.',
-    'emptylantern+glowcap': 'The glowcap won\'t fit in the lantern, and it\'s not true fire anyway.'
+    'emptylantern+glowcap': 'The glowcap won\'t fit in the lantern, and it\'s not true fire anyway.',
+    'bun+pickle': 'A fire pickle in a honey bun. You would be the first person to try it, and probably the last.',
+    'fish+pickle': 'Pickled fish is a delicacy. This would be an incident.',
+    'fish+stinkhorn': 'You hold them side by side. The fish wins on looks. Nobody wins on smell.',
+    'fish+kelp': 'You wrap the fish in kelp. Very neat. You unwrap it; you need both.',
+    'lantern+prism': 'The ember\'s light pours through the prism and paints a small sunrise on your hand.',
+    'glowcap+prism': 'Green light goes in, seven shades of green come out. The prism is doing its best.',
+    'mirror+prism': 'Rainbows bounce between glass and shell until you have to squint. You could do this all day. You have a wedding to stop.',
+    'mirror+ring': 'The stag of Thornmere looks back at you from the mirror shell, the right way round for once.',
+    'ribbon+ring': 'You thread the ribbon through the ring and hold them together a moment. Then you put them away separately. Not yet.',
+    'reply+ribbon': 'You wrap her letter in her ribbon. It is the nearest thing to her you have.',
+    'coin+token': 'One buys a ferry ride and one buys luck. Neither buys the other.',
+    'keys+oilcan': 'You oil the keys. Now they jingle more smoothly. That is not better.',
+    'oilcan+rattler': 'You oil the rattler. If you ever wind it, it will now be horrible AND well maintained.',
+    'rattler+whistle': 'A duet. No. The islands have suffered enough.',
+    'thread+whistle': 'You tie the silk to the whistle, then untie it. Fennick needs the string more than you need a necklace.',
+    'keys+thread': 'You could tie the keys together to stop the jingle, but the bard needs every inch of that silk.',
+    'feather+lantern': 'First light and true fire, side by side. Your pockets have never been so well lit.',
+    'letter+reply': 'His hand is all sharp corners. Hers leans forward as if running. You know which you would rather read.',
+    'parchment+seaglass': 'You look at the parchment through the sea glass. It turns green. So does everything.',
+    'bottle+conch': 'You hold the conch to the bottle. Neither will tell you what the other is saying.',
+    'ring+tabard': 'A servant wearing a royal signet. You tuck the ring out of sight; the disguise works better that way.',
+    'bun+stinkhorn': 'You move the bun to a different pocket at once.',
+    'glowcap+stinkhorn': 'One mushroom smells of mint, the other of regret. You keep them well apart.'
   };
   function invAct(s, id, verb, other) {
     if (!has(s, id)) return {};
@@ -1158,9 +1199,10 @@
     if (verb === 'item') {
       if (!other || other === id) return say('You can\'t use something on itself.');
       const key = [id, other].sort().join('+');
-      return say(COMBOS[key] || 'Those two don\'t go together.');
+      return say(COMBOS[key] || MISUSE[id] || 'Those two don\'t go together.');
     }
     const h = ITEM_ACTS[id] && ITEM_ACTS[id][verb];
+    if (!h && ITEM_LINES[id] && ITEM_LINES[id][verb]) return say(ITEM_LINES[id][verb]);
     return h ? h(s) : say(verb === 'talk' ? 'Talking to your belongings. It\'s been a long day.' : 'You turn it over in your hands. Nothing happens.');
   }
 
@@ -1269,6 +1311,150 @@
     return out;
   }
 
+  // ---- the narrator's answer to every click that has no puzzle behind it ----
+  // room.spot -> { look, hand, talk }. A spot's own handler always wins; this fills the rest.
+  const LINES = {
+    'beach.west': { look: 'A goat track climbs west toward the cliffs. The goats clearly had more confidence than sense.', hand: 'You can\'t pick up a path. Walk on it, like everyone else.', talk: 'You ask the path where it goes. It goes west. It has always gone west.' },
+    'beach.east': { look: 'A sandy path winds east between the dunes. Chimney smoke rises beyond them. Breakfast, possibly.', hand: 'The path is firmly attached to the island.', talk: '"Lead on," you tell the path. It waits for you to do the walking.' },
+    'beach.wreck': { talk: ['rowan', 'I\'m sorry, old girl. You deserved a better captain. Or a lit lighthouse.'] },
+    'beach.bottle': { talk: 'You say hello to the bottle. The note inside stays rolled up. It is not that kind of message.' },
+    'beach.conch': { talk: 'You murmur into the conch. Something murmurs back, just under the sound of the sea. That is not usual for shells.' },
+    'beach.sea': { talk: 'You give the sea a piece of your mind. It gives you a wet boot.' },
+    'cliffs.east': { look: 'The track winds back down to the beach. Going down is quicker. Sometimes much quicker.', hand: 'You pat the path. Good path. It stays put.', talk: 'The path has heard it all before, mostly from goats.' },
+    'cliffs.edge': { talk: 'You shout "HELLO!" over the edge. A second later the cliffs shout "...LO!" back. Nice to be noticed.' },
+    'cliffs.sea': { hand: 'The sea is a very long way down. You can reach it from here exactly once.', talk: 'You call out to the far islands. They are too far away to be rude back.' },
+    'square.west': { look: 'The lane runs west out of the village, back to the beach and what is left of your ship.', hand: 'The lane is not for sale and would not fit in your pocket.', talk: 'You ask the lane for directions. Lanes are directions. It finds the question odd.' },
+    'square.south': { look: 'A cobbled road slopes south to the docks. You can smell tar, rope and yesterday\'s fish.', hand: 'The cobbles have been here three hundred years. They are not leaving with you.', talk: '"To the docks?" The road slopes on, which you take as a yes.' },
+    'square.inn': { hand: 'You rap on the inn door. From inside, a woman yells that it\'s OPEN, it\'s ALWAYS open, just WALK in.', talk: 'You compliment the painted sailor on the sign. He keeps waving from inside the shark. Brave little chap.' },
+    'square.shop': { hand: 'You try the latch. It works. Most shops are like that. Walk in.', talk: 'You call "Anyone home?" A voice from inside calls back, "Depends what you\'re selling!"' },
+    'square.board': { talk: 'You read the decree out loud in a pompous voice. A passing villager almost smiles, then remembers who is in charge.' },
+    'square.fountain': { talk: 'You ask the stone dolphin how the water is. It spits. That is a dolphin\'s whole job here.' },
+    'square.castle': { hand: 'The castle is half a mile off and made of stone. Your arms are neither that long nor that strong.', talk: 'You shout up at the towers. Somewhere a guard shouts, "NO VISITORS!" He has had practice.' },
+    'shop.door': { look: 'The shop door, with a little brass bell that has seen better centuries.', hand: 'You jiggle the handle. The bell goes ting. Bram doesn\'t look up; it does that all day.', talk: 'You bid the door good day. Bram raises one eyebrow. He has seen stranger customers, though not this week.' },
+    'shop.book': { talk: 'You read a line aloud. Bram says, "It\'s a pamphlet, lad, not a hymn."' },
+    'shop.shelf': { talk: 'You greet the shrunken coconut. It keeps its opinions to itself.' },
+    'shop.fish': { hand: 'You reach for the stuffed fish. Bram clears his throat. The sign about breaking and buying was written for people like you.', talk: 'You ask the stuffed fish how it ended up here. Its expression says: slowly, and against its will.' },
+    'docks.west': { look: 'The cobbled road climbs west back to the village square.', hand: 'You can\'t take the road. You can only take it somewhere.', talk: 'The road is busy being a road.' },
+    'docks.shore': { look: 'A shore path runs south over the rocks to the lighthouse. It stands dark, which is the whole trouble.', hand: 'The rocks are wet and uninterested in being held.', talk: 'You ask the path if the lighthouse keeper is in. Paths don\'t gossip.' },
+    'docks.nell': { hand: ['nell', 'Hands to yourself, sailor. I\'ve thrown bigger men than you off this pier.'] },
+    'docks.boat': { talk: 'You wish the ferry a good morning. It creaks. Boats are mostly made of creaks.' },
+    'docks.sea': { hand: 'You trail your fingers in the harbor. Cold, oily and full of fish heads. You dry your hand on your cloak.', talk: 'You ask the sea for your ship back. It laps at the pilings and says nothing. Guilty.' },
+    'lighthouse.down': { look: 'One hundred and twelve steps down. You counted on the way up, between gasps.', hand: 'The stairs can\'t come with you. Hester would notice.', talk: 'You curse the stairs under your breath. Hester says, "They can\'t hear you. I can."' },
+    'lighthouse.lamp': { talk: 'You whisper encouragement to the lamp. It stays cold. Lamps want fire, not kind words.' },
+    'lighthouse.window': { hand: 'You wipe a patch of salt off the glass with your sleeve. The view improves. Your sleeve does not.', talk: 'You fog the glass with your breath and draw a small stag in it. Hester pretends not to see.' },
+    'mistshore.boat': { talk: 'You tell the boat you\'ll be right back. On this island, that sounds less sure than you meant it to.' },
+    'mistshore.west': { look: 'A path slips west between dripping trees and is swallowed by the mist. It does not look lonely. It looks occupied.', hand: 'You reach into the mist. Something cold brushes your fingers. You take your hand back and count them.', talk: 'You call "Hello?" into the wood. A long way in, something calls "Hello?" back. Not in your voice.' },
+    'mistshore.cave': { hand: 'You run a hand over the carved eyes. One of them is warm. You decide not to wonder why.', talk: 'You call into the grotto. Your echo comes back sounding older and better informed.' },
+    'mistshore.glowcaps': { talk: 'You ask the mushrooms to glow a bit brighter. They are already doing their best.' },
+    'oracle.out': { look: 'Grey daylight at the grotto mouth, and the sound of the sea being patient.', hand: 'Daylight can\'t be carried. That\'s what lanterns are for.', talk: 'You announce that you\'re leaving. The Oracle already knew.' },
+    'oracle.pool': { talk: 'You ask the pool a question. It shows you your own face, looking foolish. An honest answer, if not a kind one.' },
+    'clockharbor.boat': { talk: 'You tell your boat the time. It is still wrong; nothing here has ticked in weeks.' },
+    'clockharbor.tower': { hand: 'You push the tower door. It swings a little further. It was already open. Walk in.', talk: 'You shout the time up at the clock, to be helpful. It stays at one minute to noon. Stubborn.' },
+    'clockharbor.clockface': { hand: 'The clock face is forty feet up. You\'d need longer arms or a shorter tower.', talk: '"Tick," you suggest. Nothing. "Tock?" Still nothing.' },
+    'clockharbor.workshop': { hand: 'You knock loudly, as instructed. From somewhere under something, a voice calls, "It\'s OPEN!"', talk: 'You shout through the keyhole. Something inside falls over.' },
+    'clockharbor.folk': { hand: 'You give the baker a gentle poke. She is as solid as a statue and slightly floury. You feel rude.', talk: 'You say good morning to the baker. She has been about to answer for six weeks.' },
+    'workshop.door': { look: 'The round front door, hung on a hinge Pim invented. It opens in three directions.', hand: 'You try the clever hinge. It opens the wrong way first. Pim says that\'s a feature.', talk: 'You thank the door. Pim looks pleased; he thinks his inventions deserve it.' },
+    'workshop.back': { look: 'A back door, warm to the touch. Beyond it you hear a slow, heavy clanking.', hand: 'The door is warm and unlocked. Walk through; it won\'t carry you.', talk: 'You call through the door. A deep clank answers. It might be a hello.' },
+    'workshop.bench': { talk: 'You greet the teapot with legs. It takes one step away from you. Sensible teapot.' },
+    'clocktower.out': { look: 'The tower door, and the frozen harbor beyond it.', hand: 'The door is fine where it is.', talk: 'Your voice rings off every gear in the tower. Impressive. Pointless, but impressive.' },
+    'clocktower.gear': { talk: 'You ask the great gear, very politely, to turn. Politeness has never once freed a seized gear.' },
+    'clocktower.gears': { hand: 'You put a hand on a small gear and push. It pushes back with the weight of the whole tower behind it. You lose.', talk: 'You count the gears aloud and give up at sixty. They don\'t mind.' },
+    'clocktower.pendulum': { hand: 'You give the pendulum a shove. It swings once, sighs and hangs still again. The trouble is higher up.', talk: 'You say "tick" for it. It appreciates the gesture and does nothing.' },
+    'sentbase.boat': { talk: 'You tell the boat to wait here. It was going to anyway.' },
+    'sentbase.left': { talk: 'You ask the left stair if it is safe. Stairs don\'t answer. The statues do, and one of them lies.' },
+    'sentbase.right': { talk: 'You ask the right stair if it is safe. Wrong thing to ask. Try something with a face.' },
+    'sentbase.kelp': { talk: 'You address the kelp. It lies there, cold and wet, like a handshake you regret.' },
+    'sentbase.plaque': { hand: 'You trace the carved letters. Whoever cut them wanted them read for a thousand years.', talk: 'You read the plaque aloud. Both statues listen as if they had not heard it ten thousand times.' },
+    'aerie.down': { look: 'The stair winds back down into the cloud. You can\'t see the bottom, which is a small mercy.', hand: 'You grip the rock beside the stair. Good. Keep doing that on the way down.', talk: 'You tell the stair you\'ll be careful. The wind laughs at you.' },
+    'aerie.nest': { hand: 'You test a branch of the nest. It is a whole tree, and it belongs to someone much larger than you.', talk: 'You say "nice place" to the nest. Above you, a shadow the size of a barn turns to listen.' },
+    'aerie.feathers': { talk: 'You admire the feathers out loud. Flattery gets you nowhere with feathers. Try the owner.' },
+    'aerie.roc': { hand: 'You reach a hand toward a bird with a beak the size of a rowboat. She tilts her head. You put the hand back where it is safe.' },
+    'reef.west': { look: 'Pink sand curves west toward a great coral arch and the tide pools under it.', hand: 'You scoop a handful of pink sand. It runs through your fingers like an hourglass in a hurry.', talk: 'Your voice carries a long way over the flat sand. Nobody answers. Nobody dry, anyway.' },
+    'reef.boat': { talk: 'You tell the boat it has done well. It rocks in the shallows, pleased with itself.' },
+    'reef.lagoon': { hand: 'You dabble your fingers in the lagoon. A shadow turns toward them, quickly. You stop dabbling.' },
+    'reef.pool': { hand: 'You offer the starfish a finger. It ignores you, slowly, the way starfish do everything.', talk: 'You wish the starfish a good day. It is already having one.' },
+    'inn.out': { look: 'The inn door, and beyond it the square in the grey light.', hand: 'You put a hand on the latch. Marla calls, "Mind the step!" There is no step. She says it to everyone.', talk: 'You say your goodbyes to the door. Marla says, "It\'s a door, love."' },
+    'inn.jar': { talk: 'You ask the pickles how hot they really are. One of them seems to be glowing. That is your answer.' },
+    'inn.fire': { hand: 'You warm your hands at the fire. For a moment you are not a shipwrecked prince, only a warm one.', talk: 'You tell the painted fish it looks very large. The old sailor mutters, "It was bigger."' },
+    'inn.patrons': { hand: 'You straighten a breadstick mast for the shipbuilder. He moves it back without looking at you.', talk: 'You wish the old sailor good health. He snores at you, cordially.' },
+    'mistwood.east': { look: 'The path back east, toward grey light and the sound of surf. It looks wonderful.', hand: 'The mist slides between your fingers. It feels like wet wool.', talk: 'You say "I\'m going now," loudly, for the benefit of anything listening.' },
+    'mistwood.web': { talk: 'You compliment the web. From behind it comes a soft, dry voice: "One does one\'s best, dear."' },
+    'mistwood.trees': { hand: 'You touch the bark. It is damp and cold, and for a moment you could swear it leaned toward your hand.', talk: 'You ask the trees the way out. One of them creaks. You choose to believe that was the wind.' },
+    'mistwood.stinkhorn': { talk: 'You open your mouth to speak to the stinkhorn and regret breathing in.' },
+    'gearworks.west': { look: 'The door back to Pim\'s workshop. It looks cool and quiet in there.', hand: 'The latch is warm. Everything in here is warm.', talk: 'You shout to Pim through the door. He shouts back something about sprockets.' },
+    'gearworks.forge': { talk: 'You ask the forge to light itself. It has been asked before, by better tinkers than you.' },
+    'gearworks.bellows': { hand: 'You lean on the bellows handle with all your weight. It moves an inch. Anvil does this all day with one hand.', talk: 'You say "puff" to the bellows. Anvil turns his great head and looks at you for a long moment.' },
+    'ledge.down': { look: 'The stair down to the foot of the spire. It looks longer than it did coming up.', hand: 'You hold the rock wall. Wise. The other side of the stair is sky.', talk: 'You tell the stair it is very steep. It knows.' },
+    'ledge.up': { hand: 'You test the first step with your hand. Solid. The steps are fine; the trouble is whatever is standing on them.', talk: 'You call up the stair. A long way above, something large shifts in its nest.' },
+    'ledge.goatrock': { hand: 'You scratch the goat between the horns. He allows it, because of the bun.', talk: 'You say "Maa" to the goat. He says "Maa" back. You have no idea what the two of you just agreed to.' },
+    'ledge.drop': { hand: 'You hold a hand out over the drop. The wind tries to take it. You keep the hand.', talk: 'You shout into the drop. You never hear it land.' },
+    'tidepools.east': { look: 'The pink sand of the Coral Strand lies back to the east.', hand: 'Wet sand. It does what wet sand does.', talk: 'You hum a little as you look east. An anemone closes. Everyone\'s a critic.' },
+    'tidepools.seaglass': { talk: 'You tell the sea glass it is pretty. It is. It was a bottle once, so it has come up in the world.' },
+    'tidepools.pools': { hand: 'You dip a finger in. A tiny crab pinches it, raises both claws in triumph and retires undefeated.', talk: 'You greet the fish. They scatter, regroup and stare. You are the most interesting thing to happen here all year.' },
+    'tidepools.arch': { hand: 'You lay a palm on the arch as a wave booms through. You feel it in your teeth.', talk: 'You shout under the arch. The echo is so good you do it twice more.' },
+    'corridor.down': { look: 'The stairs back down to the cellar, and the guard who is so good at sleeping.', hand: 'The stairs are part of the castle. Stealing a castle takes more planning.', talk: 'You whisper down the stairs. A snore whispers back.' },
+    'corridor.kitchen': { hand: 'You push the kitchen door. It swings easily on greased hinges; cooks have their hands full.', talk: 'You call "Hello?" at the door. Inside, someone yells, "If that\'s the pastry boy, you\'re LATE!"' },
+    'corridor.study': { hand: 'You rattle the silver lock. It doesn\'t give. Behind you, something large stops breathing in order to listen.', talk: 'You knock. As promised on the brass plate, you regret it at once, though nothing happens.' },
+    'corridor.arch': { look: 'An archway into a long gallery. Portraits of dead kings line it, all looking down their noses.', hand: 'The arch is holding up the ceiling. Leave it to its work.', talk: 'Your whisper runs down the gallery and comes back sounding guilty.' },
+    'kitchen.out': { look: 'The door back to the servants\' hall.', hand: 'The door swings both ways, so that cooks can kick it open. Walk through.', talk: 'You say "Coming through!" the way servants do. Nobody looks up. Perfect.' },
+    'kitchen.cake': { talk: 'You tell the little sugar Varrick what you think of him. Bertha, behind you, says, "Hear, hear."' },
+    'kitchen.hearth': { hand: 'You reach for a bit of crackling. The spit-boy raps your knuckles with a ladle without turning round.', talk: 'You tell the boar it smells magnificent. It is past caring, but it\'s true.' },
+    'kitchen.pots': { hand: 'You lift a lid. Soup. You put the lid back. Bertha is watching you over her shoulder.', talk: 'You say "Looks delicious" to a pot. A kitchen maid giggles and is glared at.' },
+    'study.out': { look: 'The black door, from the inside. It is no friendlier.', hand: 'The door opens from this side without a key. Varrick only worries about people getting in.', talk: 'You listen at the door instead of talking to it. Wise. The hall outside is quiet.' },
+    'study.desk': { talk: 'You ask the desk what it knows. Desks keep secrets until somebody opens their drawers.' },
+    'study.books': { hand: 'You pull out "On Persuasion." It purrs. You push it back and wipe your hand on your tabard.', talk: 'You read a title aloud and the candles dip. You stop reading titles aloud.' },
+    'study.portrait': { hand: 'You straighten the portrait. It was already straight. You only wanted to check he wasn\'t behind it.', talk: 'You tell the portrait it will never wear that crown. The painted eyes follow you. Probably the light.' },
+    'gallery.back': { look: 'The archway back to the servants\' hall.', hand: 'The arch has stood for five hundred years without your help.', talk: 'Your voice carries horribly in here. You say nothing further.' },
+    'gallery.doors': { hand: 'You ease a door open an inch. Wedding music, lilies, and a great many guards. You ease it shut.', talk: 'You clear your throat at the doors. On the far side, a herald clears his, louder.' },
+    'gallery.guards': { hand: 'You raise a friendly hand toward the guards. Two halberds lower themselves an inch. You scratch your ear instead.' },
+    'gallery.kings': { hand: 'You touch the frame of King Aldous\'s portrait. Fresh dust. Nobody has cleaned in here since he took to his bed.', talk: ['rowan', 'Your Majesty. I mean to wake you, if I can. And then, with your leave, to ask you something.'] },
+    'tunnel.back': { look: 'The way back out to the cliffs. You can smell the sea from here.', hand: 'The rock is wet and cold. So are you.', talk: 'You call back down the tunnel. Your own voice returns, sounding as if it wants to leave.' },
+    'tunnel.stairs': { look: 'Steps cut into the rock, worn hollow by generations of smugglers carrying things that weren\'t theirs.', hand: 'The steps are slick. You\'ll want both feet on them, not a hand.', talk: 'You whisper up the stairs. Somewhere above, a barrel drips.' },
+    'tunnel.scrawl': { hand: 'You rub at the scratches. They are a hundred years deep. Grumbo\'s mum meant it.', talk: 'You read it aloud in two voices. It is funnier that way, and nobody is here to judge.' },
+    'tunnel.chasm': { talk: 'You say "hello" into the chasm. It keeps the word. No echo comes back at all.' },
+    'cellar.back': { look: 'The low mouth of the smugglers\' tunnel, hidden behind the barrels.', hand: 'You run a hand round the opening. Well made. Smugglers take pride in their doors.', talk: 'You say nothing, very quietly. The guard snores on.' },
+    'cellar.stairs': { look: 'Stone stairs up into the castle proper. Torchlight flickers at the top.', hand: 'The stairs stay where they are.', talk: 'You whisper "up we go." The guard mumbles, "five more minutes."' },
+    'cellar.barrels': { talk: 'You ask a barrel what vintage it is. It gurgles. A good year, then.' },
+    'cellar.stone': { talk: 'You whisper "open sesame" at the stone. That is a different story. This one wants fingers.' },
+    'cellar.keys': { talk: 'You ask the keys, in a whisper, to come quietly. Keys never come quietly. That is the whole difficulty.' },
+    'hall.down': { look: 'The great doors back to the gallery. A long way to run, if it comes to running.', hand: 'You keep a hand near the door. It is good to know where the door is.', talk: 'You mutter "steady now" to yourself. A guest in a feathered hat says "Quite."' },
+    'hall.orla': { hand: 'You reach for the captain\'s arm. Her hand is on her sword hilt before yours has moved an inch. You bow instead.' },
+    'hall.altar': { hand: 'You straighten a lily. Somebody ought to enjoy this wedding, and it may as well be the flowers.', talk: 'You say "I object" under your breath, to practise. It sounds better than you expected.' },
+    'tower.down': { look: 'The stair spirals down and down. Every step of it felt like ten on the way up.', hand: 'You grip the cold iron rail. The tower hums under your hand like a struck bell.', talk: 'Your voice goes down the stairwell and does not seem keen to come back.' },
+    'tower.crab': { talk: 'You ask the crab how it feels. He clicks both claws. It is the rudest thing a crab can say, and you still enjoy it.' },
+    'tower.book': { talk: 'You read half a line of the spellbook aloud and your tongue goes numb. You close your mouth. Then, to be safe, the book.' }
+  };
+  // Clicking an item on the wrong thing: each item refuses in its own way.
+  const MISUSE = {
+    ring: 'You show off your signet ring. It is admired by nobody.',
+    bottle: 'You wave the bottle about. The note inside rattles. Nothing else happens.',
+    conch: 'You hold the conch up to it. The conch whispers about someone else entirely.',
+    token: 'The ferry token buys one ferry ride. This is not a ferry.',
+    glowcap: 'You light it up a soft green. It looks much the same, only greener.',
+    whistle: 'You raise the whistle, then lower it. The tune doesn\'t belong here.',
+    oilcan: 'You offer a drop of oil. It doesn\'t squeak, so it doesn\'t need any.',
+    emptylantern: 'An empty lantern lights nothing and impresses no one.',
+    bun: 'You are not wasting one of Marla\'s buns on that.',
+    thread: 'The silk is far too fine to waste on that.',
+    songsheet: 'You hum a bar of the lullaby at it. It has no teeth, and it does not get sleepy.',
+    keys: 'You try each key in turn. None of them fits, since there is no lock.',
+    coin: 'You offer the coin. It can\'t be bought. Few things worth having can.',
+    tabard: 'You flap the tabard at it. A disguise only works on things with eyes and a short memory.',
+    prism: 'A rainbow skitters across it. Pretty. Useless, but pretty.',
+    rattler: 'You are NOT winding that here. You value your ears.',
+    stinkhorn: 'You wave the stinkhorn at it. Only you suffer.',
+    pickle: 'The pickle is wasted on that. It wants a mouth, and a brave one.',
+    kelp: 'You drape the kelp over it. Now it is wet. You take the kelp back.',
+    seaglass: 'The sea glass glints at it. Neither of them is moved.',
+    parchment: 'You could write it a letter, but it can\'t read.',
+    reply: 'Elowen\'s letter is for your eyes, and perhaps one honest captain\'s. Not for that.',
+    ribbon: 'You are not tying Elowen\'s ribbon on that.',
+    lantern: 'The ember\'s light falls on it. It looks warmer and is otherwise unchanged.',
+    fish: 'You offer the fish. It is not hungry, or not for fish.',
+    feather: 'The feather glows on, unbothered. Whatever that is, it isn\'t under a spell.',
+    mirror: 'The mirror shell shows it its own reflection. It had no idea. It has no opinion either.',
+    letter: 'You keep Varrick\'s letter folded. It is evidence, and you only get to show it once.'
+  };
   const DEFAULTS = {
     look: 'Nothing special about it.',
     hand: 'You can\'t do anything with that.',
@@ -1310,8 +1496,8 @@
     const h = sp[verb];
     if (typeof h === 'function') r = h(s, item);
     if (!r && verb === 'walk' && sp.exit) r = { go: sp.exit };
-    if (!r && verb === 'item') r = say(DEFAULTS.item);
-    if (!r && verb !== 'walk') r = say(DEFAULTS[verb]);
+    if (!r && verb === 'item') r = say(MISUSE[item] || DEFAULTS.item);
+    if (!r && verb !== 'walk') r = say((LINES[s.room + '.' + sp.id] || {})[verb] || DEFAULTS[verb]);
     return r || {};
   }
 
@@ -1346,6 +1532,6 @@
     return e ? e(s) : null;
   }
 
-  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints, path, freeAt, DEATHS, deathTitle };
+  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints, path, freeAt, DEATHS, deathTitle, DEFAULTS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(this);

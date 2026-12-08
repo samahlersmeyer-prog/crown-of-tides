@@ -2441,7 +2441,7 @@
     talk: () => say('You ask the cup who sent it. The card has already said all it means to.')
   });
   ROOMS.mistshore.spots.unshift({
-    id: 'light', name: 'second light', rect: [20, 96, 18, 18], gone: s => !lureOn(s, 'light_gone'),
+    id: 'light', name: 'second light', rect: [20, 96, 18, 18], at: [40, 152], gone: s => !lureOn(s, 'light_gone'),
     look: s => { const first = !flag(s, 'light_wise'); set(s, 'light_wise'); set(s, 'light_gone'); if (first) pts(s, 'lightwise', 2); return say('A second wisp, away over the bog, brighter and friendlier than the first and bobbing as if to say "this way, this way."', 'You watch it instead of following it. A wisp casts no shadow. This one does: a small hunched shadow with a beak, holding a lantern on a string.', 'It notices you noticing. The light goes out, and something flaps off across the bog in a temper.'); },
     walk: s => brink(s, 'light', 'You take a step toward the second light. Your boot goes into the bog to the ankle and comes out with a sound like a kiss.\n\nThe true wisp bobs frantically behind you. Perhaps LOOK at that other light before you trust it.', 'You follow the friendly light out across the bog. It is always just a little farther on.\n\nThe bog is patient, and deep, and you were led astray by a very small lantern.'),
     hand: () => say('It is a long way off across the bog. That, you begin to suspect, is the point of it.'),

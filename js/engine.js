@@ -11,7 +11,7 @@
   let s = G.newState();
   let verb = 'walk', item = null;
   let walking = null;
-  let frame = 0, dir = 1, frameT = 0, view = 's', pose = null, heroTalk = false, face = null, mouthUntil = 0;
+  let frame = 0, dir = 1, frameT = 0, view = 's', pose = null, poseAt = 0, heroTalk = false, face = null, mouthUntil = 0;
   let queue = [], afterMsgs = null;
   let snapshot = null;       // state before the last action, for "Try again"
   let busy = true;
@@ -181,6 +181,7 @@
   function changeRoom(go) {
     fade = 1;
     const before = s.score;
+    if (go.to === 'hall' && s.room !== 'tower') try { localStorage.setItem(key('before'), JSON.stringify(s)); } catch (e) {}   // the last moment the whole world is still open
     const lines = G.enter(s, go);
     // Arriving at a screen edge: start just off it and walk in, the way the old games did.
     const edge = go.x <= 32 ? -26 : go.x >= 288 ? 26 : 0;
@@ -267,7 +268,7 @@
       const [rx, ry, rw, rh] = sp.rect, room = s.room;
       if (Math.abs(rx + rw / 2 - s.x) > 4) dir = rx + rw / 2 > s.x ? 1 : -1;
       pose = ry + rh > s.y - 12 && ry + rh / 2 > s.y - 30 ? 'kneel' : 'reach'; busy = true;
-      setTimeout(() => { busy = false; if (s.room === room && playing) act(); setTimeout(() => { pose = null; view = 's'; }, 260); }, 300);
+      setTimeout(() => { busy = false; if (s.room === room && playing) act(); setTimeout(() => { if (playing) { pose = null; view = 's'; } }, 260); }, 300);
     };
     if (verb === 'look') run();
     else if (sp.at) walkTo(sp.at[0], sp.at[1], run);
@@ -486,7 +487,7 @@
   $('m-about').addEventListener('click', () => openPanel('about'));
 
   function startFrom(state) {
-    s = G.migrate(state); invCount = s.inv.length; item = null; walking = null; scene = null; mapOpen = false; setVerb('walk'); closePanels(); busy = false;
+    s = G.migrate(state); invCount = s.inv.length; item = null; walking = null; pose = null; view = 's'; scene = null; mapOpen = false; setVerb('walk'); closePanels(); busy = false;
     updateScore(); status(); renderItem(); syncMapBtn(); fade = 1; M.start(themeFor()); playing = true;
   }
   function newGame() { startFrom(G.newState()); showMsgs(G.enter(s, { to: 'beach', x: 160, y: 172 }) || []); }
@@ -573,7 +574,9 @@
     if (fresh) { got.push(title); try { localStorage.setItem('cot_album' + (player ? '_' + slug() : ''), JSON.stringify(got)); } catch (e) {} }
     $('death-name').textContent = title ? `${fresh ? 'New death! ' : ''}“${title}” — ${got.length} of ${G.DEATHS.length} found` : '';
     $('death-text').textContent = nameIt(text);
-    pose = 'down'; busy = true; setTimeout(() => { busy = false; openPanel('death'); }, 750);   // he drops where he stands, then the bad news
+    // each kind of end has its own fall: under the water, off the edge, flattened, or simply down
+    pose = /drown|sea |water|bog|sump|sinks|tide|swim|lagoon|bung/i.test(text) ? 'sink' : /drop|fall|chasm|cliff|gap|edge|stair/i.test(text) ? 'drop' : /press|halberd|crush|flat|hammer|gavel/i.test(text) ? 'squash' : 'down';
+    poseAt = performance.now(); busy = true; setTimeout(() => { busy = false; openPanel('death'); }, 900);   // he drops where he stands, then the bad news
   }
   $('d-retry').addEventListener('click', () => { if (snapshot) { snapshot.secs = s.secs; for (const k of Object.keys(snapshot.flags)) if (k.startsWith('warn_')) delete snapshot.flags[k];   // after a death you get the warning again
     startFrom(snapshot); } });
@@ -591,8 +594,10 @@
     $('end-stats').textContent = `Time: ${clock(s.secs || 0)}. Deaths found: ${album().length} of ${G.DEATHS.length}.` + (kind === 'short' ? ' There is a happier ending to find.' : '');
     postScore(true);
     $('end-score').textContent = `Final score: ${s.score} of ${G.MAX_SCORE}`;
+    $('e-back').hidden = !load(key('before')) || s.score >= G.MAX_SCORE;
     openPanel('end');
   }
+  $('e-back').addEventListener('click', () => { const d = load(key('before')); if (d) { d.secs = s.secs; startFrom(d); autosave(); showMsgs(['You are back in the Long Gallery, with the wedding still ahead of you and the whole of the isles behind. Whatever you missed is still out there.']); } });
   $('e-again').addEventListener('click', newGame);
 
   // ---------- render loop ----------
@@ -626,7 +631,7 @@
       const painted = A.drawRoom(cx, s.room, s, t);
       if (!painted) room.bg(cx, s, t);
       const sc = scaleAt(s.y);
-      const actors = (room.actors ? room.actors(s, t) : []).concat([{ y: s.y, d: c => A.player(c, s.x, s.y, frame, dir, sc, view, walking ? null : pose || (heroTalk && view === 's' ? 'talk' : null)) }]);
+      const actors = (room.actors ? room.actors(s, t) : []).concat([{ y: s.y, d: c => A.player(c, s.x, s.y, frame, dir, sc, view, walking ? null : pose && pose !== 'down' && !playing ? pose + ':' + Math.min(1, (performance.now() - poseAt) / 800) : pose || (heroTalk && view === 's' ? 'talk' : null)) }]);
       actors.sort((a, b) => a.y - b.y).forEach(a => a.d(cx));
       if (room.post && (!painted || s.room === 'tunnel' || s.room === 'mistshore')) room.post(cx, s, t);
       if (!painted && !G.ROOMS[s.room].outdoors && s.room !== 'tunnel') A.vignette(cx);

@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  const MAX_SCORE = 332;
+  const MAX_SCORE = 354;
 
   const ITEMS = {
     ring: { name: 'Signet ring', desc: 'Your signet ring, carved with the leaping stag of Thornmere. Proof of who you are, to anyone willing to look.' },
@@ -225,7 +225,7 @@
   }
   // After that, his raven is never far away.
   const SPY = { beach: [95, 40], square: [70, 64], checker: [35, 22], thorngate: [165, 30], stair: [186, 26] };
-  const spyHere = s => flag(s, 'met_varrick') && !flag(s, 'beaten');
+  const spyHere = s => flag(s, 'met_varrick') && !flag(s, 'beaten') && !flag(s, 'raven_turned');
   const spySpot = room => ({
     id: 'spy', name: 'raven', rect: [SPY[room][0] - 9, SPY[room][1] - 14, 18, 16], gone: s => !spyHere(s),
     look: () => say('A raven with a silver ring on one leg. It was on the castle wall. You are almost sure it was also on the last island. It looks at you with one eye, then the other.'),
@@ -2166,6 +2166,7 @@
   const islesHints = allHints;
   function deepHints(s) {
     const m = islesHints(s), H = (q, nudge, answer) => ({ q, nudge, answer }), f = k => flag(s, k), h = i => has(s, i);
+    if (s.room === 'tower' && !f('beaten') && !f('elowen_unbound') && h('primer') && RECIPE.unbind.every(h)) return H('Can I free Elowen from the cage?', 'One charm in the Primer breaks a cage made by magic.', 'Use the Hand on the Primer in your bag and read the Unbinding. Then use the mirror shell on Varrick.');
     if (s.room === 'bullhall' && !f('bull_done')) return H('How do I get past the Brass Bull?', 'Read the beam. You came in by a rhyme.', 'Step on three floor plates in the rhyme\'s order backwards: ' + route(s).slice().reverse().map(k => MARKS[k]).join(', then ') + '. A wrong plate means starting again.');
     if (s.room === 'bullhall' && !f('finn_free') && h('shears')) return H('How do I free Finn?', 'The cage is tied shut with rope.', 'Use the garden shears on the iron cage.');
     if (s.room === 'drownedshore' || s.room === 'drownedcourt') {
@@ -2175,11 +2176,95 @@
     }
     if (!/get into the castle|Warren/.test(m.q) || f('door_open')) return m;
     if (h('lantern') && !f('got_page')) return H('What is there to do on the Isle of Sayings?', 'The Wet Blanket wants to be dry, and you carry a fire that never goes out.', 'Use the forge lantern on the Wet Blanket. Then talk to the Bookworm.');
+    if (f('worm_out') && !f('got_primer')) return H('Is there any magic to be had?', 'The Bookworm lives in a very large book. Ask him about it.', 'Talk to the Bookworm on the Isle of Sayings and ask "What is this great book?" He gives you a book of three charms.');
+    if (h('primer') && !f('rained') && !f('raven_turned')) { const need = ['daisy', 'toadstool', 'chalk', 'thorn', 'cog'].filter(i => !h(i)); const where = { daisy: 'a daisy and', toadstool: 'a toadstool from the Isle of Sayings', chalk: 'chalk from the beach on the Checkered Isle', thorn: 'a thorn from the rose wall by the gate on the Isle of Thorns', cog: 'a cog from the gears in the clock tower' };
+      if (need.length) return H('What do the charms in the Primer need?', 'Look at the book: each charm lists three ingredients. A pinch is enough, so you only ever need one of each.', 'Use the Hand to gather: ' + need.map(i => i === 'daisy' ? 'a daisy from the Isle of Sayings' : where[i]).join('; ') + '.');
+      return H('Where do I cast the charms?', 'Rain where it is least wanted. Bird-Tongue for the bird that follows you.', 'In Saltmarrow square, use the Hand on the Primer in your bag. Cast Bird-Tongue while the raven is watching (talk to the castle guards first if you have never met Varrick), then the Rain Rhyme. The rain clears the castle gate.'); }
     if (h('feather') && !f('maren_free')) return H('Is there anything left to do before the castle?', 'Once you have the Feather of Dawn, ask the Oracle about Queen Maren.', f('knows_court') ? 'Use the forge lantern on the floating light on the Isle of Mists shore. Pay the Tollman with your ring, answer the gate "Your word", and show the Tide King the Feather of Dawn.' : 'Ask the Oracle on the Isle of Mists whether Queen Maren was truly lost at sea.');
     return m;
   }
 
+
+  // =====================================================================================
+  // SPELLS. The Tidewitch's Primer holds three. Each wants three ingredients, gathered across
+  // the isles, and each only works in the one place it can change something. A pinch is enough:
+  // casting never uses an ingredient up, so no spell can strand you.
+  // =====================================================================================
+  Object.assign(ITEMS, {
+    primer: { name: 'Tidewitch\'s Primer', desc: 'A small, salt-stained book of charms, copied out by the Bookworm. Three are still readable.\n\nTHE RAIN RHYME. "A daisy for the eye of the sky, a toadstool for the cloud, chalk for the white of the storm." Brings rain where rain is least wanted.\n\nBIRD-TONGUE. "A thorn for the beak, a cog for the tick of its heart, a daisy for the day it was hatched." Lets you speak with one bird, once.\n\nTHE UNBINDING. "A king\'s tear, sand from under the sea, a toadstool grown where sayings are true." Breaks one cage that was made by magic.\n\nUse the Hand on the book to cast.' },
+    daisy: { name: 'Daisy', desc: 'A daisy from the Isle of Sayings, the size of a saucer and as fresh as one. Of course it is. That is the saying.' },
+    toadstool: { name: 'Toadstool', desc: 'A red toadstool with white spots, from the Isle of Sayings. You are fairly sure nobody is sitting under it.' },
+    thorn: { name: 'Briar thorn', desc: 'A thorn from the wall on the Isle of Thorns, as long as your finger and sharper than it looks. It already has some of your blood on it.' },
+    cog: { name: 'Brass cog', desc: 'A loose cog from the great clock, the size of a coin. It still ticks, very faintly, if you hold it to your ear.' },
+    blacksand: { name: 'Black sand', desc: 'A pinch of sand from the Drowned Shore, knotted in your handkerchief. It is black, fine as flour, and slightly colder than it ought to be.' },
+    tear: { name: 'Tide King\'s tear', desc: 'A single tear of the Tide King, hard and clear as glass, with a green light turning slowly in the middle of it. He had not shed one in a thousand years.' }
+  });
+  const RECIPE = { rain: ['daisy', 'toadstool', 'chalk'], birds: ['thorn', 'cog', 'daisy'], unbind: ['tear', 'blacksand', 'toadstool'] };
+  const SPELL_NAME = { rain: 'the Rain Rhyme', birds: 'Bird-Tongue', unbind: 'the Unbinding' };
+  const spellMenu = { id: 'spell', prompt: 'The Tidewitch\'s Primer falls open. Which charm will you read?', options: [['rain', 'The Rain Rhyme'], ['birds', 'Bird-Tongue'], ['unbind', 'The Unbinding'], ['shut', 'Close the book']] };
+  const pick = (s, item, done, line, again) => { if (has(s, item)) return say(again || 'You have one already, and one is all a charm asks for.'); gain(s, item); set(s, done); return say(line); };
+  CHOICES.spell = (s, o) => {
+    if (o === 'shut') return say('You close the book. The charms can wait.');
+    const lack = RECIPE[o].filter(i => !has(s, i));
+    if (lack.length) return say(`You find the page for ${SPELL_NAME[o]} and read the list twice. You still need: ${lack.map(i => ITEMS[i].name.toLowerCase()).join(', ')}.`);
+    if (o === 'rain') {
+      if (flag(s, 'rained')) return say('It is still raining on Saltmarrow. You overdid it slightly the first time.');
+      if (s.room !== 'square') return say('You begin the Rain Rhyme, and stop. Rain here would only get you wet. The book says it works best "where rain is least wanted": somewhere with people who are standing about in their best uniforms.');
+      set(s, 'rained'); pts(s, 'rain', 6);
+      return say('You crumble a pinch of chalk over the daisy, hold the toadstool up like a tiny umbrella, and read the rhyme.', 'A single cloud slides over the castle like a lid. Then the sky opens. It is not a shower. It is the sort of rain that has a grudge.', ['guard', 'My plume! This is my GOOD plume!'], 'Both guards bolt for the shelter of the arch, capes over their helmets, backs to the square. The castle gate stands unwatched, with the rain bouncing knee-high off the cobbles in front of it.');
+    }
+    if (o === 'birds') {
+      if (flag(s, 'raven_turned')) return say('The raven has gone to find a tree with no castle under it. There is no other bird you need a word with.');
+      if (!spyHere(s) || !SPY[s.room]) return say('You begin Bird-Tongue, and stop. The charm speaks to one bird, once, and there is no bird here worth spending it on. You know which bird you mean.');
+      set(s, 'raven_turned'); pts(s, 'birds', 6);
+      return say('You prick your thumb on the thorn, set the cog ticking on your palm, and breathe the rhyme over the daisy. The raven with the silver ring stops preening.', ['rowan', 'You have followed me from one end of these isles to the other. Why?'], 'The raven opens its beak, and for once what comes out is not a croak.', '"Because he took me from the nest and put this ring on my leg, and it burns when I disobey. STEWARD is the only word he let me keep. I have others. I have been saving them."', '"Listen. His power is all in the black pearl, and the pearl cannot bear to be shown what it is. Whatever he throws at you, show it back to him. And the letter he says he burned is in the desk he says is empty."', '"That is two secrets, and I owe him two. Now take this ring off, sea-prince, and I will go and find a tree with no castle under it."', 'You work the silver ring loose. The raven shakes out its wings, looks at you with one eye and then the other, and is gone over the rooftops.');
+    }
+    if (flag(s, 'beaten')) return say('There is nothing left here that needs unbinding. You did that the hard way.');
+    if (s.room !== 'tower') return say('You begin the Unbinding, and stop. The book is very clear: it breaks one cage that was made by magic, and it will not be wasted on anything less. You have not yet stood in front of that cage.');
+    if (flag(s, 'elowen_unbound')) return say('The cage is already broken. Elowen is behind him with a candlestick. Finish this.');
+    set(s, 'elowen_unbound'); pts(s, 'unbind', 8);
+    return say('You fling the black sand in an arc, hold up the Tide King\'s tear, and shout the Unbinding over the thunder.', 'The tear blazes green. The cage of black light around Elowen rings like a struck glass, cracks from top to bottom, and falls into nothing.', ['varrick', 'That is MY binding! Where did a shipwrecked boy learn the tidewitch\'s...'], ['elowen', 'He learned it for me. Do keep talking, Steward. You were saying something about my wedding.'], 'She has picked up a silver candlestick as long as her arm, and is walking, quite slowly, round behind him.');
+  };
+  ITEM_ACTS.primer = { hand: () => ({ choose: spellMenu }), talk: () => say('You read a line aloud by accident. Your hair stands on end, and a small cloud forms over your head and looks at you expectantly. You close the book. The cloud leaves, disappointed.') };
+  // where the ingredients grow
+  ROOMS.sayings.spots.push(
+    { id: 'daisies', name: 'giant daisies', rect: [150, 38, 36, 40], at: [150, 160], look: () => say('Daisies as big as saucers, fresh as, well. On this island you cannot even say it without one nodding at you.'), hand: s => pick(s, 'daisy', 'got_daisy', 'You pick a daisy. It comes away with a small, fresh pop. Another is already opening where it grew.'), talk: () => say('You ask a daisy whether she loves you or loves you not. It has an odd number of petals. It always does. It is that sort of island.') },
+    { id: 'toadstools', name: 'toadstools', rect: [84, 126, 24, 18], at: [104, 160], look: () => say('Red toadstools with white spots, straight out of a nursery picture. Nobody is sitting under one, which on this island is frankly a surprise.'), hand: s => pick(s, 'toadstool', 'got_toadstool', 'You pick a toadstool. You do not lick your fingers afterward.'), talk: () => say('You bend down and say hello under a toadstool, to be polite. Nobody is home.') }
+  );
+  ROOMS.drownedshore.spots.push({ id: 'sand', name: 'black sand', rect: [100, 164, 130, 30], look: () => say('Sand as black and fine as soot. Your boots leave no prints in it. Nothing down here keeps a record of you.'), hand: s => pick(s, 'blacksand', 'got_sand', 'You knot a pinch of the black sand into your handkerchief. It is colder than it should be, and it stays that way.'), talk: () => say('You let a little sand run through your fingers and say nothing. It seems the thing to do.') });
+  { const chalk = ROOMS.checker.spots.find(sp => sp.id === 'chalk'); chalk.gone = s => has(s, 'chalk');
+    chalk.hand = s => { const first = !flag(s, 'got_chalk'); set(s, 'got_chalk'); gain(s, 'chalk'); return say(first ? 'You pick up a lump of chalk. It is as white and plain as a stone can be, and it gets on everything.' : 'You pick up another lump of chalk. There is no shortage. It is the one thing on this island nobody argues over.'); };
+    const rq = ROOMS.checker.spots.find(sp => sp.id === 'redqueen'), was = rq.item;
+    rq.item = (s, i) => i === 'chalk' && flag(s, 'q_red') ? say(['redqueen', 'I have my stone, thank you. One plain thing is restful. Two would be a collection, and collections have opinions.']) : was(s, i);
+    ROOMS.thorngate.spots.find(sp => sp.id === 'wall').hand = s => pick(s, 'thorn', 'got_thorn', 'You reach for a pink rose and get a thorn in your thumb for it. You pull it out. It is as long as your finger. You keep it; you have paid for it.', 'One thorn in the thumb is enough for any charm, and for any thumb.');
+    ROOMS.clocktower.spots.find(sp => sp.id === 'gears').hand = s => pick(s, 'cog', 'got_cog', 'Under the gear train, in the dust, lies a loose brass cog the size of a coin. Nothing seems to miss it. You pocket it, and it goes on ticking in the dark.', 'One cog is plenty. Take more and something will stop that ought not to.');
+    const tk = ROOMS.drownedcourt.spots.find(sp => sp.id === 'tideking'), tkWas = tk.item;
+    tk.item = (s, i) => { const had = flag(s, 'maren_free'), r = tkWas(s, i); if (!had && flag(s, 'maren_free')) { gain(s, 'tear'); r.say.push('On the step of the throne, where it fell from his beard, lies a single tear as hard and clear as glass. Nobody stops you picking it up.'); } return r; };
+    // the Bookworm lends out the one small book he does not live in
+    TALKS.bookworm.topics = (orig => s => orig(s).concat([['book', 'What is this great book?', s => { const first = !flag(s, 'got_primer'); if (first) { set(s, 'got_primer'); gain(s, 'primer'); pts(s, 'primer', 2); } return L('bookworm', 'The collected sayings of everybody, ever. I am on volume one. But THIS little one fell out of the binding: a tidewitch\'s primer. Charms. Real ones.', first ? 'I have no hands to cast with, so I copied out the three I could still read. Take it. Mind the ingredients, and mind where you stand when you read. A charm said in the wrong place is only poetry.' : 'You have my copy. Three charms, three ingredients each. A pinch is enough; you need not go picking twice.'); }]]))(TALKS.bookworm.topics); }
+  // rain empties the castle gate: a second way in
+  { const guards = ROOMS.square.spots.find(sp => sp.id === 'guards'), castle = ROOMS.square.spots.find(sp => sp.id === 'castle');
+    for (const v of ['look', 'talk', 'hand', 'item']) { const was = guards[v]; guards[v] = (s, i) => flag(s, 'rained') ? say(v === 'look' ? 'Two guards huddled under the arch with their capes over their helmets, staring gloomily at the rain. Neither is looking at the gate.' : ['guard', 'Not in THIS, mate. Come back when it stops. If it stops.']) : was ? was(s, i) : null; }
+    castle.at = guards.at;
+    castle.walk = s => flag(s, 'rained') ? { say: ['You pull your hood up and walk through the rain, straight across the square and in at the castle gate, like a man with every right to be there. Nobody under the arch so much as turns round.', 'Inside, you shake yourself like a dog behind a pillar and follow the smell of cooking to the servants\' hall.'], go: { to: 'corridor', x: 86, y: 166 } } : say('The gate is that way, and so are two guards with nothing to do all day but stop you.'); }
+  // the princess, uncaged, joins the last fight
+  { const v = ROOMS.tower.spots.find(sp => sp.id === 'varrick'), was = v.item;
+    v.item = (s, i) => { const r = was(s, i); if (r && flag(s, 'beaten') && flag(s, 'elowen_unbound') && i === 'mirror') r.say.push('Elowen, who has been waiting for exactly this, brings the candlestick down on the crab\'s shell with a noise like a dinner gong. It does him no lasting harm. It does her a great deal of good.'); return r; };
+    const e = ROOMS.tower.spots.find(sp => sp.id === 'elowen'), look = e.look;
+    e.look = s => flag(s, 'elowen_unbound') && !flag(s, 'beaten') ? say('Elowen, out of the cage, a silver candlestick in her fist, circling to get behind him. Her eyes are on you. She is waiting for you to do your part.') : look(s); }
+
+  Object.assign(ITEM_LINES, {
+    daisy: { hand: 'You twirl the daisy. It is as fresh as one. You are beginning to find that tiresome.', talk: 'You pull one petal. "She loves me." You stop there, while you are ahead.' },
+    toadstool: { hand: 'You turn the toadstool over. No door, no window, no small indignant tenant.', talk: 'You say something polite to the toadstool, in case.' },
+    thorn: { hand: 'You test the point on your thumb. It is still sharp. So, now, is your thumb.', talk: 'You have nothing to say to the thorn. It has already made its point.' },
+    cog: { hand: 'You hold the cog to your ear. Tick. Tick. It is keeping time for a clock it no longer belongs to.', talk: 'You say "tick." The cog says "tick." It is a short conversation but you both mean it.' },
+    blacksand: { hand: 'You feel the knot in your handkerchief. Still cold. Sand from that shore does not warm up.', talk: 'You ask the sand whose footprints it has forgotten. All of them. That is what it is for.' },
+    tear: { hand: 'You hold the tear up. A green light turns over slowly in the heart of it, like something asleep in deep water.', talk: 'You thank the tear, feeling foolish. Then you think of his face in that gold light, and do not feel foolish at all.' }
+  });
+  Object.assign(MISUSE, { primer: 'There is no charm in the book for that.', daisy: 'You offer it the daisy. It is not that sort of problem.', toadstool: 'You hold the toadstool over it, like an umbrella. It stays the same, and dry.', thorn: 'You prod it with the thorn. Prodding does not help.', cog: 'The cog ticks at it. Nothing ticks back.', blacksand: 'You are not wasting sand from under the sea on that.', tear: 'A king\'s tear is for one thing only, and the book says what.' });
+  Object.assign(APPRAISE, { primer: 'A tidewitch\'s primer! Put it AWAY, lad, I\'ve only just got the last smell of magic out of the curtains. But read the back of each page. The ingredients matter, and so does where you stand.', daisy: 'Fresh as a daisy. Well, it would be.', toadstool: 'Don\'t eat that.', thorn: 'From Thorns? You went THERE? And came back with all your fingers. Well done.', cog: 'That\'s off the big clock. Pim will have your hide. Unless it was loose, in which case finders keepers.', blacksand: 'Cold. That\'s cold, that is. Where in the nine seas did you... no. Don\'t tell me.', tear: 'I could retire on that. I could BUY the retirement. Don\'t you dare sell it to me; I\'d never forgive either of us.' });
+
   Object.keys(SPY).forEach(r => ROOMS[r].spots.unshift(spySpot(r)));
-  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: deepHints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor, SPY, plateFor };
+  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: deepHints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor, SPY, plateFor, RECIPE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(this);

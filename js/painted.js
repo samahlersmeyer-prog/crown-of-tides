@@ -86,6 +86,8 @@
     if (!ready(room)) return false;
     c.drawImage(IMG[room], 0, 0, 320, 200);
     if (OVER[room]) OVER[room].over(c, s, t);
+    // the Rain Rhyme, once said, does not let up over Saltmarrow
+    if (room === 'square' && s.flags.rained) { c.fillStyle = 'rgba(20,30,50,.28)'; c.fillRect(0, 0, 320, 200); c.strokeStyle = 'rgba(210,225,245,.5)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 53 + t * 90) % 340 - 10, y = (i * 97 + t * 420) % 210 - 10; c.moveTo(x, y); c.lineTo(x - 2, y + 7); } c.stroke(); }
     // the Steward's raven keeps an eye on you wherever there is a perch
     const spy = root.Game.SPY[room]; if (spy && s.flags.met_varrick && !s.flags.beaten) A.creature(c, 'raven', spy[0], spy[1] + (Math.sin(t * 1.7) > 0.93 ? -1 : 0), 14, room !== 'square');
     return true;

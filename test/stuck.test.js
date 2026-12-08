@@ -62,6 +62,7 @@ function doStep(s, [room, st]) {
   if (!goTo(s, room)) return;
   if (typeof st === 'function') st(s, attempt); else if (st[0] === '@choose') attempt(s, c => G.choose(c, st[1], st[2]));
   else if (st[0] === '@sail') attempt(s, c => G.travel(c, st[1]));
+  else if (st[0] === '@inv') attempt(s, c => G.invAct(c, st[1], st[2]));
   else attempt(s, c => G.act(c, st[0], st[1], st[2]));
 }
 function solve(s) {

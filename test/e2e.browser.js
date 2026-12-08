@@ -16,7 +16,7 @@ const URL = process.argv[2] || 'http://localhost:8765/';
   // Watch the game from outside: keep the live state and count every action the engine really performs.
   await p.evaluate(() => {
     const G = window.Game; window.__n = 0;
-    for (const k of ['act', 'choose', 'travel']) { const o = G[k]; G[k] = (...a) => { const r = o(...a); window.__n++; if (r && r.choose) window.__ch = r.choose; return r; }; }
+    for (const k of ['act', 'choose', 'travel', 'invAct']) { const o = G[k]; G[k] = (...a) => { const r = o(...a); window.__n++; if (r && r.choose) window.__ch = r.choose; return r; }; }
     const ns = G.newState; G.newState = (...a) => (window.__s = ns(...a));
   });
   await p.click('#t-new'); await p.waitForTimeout(400); await p.click('#intro-skip');
@@ -44,6 +44,8 @@ const URL = process.argv[2] || 'http://localhost:8765/';
       const i = await p.evaluate(opt => window.__ch.options.findIndex(o => o[0] === opt), item);
       if (i < 0) throw new Error(`no option ${item} in ${verb}`);
       await p.click(`#choice-opts button:nth-child(${i + 1})`);
+    } else if (spot === '@inv') {   // ['@inv', item, verb]: open the bag, pick the verb, tap the item
+      await p.click('#btn-inv'); await p.click(`[data-iverb=${item}]`); await p.click(`.inv-item[data-id=${verb}]`);
     } else if (spot === '@sail') {
       if (!(await p.isVisible('#map'))) await p.click('#btn-map');   // a boat may already have opened the chart
       await p.waitForSelector('#map:not([hidden])');

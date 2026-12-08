@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Re-voices tools/voice_corpus.json with ElevenLabs into assets/voice/<key>.mp3 (same names, so the engine needs no change).
-Usage: ELEVEN_API_KEY=... python3 tools/voice_build_eleven.py [only-characters]
-Characters go first, then the narrator. Lines already in tools/voice_eleven.json are skipped, so it resumes after a stop.
+Usage: ELEVEN_API_KEY=... python3 tools/voice_build_eleven.py [narrator]
+Voices the characters; add 'narrator' to do the narrator too (~218k characters, a lot of credits). Lines already in tools/voice_eleven.json are skipped, so it resumes after a stop.
 When the account runs out of credits it stops cleanly; lines not yet re-voiced keep their old Piper clip."""
 import json, os, re, sys, subprocess, tempfile, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
@@ -52,7 +52,7 @@ def build(l):
 assert set(CAST) >= {l['who'] for l in json.load(open(os.path.join(HERE, 'voice_corpus.json')))}, 'a speaker has no ElevenLabs voice in CAST'
 lines = json.load(open(os.path.join(HERE, 'voice_corpus.json')))
 done = set(json.load(open(DONE))) if os.path.exists(DONE) else set()
-todo = [l for l in lines if l['k'] not in done and (l['who'] != 'narrator' or len(sys.argv) < 2)]
+todo = [l for l in lines if l['k'] not in done and (l['who'] != 'narrator' or sys.argv[1:] == ['narrator'])]   # narrator is ~218k characters, so only on request
 todo.sort(key=lambda l: l['who'] == 'narrator')   # characters first; narrator keeps walkthrough order
 print(f'{len(todo)} lines, {sum(len(l["text"]) for l in todo)} characters to voice', flush=True)
 stopped = None

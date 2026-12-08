@@ -136,7 +136,7 @@
     }
     if (pose && sprReady('rowan_' + pose)) return drawSprite(c, SPR['rowan_' + pose], x, y, H * ({ kneel: 0.75, down: 0.25 }[pose] || 1), dir < 0);
     const fb = 'rowan_' + view + (frame === 0 ? 0 : [1, 0, 2, 0][frame % 4]);
-    if (view !== 's' && sprReady(fb)) return drawSprite(c, SPR[fb], x, y, H, false);
+    if (view !== 's' && sprReady(fb)) return drawSprite(c, SPR[fb], x, y - (frame % 2 ? 0.9 : 0), H, false);   // a small rise on each step, so three poses read as a stride
     const w = 'rowan_w' + (frame === 0 ? 5 : frame % 6);   // six-frame stride; its passing frame doubles as standing
     if (sprReady(w)) return drawSprite(c, SPR[w], x, y, H, dir < 0);
     const n = frame === 0 ? 'rowan_0' : 'rowan_' + [1, 2, 3, 2][frame % 4];
@@ -1365,7 +1365,7 @@
       ? [{ y: 172, d: c => creature(c, 'briar', 228, 172, 48, true) }, { y: 170, d: c => creature(c, 'wren', 92, 170, 42) }]
       : [{ y: 172, d: c => creature(c, 'beast', 228, 172, 60, true) }]
   };
-  { const was = rooms.square.actors; rooms.square.actors = (s, t) => was(s, t).concat(s.flags.wren_gone ? [] : [{ y: 180, d: c => creature(c, 'wren', 134, 180, 40) }], live.talker === 'varrick' ? [{ y: 163, d: c => creature(c, 'varrick', 284, 163, 50) }] : [], [{ y: 188, d: c => stroll(c, 'pedlar', 34, 50, 188, 46, live.t) }]); }
+  { const was = rooms.square.actors; rooms.square.actors = (s, t) => was(s, t).concat(s.flags.wren_gone ? [] : [{ y: 180, d: c => creature(c, 'wren', 134, 180, 40) }], live.talker === 'varrick' ? [{ y: 163, d: c => { const p = Math.min(1, (live.t - live.since) / 0.9); creature(c, 'varrick', 284 + (1 - p) * 14, 163 - (p < 1 ? Math.abs(Math.sin(live.t * 9)) : 0), 50 - (1 - p) * 4); } }] : [], [{ y: 188, d: c => stroll(c, 'pedlar', 34, 50, 188, 46, live.t) }]); }
   // The fool and the armour in the gallery, the drowned watch (who dance for six seconds when piped to), and the watcher's two lures.
   live.still.push('armour');
   { const wrap = (room, f) => { const was = rooms[room].actors; rooms[room].actors = (s, t) => (was ? was(s, t) : []).concat(f(s, t)); };

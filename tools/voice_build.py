@@ -22,7 +22,7 @@ CAST = {
   'weft': ('en_US-kristin-medium', 1.1, 1.1, None), 'goggle': ('en_US-bryce-medium', 0.85, 1.4, None), 'lugs': ('en_US-john-medium', 0.85, 1.36, None),
   'snoot': ('en_US-joe-medium', 0.85, 1.42, None), 'lick': ('en_US-ryan-medium', 0.85, 1.45, None), 'grabby': ('en_US-norman-medium', 0.85, 1.38, None),
   'anvil': ('en_US-norman-medium', 1.2, 0.8, 'tremolo=f=38:d=0.55'), 'maren': ('en_US-kristin-medium', 1.05, 1.0, None), 'finn': ('en_US-amy-medium', 0.95, 1.22, None),
-  'fishmonger': ('en_GB-alba-medium', 0.95, 1.0, None), 'pedlar': ('en_US-bryce-medium', 1.08, 0.93, None), 'king': ('en_US-norman-medium', 1.15, 0.9, None)
+  'fishmonger': ('en_GB-alba-medium', 0.95, 1.0, None), 'pedlar': ('en_US-bryce-medium', 1.08, 0.93, None), 'tobble': ('en_GB-alan-medium', 1.1, 1.12, None), 'king': ('en_US-norman-medium', 1.15, 0.9, None)
 }
 def clean(t):
     t = t.replace('\n', ' ').replace('“', '"').replace('”', '"')

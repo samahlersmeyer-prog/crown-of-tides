@@ -31,7 +31,7 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Pawn shop "one item at a time" swap | You borrow, return and re-borrow tools all game | Bram trades fixed items, and lends his shears for lace | Part |
 | Book shop: free book, poem, spell book | Clues and a spell source | Guidebook from Bram; the spell book from the Bookworm on the Isle of Sayings | Have |
 | Castle gates, guard dogs, villain's grand entrance | You meet the villain early and are thrown out | Varrick comes out to the gate the first time you ask for the princess | Have |
-| A disguised spy who shadows you all game | Running threat; tricks that kill | Varrick's watcher is a different ringed bird on each of five screens; the more you spot, the surer you are; Bird-Tongue unmasks and turns it. It does not yet set traps | Part |
+| A disguised spy who shadows you all game | Running threat; tricks that kill | Varrick's watcher is a different ringed bird on each of five screens, and once you have noticed him he leaves two deadly lures (a sweet cup, a false wisp). Look first and you see through them; Bird-Tongue turns him | Have |
 | A bird that carries messages to the princess | Love-letter thread, earns the best ending details | Pip the gull, letter and ribbon | Have |
 | Lamp seller ("old lamps for new") | Needed to beat the villain's servant at the end | A lamp pedlar in the square trades the smugglers' old lamp for the twin of the black lamp on Varrick's desk; the swap weakens him in the duel | Have |
 | Island of wordplay creatures | Many small pun puzzles | Isle of Sayings: an Early Bird, a Bookworm, a Wet Blanket and a Busy Bee with a spelling bee | Have |
@@ -46,7 +46,7 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Hidden island of druids, rain ritual, a night-mare to ride | Reached only late; needs a spell; gateway to the underworld | No separate island: the rain ritual is the Rain Rhyme, and a wisp tamed by true fire is the ride down to the Drowned Court | Part |
 | Underworld: ghosts, a ferryman, a riddle gate, a challenge to its lord | Optional deep chapter; saves two people; changes the ending | The Drowned Court: the Tollman, the Rib Gate's riddle, the Tide King; frees Queen Maren and changes the ending | Have |
 | Castle, short way in: disguise through the front | Quick finish, lesser ending | Servant's tabard through the kitchen | Have |
-| Castle, long way in: painted door, cellar, secret passages, a friend inside | Full finish; spy holes, a lamp swap, evidence | Warren, Bull Hall, cellar, a chink in the wall to spy on the study, the lamp swap, the letter. No friend inside or password passage | Part |
+| Castle, long way in: painted door, cellar, secret passages, a friend inside | Full finish; spy holes, a lamp swap, evidence | Warren, Bull Hall, cellar, a spy chink, the lamp swap, the letter; Tobble the old King's fool, and the King's Walk behind a suit of armour, opened by three words learned from him, a portrait and the chink | Have |
 | Wedding interrupted, chase up the tower | Climax | Same shape | Have |
 | Villain's servant turned with a swap; sword fight; the princess helps | Final three beats | The raven is turned with Bird-Tongue; a three-exchange sword duel with the king's sword; the Unbinding frees Elowen to join in | Have |
 | Sleeping/lost parents restored on the long path | Best-ending payoff | King woken with the feather | Have |
@@ -65,6 +65,13 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 
 Each island needs painted backgrounds, sprites and portraits made the same way as the first 27 scenes.
 
+## Animation
+
+The original gave its hero walk cycles toward, away from and across the screen, and small acted gestures. Rowan now walks in three views
+(side, toward you, away), reaches or kneels before every Hand and Item action, and gestures while he speaks. Still short of the original:
+its walk cycles had about twice as many frames, other characters walked about and acted out their scenes, deaths were animated, and
+close-up portraits moved their lips. Here other characters breathe and bob when they speak, the drowned watch dance, and that is all.
+
 ## Voices
 
 Every line the build can reach is recorded with neural voices (Piper), one cast member per character, the narrator British.
@@ -73,11 +80,6 @@ A line with no clip, or one that includes the player's own name, falls back to t
 
 ## Still not in the game (from a walkthrough of the original)
 
-- The watcher's deadly lures: a disguised stranger who tempts you into a fatal mistake on several islands.
-- A friend inside the castle (the court fool) who hides you and helps with the swap.
-- A secret passage behind a suit of armour, with a password learned in pieces through spy holes.
-- A ghost's errand: a keepsake carried from a mother in the underworld to her child in the castle.
-- The dance of the dead: music that makes the skeletons dance and shakes loose a key.
 - A paid ferry across the underworld river, with coins taken from the catacombs.
 - A crushing-ceiling room stopped by jamming its gears, a dark room that needs a torch, a trapdoor to a lower level.
 - Being captured on the hidden island and saved by your own rain spell.
@@ -85,3 +87,5 @@ A line with no clip, or one that includes the player's own name, falls back to t
 - Borrow-and-return at the shop: one tool out at a time, swapped back and forth all game.
 - A potion that lets you play dead.
 - Spells mixed step by step in a vessel, each ingredient added in order.
+
+Also in since this list was first written: the dancing skeletons and their key (the drowned watch), and the mother's keepsake carried up to her daughter (the sea-green locket).

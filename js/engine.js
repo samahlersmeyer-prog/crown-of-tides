@@ -11,7 +11,7 @@
   let s = G.newState();
   let verb = 'walk', item = null;
   let walking = null;
-  let frame = 0, dir = 1, frameT = 0;
+  let frame = 0, dir = 1, frameT = 0, view = 's', pose = null;
   let queue = [], afterMsgs = null;
   let snapshot = null;       // state before the last action, for "Try again"
   let busy = true;
@@ -74,14 +74,14 @@
   const updateScore = () => { $('score').textContent = `Score: ${s.score} of ${G.MAX_SCORE}`; };
 
   // ---------- messages with talker portraits ----------
-  const SPEAKER = { pedlar: 'The Pedlar', tollman: 'The Tollman', tideking: 'The Tide King', maren: 'Queen Maren', finn: 'Finn', bookworm: 'The Bookworm', earlybird: 'The Early Bird', wetblanket: 'The Wet Blanket', busybee: 'The Busy Bee', redqueen: 'The Red Queen', whitequeen: 'The White Queen', pawn: 'Pawn', beast: 'The Beast', briar: 'Lord Briar', wren: 'Wren', rowan: 'Rowan', bram: 'Old Bram', nell: 'Ferrywoman', oracle: 'The Oracle', pim: 'Pim', hester: 'Hester', fishmonger: 'Fishmonger', guard: 'Guard', granite: 'Granite', basalt: 'Basalt', nerissa: 'Queen Nerissa', elowen: 'Elowen', orla: 'Captain Orla', varrick: 'Varrick', king: 'King Aldous', marla: 'Marla', fennick: 'Fennick', weft: 'Madame Weft', anvil: 'Anvil', bertha: 'Bertha', goggle: 'Goggle', lugs: 'Lugs', snoot: 'Snoot', lick: 'Lick', grabby: 'Grabby' };
+  const SPEAKER = { tobble: 'Tobble', pedlar: 'The Pedlar', tollman: 'The Tollman', tideking: 'The Tide King', maren: 'Queen Maren', finn: 'Finn', bookworm: 'The Bookworm', earlybird: 'The Early Bird', wetblanket: 'The Wet Blanket', busybee: 'The Busy Bee', redqueen: 'The Red Queen', whitequeen: 'The White Queen', pawn: 'Pawn', beast: 'The Beast', briar: 'Lord Briar', wren: 'Wren', rowan: 'Rowan', bram: 'Old Bram', nell: 'Ferrywoman', oracle: 'The Oracle', pim: 'Pim', hester: 'Hester', fishmonger: 'Fishmonger', guard: 'Guard', granite: 'Granite', basalt: 'Basalt', nerissa: 'Queen Nerissa', elowen: 'Elowen', orla: 'Captain Orla', varrick: 'Varrick', king: 'King Aldous', marla: 'Marla', fennick: 'Fennick', weft: 'Madame Weft', anvil: 'Anvil', bertha: 'Bertha', goggle: 'Goggle', lugs: 'Lugs', snoot: 'Snoot', lick: 'Lick', grabby: 'Grabby' };
   function showMsgs(lines, then) {
     if (!lines || !lines.length) { if (then) then(); return; }
     queue = lines.slice(); afterMsgs = then || null; nextMsg();
   }
   // ---------- spoken dialogue (browser speech, one voice per character) ----------
   const VOICE = {
-    pedlar: ['m', 1.2, 1.05],
+    pedlar: ['m', 1.2, 1.05], tobble: ['m', 1.15, 1.1],
     tollman: ['m', 0.3, 0.75], tideking: ['m', 0.05, 0.7], maren: ['f', 0.95, 0.9], finn: ['m', 1.7, 1.15], bookworm: ['m', 1.2, 0.9], earlybird: ['f', 1.5, 1.2], wetblanket: ['m', 0.6, 0.8], busybee: ['m', 1.6, 1.25],
     redqueen: ['f', 0.7, 1.05], whitequeen: ['f', 1.3, 0.85], pawn: ['m', 1.4, 1.1], beast: ['m', 0.1, 0.8], briar: ['m', 0.7, 0.95], wren: ['f', 1.15, 1.05],
     narrator: ['m', 0.95, 0.98], rowan: ['m', 1.1, 1.02], bram: ['m', 0.75, 0.9], nell: ['f', 0.8, 0.9], oracle: ['f', 0.6, 0.78],
@@ -261,7 +261,14 @@
       return;
     }
     status(sp.name);
-    const run = () => { snapshot = clone(s); const before = s.score; apply(G.act(s, sp.id, verb, item), before); if (verb === 'item' && !G.has(s, item)) { item = null; renderItem(); } };
+    const act = () => { snapshot = clone(s); const before = s.score; apply(G.act(s, sp.id, verb, item), before); if (verb === 'item' && !G.has(s, item)) { item = null; renderItem(); } };
+    // Hand and Item: he turns to the thing and reaches (or kneels, if it is at his feet) before anything happens.
+    const run = verb !== 'hand' && verb !== 'item' || !sp.rect ? act : () => {
+      const [rx, ry, rw, rh] = sp.rect, room = s.room;
+      if (Math.abs(rx + rw / 2 - s.x) > 4) dir = rx + rw / 2 > s.x ? 1 : -1;
+      pose = ry + rh > s.y - 12 && ry + rh / 2 > s.y - 30 ? 'kneel' : 'reach'; busy = true;
+      setTimeout(() => { busy = false; if (s.room === room && playing) act(); setTimeout(() => { pose = null; view = 's'; }, 260); }, 300);
+    };
     if (verb === 'look') run();
     else if (sp.at) walkTo(sp.at[0], sp.at[1], run);
     else if (verb === 'walk') walkTo(x, y, run);
@@ -602,6 +609,7 @@
         const [tx, ty] = walking.pts[0], dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy);
         const sp = [40, 55, 70, 95, 130][speed - 1] * dt * scaleAt(s.y);
         if (Math.abs(dx) > 0.5) dir = dx > 0 ? 1 : -1;
+        if (d > 1) view = Math.abs(dy) > Math.abs(dx) * 1.3 ? (dy > 0 ? 'f' : 'b') : 's';
         frameT += dt; if (frameT > 0.14) { frameT = 0; frame++; }
         if (d <= sp) {
           s.x = tx; s.y = ty; walking.pts.shift();
@@ -613,7 +621,7 @@
       const painted = A.drawRoom(cx, s.room, s, t);
       if (!painted) room.bg(cx, s, t);
       const sc = scaleAt(s.y);
-      const actors = (room.actors ? room.actors(s, t) : []).concat([{ y: s.y, d: c => A.player(c, s.x, s.y, frame, dir, sc) }]);
+      const actors = (room.actors ? room.actors(s, t) : []).concat([{ y: s.y, d: c => A.player(c, s.x, s.y, frame, dir, sc, view, walking ? null : pose || (A.live.talker === 'rowan' ? 'talk' : null)) }]);
       actors.sort((a, b) => a.y - b.y).forEach(a => a.d(cx));
       if (room.post && (!painted || s.room === 'tunnel' || s.room === 'mistshore')) room.post(cx, s, t);
       if (!painted && !G.ROOMS[s.room].outdoors && s.room !== 'tunnel') A.vignette(cx);

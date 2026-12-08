@@ -23,17 +23,17 @@ function fresh() { const s = G.newState(); G.enter(s, { to: 'beach', x: 160, y: 
 
 function toTower(s) {
   play(s, [
-    ['wreck', 'hand'], ['bottle', 'hand'], ['conch', 'hand'], ['east', 'walk'], ['board', 'look'], ['shop', 'walk'],
+    ['wreck', 'hand'], ['bottle', 'hand'], ['conch', 'hand'], ['east', 'walk'], ['board', 'look'], ['guards', 'talk'], ['spy', 'look'], ['shop', 'walk'],
     ['bram', 'item', 'bottle'], ['door', 'walk'], ['inn', 'walk'], ['marla', 'talk'], ['fennick', 'talk'], ['jar', 'hand'], ['out', 'walk'],
     ['@sail', 'mists'],
-    ['glowcaps', 'hand'], ['cave', 'walk'], ['sibyl', 'talk'], ['sibyl', 'item', 'conch'], ['out', 'walk'],
+    ['light', 'look'], ['glowcaps', 'hand'], ['cave', 'walk'], ['sibyl', 'talk'], ['sibyl', 'item', 'conch'], ['out', 'walk'],
     ['west', 'walk'], ['weft', 'item', 'glowcap'], ['web', 'hand'], ['stinkhorn', 'hand'], ['east', 'walk'],
     ['@sail', 'crown'], ['west', 'walk'], ['inn', 'walk'], ['fennick', 'item', 'thread'], ['out', 'walk'],
     ['@sail', 'clocks'],
     ['workshop', 'walk'], ['pim', 'talk'], ['door', 'walk'], ['tower', 'walk'], ['gear', 'item', 'oilcan'], ['out', 'walk'],
     ['fishmonger', 'talk'], ['workshop', 'walk'], ['pim', 'talk'], ['bench', 'hand'], ['back', 'walk'], ['forge', 'item', 'emptylantern'], ['west', 'walk'], ['door', 'walk'],
     // the two optional isles: settle the queens, pass the archer, cut the rose, fetch Wren, free the Champion
-    ['@sail', 'checker'], ['poppies', 'hand'], ['chalk', 'hand'], ['redqueen', 'item', 'chalk'], ['chalk', 'hand'], ['whitequeen', 'item', 'poppy'], ['pawn', 'talk'], ['whitethrone', 'hand'],
+    ['@sail', 'checker'], ['cup', 'look'], ['cup', 'hand'], ['poppies', 'hand'], ['chalk', 'hand'], ['redqueen', 'item', 'chalk'], ['chalk', 'hand'], ['whitequeen', 'item', 'poppy'], ['pawn', 'talk'], ['whitethrone', 'hand'],
     ['@sail', 'crown'], ['west', 'walk'], ['shop', 'walk'], ['bram', 'item', 'lace'], ['door', 'walk'],
     // the Isle of Sayings: dry the Wet Blanket, meet the Bookworm, take his primer and its ingredients, win the spelling bee
     ['@sail', 'sayings'], ['blanket', 'item', 'lantern'], ['bookworm', 'talk'], ['@choose', 'talk_bookworm', 'book'], ['@choose', 'talk_bookworm', 'bye'],
@@ -68,6 +68,7 @@ function toTower(s) {
     // the Drowned Court: the Oracle's word, a wisp for a guide, the toll, the riddle, and the first light of morning
     ['@sail', 'mists'], ['cave', 'walk'], ['sibyl', 'talk'], ['@choose', 'talk_oracle', 'drowned'], ['@choose', 'talk_oracle', 'bye'], ['out', 'walk'],
     ['wisp', 'item', 'lantern'], ['sand', 'hand'], ['tollman', 'item', 'ring'], ['gate', 'walk'], ['@choose', 'riddle', 'word'],
+    ['bones', 'item', 'whistle'], ['treasure', 'item', 'bonekey'], ['maren', 'item', 'locket'],
     ['tideking', 'item', 'feather'], ['out', 'walk'], ['up', 'walk'],
     ['@sail', 'reef'],
     ['lagoon', 'item', 'whistle'], ['@notsummoned'],
@@ -94,12 +95,13 @@ function toTower(s) {
     ['back', 'walk'], ['back', 'walk'], ['east', 'walk'], ['east', 'walk'], ['fountain', 'item', 'coin'], ['pedlar', 'item', 'oldlamp'], ['west', 'walk'], ['west', 'walk'], ['door', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'],
     ['hound', 'item', 'songsheet'], ['chink', 'look'], ['study', 'item', 'keys'], ['study', 'walk'], ['lamp', 'item', 'newlamp'], ['desk', 'hand'], ['out', 'walk'],
     ['kitchen', 'walk'], ['bertha', 'item', 'ring'], ['out', 'walk'],
-    ['arch', 'walk'], ['doors', 'walk'],
+    ['arch', 'walk'], ['tobble', 'item', 'ring'], ['tobble', 'talk'], ['@choose', 'talk_tobble', 'words'], ['@choose', 'talk_tobble', 'bye'], ['kings', 'look'],
+    ['back', 'walk'], ['chink', 'look'], ['arch', 'walk'], ['armour', 'talk'], ['@choose', 'password', 'right'], ['doors', 'walk'],
     ['orla', 'item', 'letter']]);
   assert(!s.flags.unmasked, 'Orla should refuse before Elowen vouches');
   play(s, [['elowen', 'item', 'ring'], ['orla', 'item', 'letter']]);
   assert.strictEqual(s.room, 'tower');
-  play(s, [['@inv', 'primer', 'hand'], ['@choose', 'spell', 'unbind'], ['varrick', 'item', 'mirror'], ['@choose', 'duel1', 'high'], ['@choose', 'duel2', 'low'], ['@choose', 'duel3', 'pearl']]);
+  play(s, [['elowen', 'item', 'locket'], ['@inv', 'primer', 'hand'], ['@choose', 'spell', 'unbind'], ['varrick', 'item', 'mirror'], ['@choose', 'duel1', 'high'], ['@choose', 'duel2', 'low'], ['@choose', 'duel3', 'pearl']]);
 }
 
 // Long ending: full score.
@@ -374,3 +376,15 @@ for (const s0 of [fresh(), (() => { const z = fresh(); toTower(z); return z; })(
   for (const id of Object.keys(G.ITEMS)) assert(new RegExp('\\n    ' + id + ': c =>').test(art.slice(from)), 'no icon drawn for item: ' + id); }
 module.exports = { SOLUTION };
 if (require.main === module) console.log('walkthrough ok — long ending', s.score, 'of', G.MAX_SCORE, '| short ending', t.score);
+
+// Three more: the lures warn then kill unless looked at first; the armour needs trust, all three words and the right order; the watch dance only for the whistle.
+{ const c = G.newState(); c.room = 'checker'; c.flags.met_varrick = c.flags.spy_square = true;
+  assert(G.findSpot(c, 'cup'), 'the cup appears once the watcher has been noticed'); assert(!G.act(c, 'cup', 'hand').die); assert(G.act(c, 'cup', 'hand').die, 'drinking blind kills on the second try');
+  const w = G.newState(); w.room = 'checker'; w.flags.met_varrick = w.flags.spy_square = true; G.act(w, 'cup', 'look'); assert(!G.act(w, 'cup', 'hand').die && !G.findSpot(w, 'cup'), 'looked at first, the cup is poured away');
+  const g = G.newState(); g.room = 'gallery'; g.inv = ['ring']; assert(!G.act(g, 'armour', 'talk').choose, 'the armour is deaf to strangers');
+  G.act(g, 'tobble', 'item', 'ring'); let r = G.act(g, 'armour', 'talk'); assert(!r.choose.options.some(o => o[0] === 'right'), 'no right answer until all three words are known');
+  g.flags.word_tide = g.flags.word_keeps = g.flags.word_faith = true; r = G.act(g, 'armour', 'talk'); assert(r.choose.options.some(o => o[0] === 'right'));
+  assert(!G.choose(g, 'password', 'wrong1').die); assert(G.choose(g, 'password', 'wrong1').die, 'a wrong password kills on the second try');
+  G.choose(g, 'password', 'right'); assert.strictEqual(G.act(g, 'armour', 'walk').go.to, 'hall');
+  const d = G.newState(); d.room = 'drownedcourt'; d.inv = ['whistle', 'coin']; G.act(d, 'bones', 'item', 'coin'); assert(!G.has(d, 'bonekey')); G.act(d, 'bones', 'item', 'whistle'); G.act(d, 'treasure', 'item', 'bonekey'); assert(G.has(d, 'locket') && G.has(d, 'whistle')); }
+console.log('three more ok');

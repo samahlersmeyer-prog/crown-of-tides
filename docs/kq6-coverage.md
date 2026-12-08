@@ -30,8 +30,8 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Village: pawn shop, book shop, ferry | Trading hub you return to all game | Saltmarrow: curio shop, inn, docks | Have |
 | Pawn shop "one item at a time" swap | You borrow, return and re-borrow tools all game | Bram trades fixed items, and lends his shears for lace | Part |
 | Book shop: free book, poem, spell book | Clues and a spell source | Guidebook on Bram's counter only | Part |
-| Castle gates, guard dogs, villain's grand entrance | You meet the villain early and are thrown out | Guards turn you away; the villain is unseen until the end | Part |
-| A disguised spy who shadows you all game | Running threat; tricks that kill | None | Missing |
+| Castle gates, guard dogs, villain's grand entrance | You meet the villain early and are thrown out | Varrick comes out to the gate the first time you ask for the princess | Have |
+| A disguised spy who shadows you all game | Running threat; tricks that kill | Varrick's raven watches from a perch on five screens; it does not yet set traps | Part |
 | A bird that carries messages to the princess | Love-letter thread, earns the best ending details | Pip the gull, letter and ribbon | Have |
 | Lamp seller ("old lamps for new") | Needed to beat the villain's servant at the end | None | Missing |
 | Island of wordplay creatures | Many small pun puzzles | None | Missing |

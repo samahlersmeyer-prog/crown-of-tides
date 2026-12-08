@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  const MAX_SCORE = 376;
+  const MAX_SCORE = 403;
 
   const ITEMS = {
     ring: { name: 'Signet ring', desc: 'Your signet ring, carved with the leaping stag of Thornmere. Proof of who you are, to anyone willing to look.' },
@@ -2411,6 +2411,125 @@
   ['pedlar', 'spy'].forEach(p => PEOPLE.add(p));
   DEATHS.push(['in hot water in every sense', 'In Hot Water']);
 
-  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: deepHints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor, SPY, plateFor, RECIPE, DISGUISE };
+  // =====================================================================================
+  // THREE MORE: the watcher's lures, the old king's fool and the door behind the armour,
+  // and the drowned watch who dance for a tune.
+  // =====================================================================================
+  Object.assign(ITEMS, {
+    bonekey: { name: 'Bone key', desc: 'A key carved from a single knuckle of whalebone, shaken out of a dancing sailor. It is worn smooth, the way a thing gets when it is carried for a hundred years with nowhere to use it.' },
+    locket: { name: 'Sea-green locket', desc: 'A tarnished silver locket from a drowned sea chest. Inside, under glass, is a curl of copper hair as fine as a baby\'s, and two letters scratched with a pin: E, and under it, M.' }
+  });
+  // ---- 1. the watcher's lures: once you have noticed him, he starts leaving things for you ----
+  const lureOn = (s, key) => spyHere(s) && spyCount(s) >= 1 && !flag(s, key);
+  ROOMS.checker.spots.unshift({
+    id: 'cup', name: 'silver cup', rect: [146, 116, 16, 16], at: [150, 140], gone: s => !lureOn(s, 'cup_gone'),
+    look: s => { const first = !flag(s, 'cup_wise'); set(s, 'cup_wise'); if (first) pts(s, 'cupwise', 2); return say('A silver cup of something golden, set squarely on a white tile, with a card propped against it: "FOR THE WEARY PRINCE. FROM A FRIEND."', 'You have no friends on this island who can write. You look closer. The cup is sealed with a dab of wax, and pressed into the wax, as if by accident, is the tip of a small black feather.'); },
+    hand: s => { if (flag(s, 'cup_wise')) { set(s, 'cup_gone'); return say('You pick up the cup at arm\'s length and tip it out over the nearest poppy. The poppy turns grey, then black, then is not there.', 'Somewhere above you a bird makes a small disappointed noise. You set the cup down upside down, like a man closing a book.'); } return brink(s, 'cup', 'You lift the cup. It smells of honey and summer. It smells, in fact, a good deal nicer than anything left lying about by a stranger has any right to.\n\nYou set it down again. Perhaps LOOK before you drink.', 'You drink the health of your unknown friend. It tastes of honey, then of almonds, then of nothing at all.\n\nSomewhere a bird laughs. It was a sweet cordial, and a short reign.'); },
+    talk: () => say('You ask the cup who sent it. The card has already said all it means to.')
+  });
+  ROOMS.mistshore.spots.unshift({
+    id: 'light', name: 'second light', rect: [20, 96, 18, 18], gone: s => !lureOn(s, 'light_gone'),
+    look: s => { const first = !flag(s, 'light_wise'); set(s, 'light_wise'); set(s, 'light_gone'); if (first) pts(s, 'lightwise', 2); return say('A second wisp, away over the bog, brighter and friendlier than the first and bobbing as if to say "this way, this way."', 'You watch it instead of following it. A wisp casts no shadow. This one does: a small hunched shadow with a beak, holding a lantern on a string.', 'It notices you noticing. The light goes out, and something flaps off across the bog in a temper.'); },
+    walk: s => brink(s, 'light', 'You take a step toward the second light. Your boot goes into the bog to the ankle and comes out with a sound like a kiss.\n\nThe true wisp bobs frantically behind you. Perhaps LOOK at that other light before you trust it.', 'You follow the friendly light out across the bog. It is always just a little farther on.\n\nThe bog is patient, and deep, and you were led astray by a very small lantern.'),
+    hand: () => say('It is a long way off across the bog. That, you begin to suspect, is the point of it.'),
+    talk: () => say(['rowan', 'Hello? Are you another guide?'], 'The light bobs eagerly: yes, yes, this way. It is a little too eager.')
+  });
+  DEATHS.push(['a sweet cordial, and a short reign', 'Your Very Good Health'], ['led astray by a very small lantern', 'Led Astray']);
+  // ---- 2. the old king's fool, and the King's Walk behind the armour ----
+  const WORDS = s => ['tide', 'keeps', 'faith'].filter(w => flag(s, 'word_' + w));
+  TALKS.tobble = { prompt: 'Ask Tobble about...', topics: s => [
+    ['king', 'You served King Aldous?', () => L('tobble', 'Forty years. I fell over for him at breakfast and told him the truth at supper. A fool is the only man at court who is paid to. Then one night the King was "taken ill," and the Steward found he had no need of truth, or breakfast.')],
+    ['elowen', 'Have you seen the princess?', () => L('tobble', 'I taught her to juggle when she was six. She was terrible. She has not laughed in this house for a year, and today they have put a veil on her so nobody can see that she is not laughing.')],
+    ['guards', 'How do I get past those guards?', () => L('tobble', flag(s, 'tobble_trust') ? 'Not past them. Round them. Old Aldous had a way of his own into the Great Hall, for the days he could not face his own courtiers. The door is behind that tin gentleman with the halberd, and it opens to three words.' : 'You do not, my lad, unless you are wearing the Steward\'s livery or carrying a better reason than any I have heard today. Who are you, to be asking?')],
+    ...(flag(s, 'tobble_trust') ? [['words', 'What are the three words?', () => { set(s, 'word_tide'); return L('tobble', 'There is the joke of it. He told the first to me, the second to his own portrait, and the third to nobody: he wrote it where only a man with his eye to a hole in the servants\' hall would see it. Mine is TIDE. Say all three to the armour, in the order a sentence would want them, and do not get it wrong. The tin gentleman has no sense of humour.'); }]] : [])
+  ] };
+  ROOMS.gallery.spots.unshift({
+    id: 'tobble', name: 'old jester', rect: [58, 128, 24, 50], at: [92, 180],
+    look: s => say('A thin old man in faded motley, blue and yellow gone to grey and mustard, standing under the portraits of the dead kings as if keeping them company. The bells on his cap have been stuffed with wool so they do not ring.' + (flag(s, 'tobble_trust') ? ' He winks at you.' : '')),
+    hand: () => say('You offer your hand. He shakes it, and somehow you are left holding a walnut. He takes it back, looking as surprised as you are.'),
+    talk: s => openTalk(s, 'tobble', flag(s, 'met_tobble') ? null : (set(s, 'met_tobble'), L('tobble', 'Don\'t mind me. I am furniture. The Steward kept the King\'s chairs and the King\'s fool, and he sits on neither. Tobble, at nobody\'s service.'))),
+    item: (s, i) => {
+      if (i === 'ring') { if (flag(s, 'tobble_trust')) return say(['tobble', 'Put it away, Highness. I have seen it. I am trying very hard not to bow, because the guards would wonder.']); set(s, 'tobble_trust'); pts(s, 'tobble', 3); return say('You turn your hand so that only he can see the signet of Thornmere.', 'The old man goes quite still. Then he looks up at the portrait of the King, and back at you, and something in his face that has been folded away for a year unfolds.', ['tobble', 'Thornmere. The boy she wrote to. They said your ship went down.'], ['rowan', 'It did. I didn\'t.'], ['tobble', 'Then ask me how to get into that hall, Highness. Ask me quickly.']); }
+      if (i === 'letter') return say(['tobble', 'His own hand! Do not show that to me, show it to someone with a sword. Captain Orla was the King\'s woman before she was the Steward\'s.']);
+      if (i === 'locket') return say(['tobble', 'The Queen\'s. She wore it the day the sea took her. Where in the wide world... no. Don\'t tell me. Take it to her daughter, or to her, if there is any road that goes there.']);
+      return say(['tobble', 'Very nice. I had one once. No I didn\'t. Forgive me, I am out of practice.']);
+    }
+  });
+  { const kings = ROOMS.gallery.spots.find(sp => sp.id === 'kings'), was = kings.look;
+    kings.look = s => { if (!flag(s, 'tobble_trust')) return was(s); const first = !flag(s, 'word_keeps'); set(s, 'word_keeps'); if (first) pts(s, 'wkeeps', 1); return say('You look at King Aldous as a man looks who has been told there is something to find. Painted on the ribbon the little princess is holding, small as a signature, are three words. A careful thumb has rubbed two of them away. The middle one is left: KEEPS.'); };
+    const chink = ROOMS.corridor.spots.find(sp => sp.id === 'chink'), peek = chink.look;
+    chink.look = s => { if (!flag(s, 'tobble_trust') || flag(s, 'word_faith')) return peek(s); set(s, 'word_faith'); pts(s, 'wfaith', 1); return say('You put your eye to the chink again, and this time you look where Tobble said: not at the desk, but at the back of the study door, where no visitor ever would.', 'Low down, in faded chalk, in the round hand of an old man pleased with his own cleverness, is one word: FAITH.'); }; }
+  ROOMS.gallery.spots.unshift({
+    id: 'armour', name: 'suit of armour', rect: [120, 92, 26, 62], at: [134, 158],
+    look: s => say(flag(s, 'kingswalk') ? 'The suit of armour stands a hand\'s breadth out from the wall. Behind it is a slot of darkness just wide enough for a king who has stopped eating puddings.' : 'A suit of plate armour on a stand, holding a halberd upright. It is empty. It still manages to look as if it is on duty.' + (flag(s, 'tobble_trust') ? ' Now that you know to look, the wall behind it has a seam.' : '')),
+    hand: s => flag(s, 'kingswalk') ? say('You pat the tin gentleman on the pauldron. He has done his duty.') : brink(s, 'armour', 'You take hold of the armour to shift it. Something inside the stand goes CLICK, and the halberd leans an inch toward your head.\n\nYou let go, very slowly. This is not a thing to be shoved. Somebody knows how it is meant to be asked.', 'You put your shoulder to the armour and heave. The halberd comes down like a judge\'s gavel.\n\nThe guards do not even need to draw. You have been stopped at the door by a gentleman with nobody in him.'),
+    talk: s => {
+      if (flag(s, 'kingswalk')) return say('You have said all it wanted to hear.');
+      if (!flag(s, 'tobble_trust')) return say(['rowan', 'Good day.'], 'The armour does not answer. You feel oddly as though it could, to the right remark.');
+      const w = WORDS(s), opts = [['wait', 'Say nothing yet.']];
+      if (w.length === 3) opts.unshift(['right', '"Tide keeps faith."'], ['wrong1', '"Faith keeps tide."'], ['wrong2', '"Keeps faith, tide."']);
+      else opts.unshift(['guess', 'Guess the rest.']);
+      return { say: [w.length === 3 ? 'You stand before the armour with three words in your head.' : 'You stand before the armour. You know ' + (w.length ? w.length + ' of the three words: ' + w.join(', ').toUpperCase() + '.' : 'none of the three words yet.')], choose: { id: 'password', prompt: 'Say to the armour...', options: opts } };
+    },
+    walk: s => flag(s, 'kingswalk') ? { say: ['You slide behind the armour and along the King\'s Walk, a passage one man wide that smells of dust and old pipe smoke. A panel at the far end opens on the back of a tapestry.'], go: { to: 'hall', x: 76, y: 184 } } : null
+  });
+  CHOICES.password = (s, o) => {
+    if (o === 'wait') return say('You hold your tongue. The armour holds its halberd.');
+    if (o !== 'right') return brink(s, 'password', 'You begin, and the visor turns a finger\'s width toward you with a squeal of rust, and you stop.\n\nTobble said not to get it wrong. Be sure of all three words, and the order a sentence would want.', 'You say it. It was not right. The halberd falls with the whole weight of the old King\'s sense of humour behind it.\n\nYou gave the wrong password to a suit of armour, and it took it personally.');
+    set(s, 'kingswalk'); pts(s, 'kingswalk', 6);
+    return say(['rowan', 'Tide keeps faith.'], 'For a moment, nothing. Then the armour rolls a hand\'s breadth forward on hidden wheels, as smooth as a drawer, and a seam in the wall behind it opens on the dark.', 'Down the gallery, Tobble has a sudden loud coughing fit. Both guards turn to glare at him. Neither sees a thing.');
+  };
+  { const doors = ROOMS.gallery.spots.find(sp => sp.id === 'doors'), was = doors.walk;
+    doors.walk = s => !has(s, 'tabard') && flag(s, 'kingswalk') ? say('Not that way, not dressed like this. The King\'s Walk behind the armour is your door.') : was(s); }
+  DEATHS.push(['a gentleman with nobody in him', 'Empty Suit'], ['and it took it personally', 'Wrong Password']);
+  // ---- 3. the drowned watch, who dance for a tune ----
+  ROOMS.drownedcourt.spots.unshift({
+    id: 'bones', name: 'the drowned watch', rect: [150, 112, 46, 46], at: [150, 180],
+    look: s => say(flag(s, 'bones_danced') ? 'Two skeleton sailors in the rags of striped shirts, looking, for skeletons, pleased with themselves.' : 'Two skeleton sailors in the rags of striped shirts stand at the foot of the table, frozen half in the step of a dance, as if the tune stopped a hundred years ago and they are still waiting for the next bar.'),
+    hand: () => say('You shake a hand that is all knuckles. It is a firm handshake, considering.'),
+    talk: s => say(['rowan', 'Good evening, gentlemen.'], flag(s, 'bones_danced') ? 'One of them knuckles his forehead to you, sailor fashion. It makes a noise like dice.' : 'They turn their skulls to you, and then away. They are waiting for something, and it is not conversation.'),
+    item: (s, i) => {
+      if (i !== 'whistle') return say('They look at it politely, with no eyes, and go back to their waiting.');
+      if (flag(s, 'bones_danced')) return say('You pipe another bar. They are up at once, and it is a full minute before you can get them to sit down again.');
+      set(s, 'bones_danced'); gain(s, 'bonekey'); pts(s, 'bones', 4);
+      return say('You put the Oracle\'s whistle to your lips and play the only thing you know all the way through, which is a hornpipe.', 'Two skulls come round. Then the drowned watch are dancing, heel and toe, elbows out, rattling like a cart of crockery, and all down the endless table the drowned begin to clap in time.', 'On the last turn something flies out from between one dancer\'s ribs and skitters across the floor to your boot. He bows, and waves it away: keep it. It is a key, carved from bone.');
+    }
+  });
+  { const chest = ROOMS.drownedcourt.spots.find(sp => sp.id === 'treasure'), was = chest.item;
+    chest.item = (s, i) => {
+      if (i !== 'bonekey') return was ? was(s, i) : null;
+      if (flag(s, 'chest_open')) return say('The sea chest is open and empty. You took the only thing in it worth carrying up.');
+      set(s, 'chest_open'); gain(s, 'locket'); pts(s, 'locket', 3);
+      return say('Among the spilled gold is one plain sea chest with a brass plate: WANDERING GULL. The bone key turns in it as if it had been waiting.', 'Inside there is no gold at all. There is a gown, gone to threads, and on top of it a small silver locket on a sea-green ribbon. You take the locket. Nobody stops you.');
+    };
+    const maren = ROOMS.drownedcourt.spots.find(sp => sp.id === 'maren'), mi = maren.item;
+    maren.item = (s, i) => {
+      if (i !== 'locket') return mi ? mi(s, i) : null;
+      if (flag(s, 'maren_knows')) return say(['maren', 'Elowen. Elowen. I am keeping hold of it this time.']);
+      set(s, 'maren_knows'); pts(s, 'keepsake', 3);
+      return say('You put the locket into her cold hands. She opens it with a thumbnail, without having to look for the catch.', ['maren', 'Copper. She had copper hair, and she would not keep her shoes on. E... Elowen. Her name is Elowen, and I am her mother, and I have been sitting at this table for ten years.'], 'She closes your fingers back over the locket.', ['maren', 'Carry it up. If I cannot follow, she will at least know I remembered.']);
+    };
+    const el = ROOMS.tower.spots.find(sp => sp.id === 'elowen'), ei = el.item;
+    el.item = (s, i) => {
+      if (i !== 'locket') return ei ? ei(s, i) : null;
+      if (flag(s, 'locket_given')) return say(['elowen', 'I have it safe.']);
+      set(s, 'locket_given'); pts(s, 'locketup', 2);
+      return say('You hold the locket up where she can see it.', ['elowen', 'That is my mother\'s. She was wearing it when... where did you GET that?'], ['rowan', 'From her. It is a long story, and it ends well.']);
+    }; }
+  Object.assign(ITEM_LINES, {
+    bonekey: { hand: 'You turn the bone key over. It is warm, which is the last thing you expected of it.', talk: 'You ask the key what it opens. Something that went down with a ship, you would guess.' },
+    locket: { hand: 'You open the locket. The curl of copper hair is as bright as the day it was cut.', talk: 'You read the two letters aloud. "E. M." Somebody\'s whole heart, in two scratches.' }
+  });
+  Object.assign(MISUSE, { bonekey: 'The bone key does not fit. It was cut for one lock, a long way down.', locket: 'You hold up the locket. It means nothing here. It means everything to two people.' });
+  Object.assign(APPRAISE, { bonekey: 'Whalebone. Sailor\'s work, and old. I\'d not ask where you got it and I\'d thank you not to tell me.', locket: 'Put that away. That\'s the Queen\'s locket, I sold her the ribbon myself. Lad, where have you BEEN?' });
+  ['tobble', 'bones', 'armour'].forEach(p => PEOPLE.add(p));
+  const threeHints = s => { const H = (q, nudge, answer) => ({ q, nudge, answer }), f = k => flag(s, k);
+    if (s.room === 'checker' && lureOn(s, 'cup_gone')) return H('Who left the silver cup?', 'Nobody on this island is your friend yet. Look before you drink.', 'Look at the cup, then use the Hand to pour it away.');
+    if (s.room === 'gallery' && !f('kingswalk')) { if (!f('tobble_trust')) return H('Who is the old jester?', 'He served the old King. He needs a reason to trust you.', 'Show Tobble your signet ring.'); if (WORDS(s).length < 3) return H('What are the three words?', 'Tobble has one. The King\'s portrait has one. The last is seen through a hole in a wall.', 'Ask Tobble about the words, look at the portraits here, and look through the chink in the Servants\' Hall.'); return H('How do I open the King\'s Walk?', 'Say the three words as a sentence.', 'Talk to the armour and say "Tide keeps faith."'); }
+    if (s.room === 'drownedcourt' && !f('bones_danced')) return H('What are the skeleton sailors waiting for?', 'They stopped in the middle of a dance. You carry something that plays.', 'Use the silver whistle on the drowned watch.');
+    if (s.room === 'drownedcourt' && has(s, 'bonekey') && !f('chest_open')) return H('What does the bone key open?', 'It came from a sailor. Sailors keep sea chests.', 'Use the bone key on the treasure.');
+    if (s.room === 'drownedcourt' && has(s, 'locket') && !f('maren_knows') && !f('maren_free')) return H('Who is the locket for?', 'There is a woman here who has lost a name.', 'Give the locket to Queen Maren.');
+    return null; };
+  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: s => threeHints(s) || deepHints(s), path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor, SPY, plateFor, RECIPE, DISGUISE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(this);

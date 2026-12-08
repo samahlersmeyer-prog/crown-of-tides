@@ -192,5 +192,8 @@ for (const s0 of [fresh(), (() => { const z = fresh(); toTower(z); return z; })(
   assert(texts.length >= 28, 'found only ' + texts.length + ' deaths');
   for (const x of texts) { const hits = G.DEATHS.filter(([k]) => x.includes(k)); assert.strictEqual(hits.length, 1, 'death needs exactly one title: ' + x.slice(0, 60)); used.add(hits[0][1]); }
   assert.strictEqual(used.size, G.DEATHS.length, 'unused death titles'); }
+// Every item needs a drawing: the bag draws each one, and a missing icon once locked it for good.
+{ const art = require('fs').readFileSync(__dirname + '/../js/art.js', 'utf8'), from = art.indexOf('const items = {');
+  for (const id of Object.keys(G.ITEMS)) assert(new RegExp('\\n    ' + id + ': c =>').test(art.slice(from)), 'no icon drawn for item: ' + id); }
 module.exports = { SOLUTION };
 if (require.main === module) console.log('walkthrough ok — long ending', s.score, 'of', G.MAX_SCORE, '| short ending', t.score);

@@ -126,6 +126,14 @@
   // view: 's' side (mirrored for left), 'f' toward the viewer, 'b' away. pose: reach, kneel or talk, held for a beat.
   const player = (c, x, y, frame, dir, sc = 1, view = 's', pose) => {
     const H = 36 * sc * 1.18 * 1.1;
+    if (pose && pose.includes(':')) {   // a death in motion: 'sink:0.4' and so on; k runs 0 to 1
+      const [kind, k0] = pose.split(':'), k = +k0, im = SPR.rowan_w5; if (!sprReady('rowan_w5')) return;
+      const W = im.naturalWidth * H / im.naturalHeight; c.save();
+      if (kind === 'sink') { c.beginPath(); c.rect(x - W, y - H * 1.2, W * 2, H * 1.2); c.clip(); c.drawImage(im, x - W / 2, y - H + H * k, W, H); c.restore(); c.strokeStyle = `rgba(255,255,255,${0.7 * (1 - k)})`; c.beginPath(); c.ellipse(x, y, W * (0.4 + k), 1.5 + k * 2, 0, 0, 7); c.stroke(); return; }
+      if (kind === 'drop') { c.globalAlpha = 1 - k * 0.6; c.translate(x, y + k * k * 220); c.rotate(k * 1.4); c.drawImage(im, -W / 2, -H, W, H); }
+      else { const sq = 1 - 0.92 * Math.min(1, k * 2.5); c.translate(x, y); c.scale(1 + (1 - sq) * 0.6, sq); c.drawImage(im, -W / 2, -H, W, H); }
+      c.restore(); return;
+    }
     if (pose && sprReady('rowan_' + pose)) return drawSprite(c, SPR['rowan_' + pose], x, y, H * ({ kneel: 0.75, down: 0.25 }[pose] || 1), dir < 0);
     const fb = 'rowan_' + view + (frame === 0 ? 0 : [1, 0, 2, 0][frame % 4]);
     if (view !== 's' && sprReady(fb)) return drawSprite(c, SPR[fb], x, y, H, false);

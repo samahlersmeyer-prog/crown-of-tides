@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const A = root.Art;
-  const NAMES = ['checker', 'thorngate', 'thorngarden', 'aerie', 'beach', 'cellar', 'cliffs', 'clockharbor', 'clocktower', 'corridor', 'docks', 'gallery', 'gearworks', 'hall', 'inn', 'kitchen', 'ledge', 'lighthouse', 'mistshore', 'mistwood', 'oracle', 'reef', 'sentbase', 'shop', 'square', 'study', 'tidepools', 'tower', 'tunnel', 'workshop', 'cine_mirror', 'cine_storm'];
+  const NAMES = ['stair', 'checker', 'thorngate', 'thorngarden', 'aerie', 'beach', 'cellar', 'cliffs', 'clockharbor', 'clocktower', 'corridor', 'docks', 'gallery', 'gearworks', 'hall', 'inn', 'kitchen', 'ledge', 'lighthouse', 'mistshore', 'mistwood', 'oracle', 'reef', 'sentbase', 'shop', 'square', 'study', 'tidepools', 'tower', 'tunnel', 'workshop', 'cine_mirror', 'cine_storm'];
   const IMG = {};
   NAMES.forEach(n => { const im = new Image(); im.src = 'assets/bg/' + n + '.jpg'; IMG[n] = im; });
   const ready = n => IMG[n] && IMG[n].complete && IMG[n].naturalWidth > 0;
@@ -16,7 +16,30 @@
   const gulls = (c, t, y, n = 3) => { c.strokeStyle = '#f6f6f6'; c.lineWidth = 1; for (let i = 0; i < n; i++) { const gx = (t * 10 + i * 110) % 380 - 30, gy = y + Math.sin(t * 0.8 + i) * 6 + i * 7, f = Math.sin(t * 6 + i) * 2; c.beginPath(); c.moveTo(gx - 4, gy - f); c.lineTo(gx, gy + 1); c.lineTo(gx + 4, gy - f); c.stroke(); } };
   const boat = (c, x, y, t) => { const b = Math.sin(t * 1.6) * 1; ell(c, 'rgba(10,10,30,.35)', x + 28, y + 14 + b, 34, 3); c.fillStyle = '#6a3a22'; c.beginPath(); c.moveTo(x, y + b); c.lineTo(x + 58, y + b); c.lineTo(x + 50, y + 13 + b); c.lineTo(x + 8, y + 13 + b); c.fill(); R(c, '#efe6d0', x + 1, y + b, 56, 2); R(c, '#4a2412', x + 4, y + 7 + b, 50, 1); R(c, '#5a3a22', x + 28, y - 34 + b, 2, 34); c.fillStyle = '#efe4c8'; c.beginPath(); c.moveTo(x + 30, y - 32 + b); c.lineTo(x + 50, y - 3 + b); c.lineTo(x + 30, y - 3 + b); c.fill(); };
 
+  // Carvings for the stepping stones of the Riddle Stair, drawn in the stone's own colours.
+  const CARVE = {
+    crown: (c, x, y) => { c.beginPath(); c.moveTo(x - 5, y + 3); c.lineTo(x - 5, y - 2); c.lineTo(x - 2.5, y + 0.5); c.lineTo(x, y - 3); c.lineTo(x + 2.5, y + 0.5); c.lineTo(x + 5, y - 2); c.lineTo(x + 5, y + 3); c.closePath(); c.stroke(); },
+    mist: (c, x, y) => { c.beginPath(); c.arc(x - 1, y, 3.5, Math.PI * 0.2, Math.PI * 1.9); c.stroke(); c.beginPath(); c.arc(x - 1, y, 1.4, Math.PI * 0.2, Math.PI * 1.6); c.stroke(); c.beginPath(); c.moveTo(x + 2, y + 2.5); c.lineTo(x + 6, y + 2.5); c.stroke(); },
+    gear: (c, x, y) => { c.beginPath(); c.arc(x, y, 3, 0, 7); c.stroke(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; c.beginPath(); c.moveTo(x + Math.cos(a) * 3, y + Math.sin(a) * 2.6); c.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 4.2); c.stroke(); } },
+    shell: (c, x, y) => { c.beginPath(); c.arc(x, y + 2, 5, Math.PI, 0); c.closePath(); c.stroke(); for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(x, y + 2); c.lineTo(x + i * 3, y - 2.4); c.stroke(); } },
+    gull: (c, x, y) => { c.beginPath(); c.moveTo(x - 6, y - 1); c.quadraticCurveTo(x - 3, y - 4, x, y); c.quadraticCurveTo(x + 3, y - 4, x + 6, y - 1); c.stroke(); },
+    crab: (c, x, y) => { c.beginPath(); c.ellipse(x, y + 0.5, 3.6, 2.2, 0, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x - 3, y - 1); c.lineTo(x - 6, y - 3); c.moveTo(x + 3, y - 1); c.lineTo(x + 6, y - 3); c.moveTo(x - 3, y + 2); c.lineTo(x - 5.5, y + 3.5); c.moveTo(x + 3, y + 2); c.lineTo(x + 5.5, y + 3.5); c.stroke(); },
+    fish: (c, x, y) => { c.beginPath(); c.ellipse(x - 1, y, 4, 2, 0, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x + 3, y); c.lineTo(x + 6, y - 2.5); c.lineTo(x + 6, y + 2.5); c.closePath(); c.stroke(); }
+  };
+  const STONES = [[121, 131], [154, 127], [185, 122], [214, 117]];
   const OVER = {
+    stair: { over(c, s, t) {
+      const v = root.Game.stairView(s);
+      c.save(); c.lineWidth = 1; c.lineJoin = 'round';
+      v.stones.forEach((k, i) => { if (!k) return; const [x, y] = STONES[i];
+        for (const [dx, dy, col] of [[0.6, 0.6, 'rgba(255,240,210,.55)'], [0, 0, '#3a2a1e']]) {
+          c.strokeStyle = c.fillStyle = col;
+          if (CARVE[k]) CARVE[k](c, x + dx, y + dy); else { c.font = 'bold 8px Georgia, serif'; c.textAlign = 'center'; c.fillText(k, x + dx, y + 3 + dy); }
+        } });
+      // the tablet: a few cut lines, so it reads as an inscription from across the gap
+      c.strokeStyle = 'rgba(58,42,30,.7)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(170, 40 + i * 7); c.lineTo(202 - (i === 4 ? 12 : i % 2 * 5), 40 + i * 7); c.stroke(); }
+      c.restore(); gulls(c, t, 70, 2);
+    } },
     beach: { over(c, s, t) {
       gulls(c, t, 40);
       if (!s.flags.ring_taken) sparkle(c, 74, 128, t);

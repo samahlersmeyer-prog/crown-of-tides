@@ -40,7 +40,7 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Garden of living plants, swamp with talking oddities | Item sources for the spells | None | Missing |
 | Beast's island: deadly pond, trapped gate, hedge | Three barriers, each needs a tool from elsewhere | Isle of Thorns: stone archer (shield), guarded roses (shears, his leave) | Have |
 | The Beast and the servant girl | Break a curse by bringing the right person; reward is a mirror | Lord Briar and Wren; reward is the Champion's crest, a second way to win the captain | Have |
-| Mountain island: five-stage logic climb | Guidebook puzzles, climbed on screen | Riddle Stair: liar riddle plus three landings, as choice screens | Part |
+| Mountain island: five-stage logic climb | Guidebook puzzles, climbed on screen | Riddle Stair: liar riddle plus three landings you stand on, each with carved stepping stones and a tablet | Have |
 | Labyrinth with a tile trap and a bull-headed guardian | Maze, dark rooms, a rescue | The Warren: three-fork maze from a rhyme | Part |
 | Winged rulers and an oracle on the summit | Story turn: you are judged, then helped | Oracle on the Isle of Mists; roc and chick at the summit | Part |
 | Hidden island of druids, rain ritual, a night-mare to ride | Reached only late; needs a spell; gateway to the underworld | Isle of Mists exists, with none of this | Missing |

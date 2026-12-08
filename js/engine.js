@@ -242,6 +242,7 @@
   });
 
   const DESC = {
+    stair: 'A landing on the Riddle Stair. A gap, four stepping stones, a carved tablet, and a long way down.',
     checker: 'A beach that turns into a chessboard: red and white marble, two thrones, and hedges clipped into knights and rooks.',
     thorngate: 'A sandy path up to an iron gate in a rose-covered wall, watched by a stone archer.',
     thorngarden: 'A walled garden gone to autumn: a cracked fountain, a thorn hedge, and one bush of frosted white roses.',

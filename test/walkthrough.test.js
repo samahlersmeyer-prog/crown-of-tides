@@ -48,11 +48,11 @@ function toTower(s) {
   const r = play(s, [['granite', 'talk'], ['@choose', 'ask_granite', 'other']]);
   const said = r.say[0][1].includes('LEFT') ? 'left' : 'right';
   // above the sentinels: three landings, each with its own puzzle for this game
-  let up = play(s, [[said === 'left' ? 'right' : 'left', 'walk']]);
-  for (const id of ['land1', 'land2', 'land3']) { assert.strictEqual(up.choose && up.choose.id, id, 'expected ' + id); up = step(s, ['@choose', id, G.answer(s, id)]); }
+  play(s, [[said === 'left' ? 'right' : 'left', 'walk']]);
+  for (const id of ['land1', 'land2', 'land3']) { assert.strictEqual(s.room, 'stair'); assert.strictEqual(G.stairView(s).id, id); play(s, [[G.stoneFor(s), 'walk']]); }
   recording = was;
-  // the sentinel riddle and the landings depend on the game's random layout, so the solver gets them as a function
-  if (recording) SOLUTION.push(['sentbase', (st, attempt) => attempt(st, c => G.act(c, c.flags.safe, 'walk'), ch => G.answer(st, ch.id))]);
+  // the sentinel riddle and the landings depend on the game's random layout, so the solver gets them as functions
+  if (recording) { SOLUTION.push(['sentbase', (st, attempt) => attempt(st, c => G.act(c, c.flags.safe, 'walk'))]); for (let i = 0; i < 3; i++) SOLUTION.push(['stair', (st, attempt) => { if (st.room === 'stair') attempt(st, c => G.act(c, G.stoneFor(c), 'walk')); }]); }
   assert.strictEqual(s.room, 'ledge');
   assert(!play(s, [['up', 'walk']]).go, 'the goat should block the ledge');
   play(s, [['goat', 'item', 'bun'], ['up', 'walk'],
@@ -114,22 +114,22 @@ for (const liar of ['granite', 'basalt']) for (const safe of ['left', 'right']) 
 // The Riddle Stair and the Warren: every random layout is solvable, a wrong answer warns before it kills, and a wrong turn only costs a walk.
 for (let lore = 0; lore < 3; lore++) for (let steps = 0; steps < 3; steps++) for (let count = 0; count < 3; count++) {
   const u = G.newState(); u.room = 'sentbase'; Object.assign(u.flags, { lore, steps, count });
-  let r = G.act(u, u.flags.safe, 'walk');
+  let r = G.act(u, u.flags.safe, 'walk'); assert.strictEqual(r.go.to, 'stair'); G.enter(u, r.go);
   for (const id of ['land1', 'land2', 'land3']) {
-    assert.strictEqual(r.choose.id, id);
-    const right = G.answer(u, id), ids = r.choose.options.map(o => o[0]);
-    assert(ids.includes(right) && ids.includes('down'), `${id}: answer ${right} must be on offer`);
+    assert.strictEqual(G.stairView(u).id, id);
+    const right = G.answer(u, id), ids = G.stairView(u).stones.map(x => x || 'bare');
+    assert(ids.includes(right) && G.findSpot(u, 'down'), `${id}: answer ${right} must be on a stone`);
     if (id === 'land2') {   // exactly one carving is honest when the answer step holds, and never for the other two
       const B = ['gull', 'crab', 'fish'], [x, y] = [B[steps], B[(steps + 1) % 3]];
       const honest = safe => [safe === x, safe !== y, safe !== x].filter(Boolean).length;
       assert.deepStrictEqual(B.filter(b => honest(b) === 1), [right]);
     }
-    const v = JSON.parse(JSON.stringify(u)), wrong = ids.find(o => o !== right && o !== 'down');
-    const w1 = G.choose(v, id, wrong); assert(w1.say && !w1.die && w1.choose.id === id, 'first wrong step should warn and ask again');
-    assert(G.choose(v, id, wrong).die, 'second wrong step should kill');
-    r = G.choose(u, id, right);
+    const v = JSON.parse(JSON.stringify(u)), wrong = 'stone' + (ids.findIndex(o => o !== right) + 1);
+    const w1 = G.act(v, wrong, 'walk'); assert(w1.say && !w1.die && !w1.go && v.room === 'stair', 'first wrong stone should warn and leave you on the landing');
+    assert(G.act(v, wrong, 'walk').die, 'second wrong stone should kill');
+    r = G.act(u, G.stoneFor(u), 'walk'); assert(r.go, 'the right stone should carry you on'); G.enter(u, r.go);
   }
-  assert(r.go && r.go.to === 'ledge');
+  assert.strictEqual(u.room, 'ledge'); u.room = 'sentbase';
   assert(G.act(u, u.flags.safe, 'walk').go, 'a solved stair lets you straight up');
 }
 for (let route = 0; route < 6; route++) {

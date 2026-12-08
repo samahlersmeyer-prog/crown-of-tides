@@ -42,6 +42,7 @@
     compass: { name: 'Magic map', desc: 'Hester\'s magic map of the Tidewater Isles. The ink moves with the tides, and the little compass rose always points the way home. Touch an island on it, outdoors, and the map carries you there.' },
     feather: { name: 'Feather of Dawn', desc: 'A long golden feather from the roc of the Sentinel Isle. It glows like the first minute of morning. Old stories say dawn breaks any spell cast in the dark.' },
     mirror: { name: 'Mirror shell', desc: 'A shell polished to a perfect mirror by the mer-queen Nerissa. "What is cast at you," she said, "send home."' },
+    guide: { name: 'Traveller\'s Guide', desc: 'A TRAVELLER\'S GUIDE TO THE TIDEWATER ISLES. "The Isle of Mists: home of the Oracle. Do not follow the lights. The Isle of Clocks: home of the Clockmakers, whose forge-fire never dies. Sentinel Isle: two stone guardians, one of whom always lies. The Coral Strand: where the mer-folk answer only to music."\n\nOn the back, in faded ink: "SMUGGLERS\' SIGNS. Every isle has its mark: a crown for the Crown, a curl of mist for the Mists, a gear for the Clocks, a spire for the Sentinels, a shell for the Strand."' },
     letter: { name: "Varrick's letter", desc: 'A letter from Varrick\'s desk, in his own hand: "The old king sleeps in the tower and will not wake. The true will is ash. My copy names me regent and Elowen\'s husband. The scribe has been paid. Burn this." He did not burn it.' }
   };
 
@@ -168,6 +169,7 @@
 
   // Bram appraises anything you bring him, and his opinions are clues.
   const APPRAISE = {
+    guide: 'That\'s my own pamphlet, lad. Mind the back page. Smugglers cut those signs all over these isles.',
     conch: 'Pretty, but I\'ve got a hundred of those. Now, the Oracle out on the Isle of Mists listens to shells. Says the sea tells her things.',
     ring: 'Keep that, lad. A crest like that might open doors someday. Or at least open a princess\'s eyes.',
     fish: 'I deal in treasures, not lunch. Though I\'ve heard rocs go mad for silver fish.',
@@ -353,7 +355,7 @@
             return say(['bram', APPRAISE[i] || 'Not much call for that, I\'m afraid.']);
           }
         },
-        { id: 'book', name: 'guidebook', rect: [190, 106, 22, 12], at: [170, 180], look: () => say('A battered pamphlet on the counter: "A TRAVELLER\'S GUIDE TO THE TIDEWATER ISLES."', '"The Isle of Mists: home of the Oracle. Do not follow the lights. The Isle of Clocks: home of the Clockmakers, whose forge-fire never dies. Sentinel Isle: two stone guardians, one of whom always lies. The Coral Strand: where the mer-folk answer only to music."', 'On the back, in faded ink: "SMUGGLERS\' SIGNS. Every isle has its mark, cut wherever smugglers have been: a crown for the Crown, a curl of mist for the Mists, a gear for the Clocks, a spire for the Sentinels, a shell for the Strand."'), hand: () => say(['bram', 'That\'s the shop copy. Read, don\'t take.']) },
+        { id: 'book', name: 'guidebook', rect: [190, 106, 22, 12], at: [170, 180], look: () => say('A battered pamphlet on the counter: "A TRAVELLER\'S GUIDE TO THE TIDEWATER ISLES."', '"The Isle of Mists: home of the Oracle. Do not follow the lights. The Isle of Clocks: home of the Clockmakers, whose forge-fire never dies. Sentinel Isle: two stone guardians, one of whom always lies. The Coral Strand: where the mer-folk answer only to music."', 'On the back, in faded ink: "SMUGGLERS\' SIGNS. Every isle has its mark, cut wherever smugglers have been: a crown for the Crown, a curl of mist for the Mists, a gear for the Clocks, a spire for the Sentinels, a shell for the Strand."'), hand: s => { if (has(s, 'guide')) return say(['bram', 'One each, lad. I\'m not made of pamphlets.']); gain(s, 'guide'); return say(['bram', 'Go on, take one. I\'ve a crate of them in the back and nobody on this island can read a map.'], 'You pocket a copy of the Traveller\'s Guide.'); } },
         { id: 'shelf', name: 'shelves', rect: [80, 20, 140, 100], look: () => say('Ship in a bottle. Shrunken coconut. A mermaid\'s comb, price on request. A sign: "YOU BREAK IT, YOU SWIM FOR IT."'), hand: () => say('Bram clears his throat meaningfully.') },
         { id: 'fish', name: 'stuffed fish', rect: [240, 20, 72, 32], look: () => say('It stares at you with glassy disapproval. You stare back. You lose.') }
       ]
@@ -1138,7 +1140,7 @@
         if (!r.die) r.choose = landing(s);
         return r;
       }
-      set(s, id); pts(s, id, 3);
+      set(s, id); pts(s, id, 3); delete s.flags.warn_landing;   // each landing gets its own warning
       if (id === 'land3') return { say: [LAND_WIN[id], 'Above you the stair narrows to a ledge. Something up there is chewing.'], go: LEDGE };
       return { say: [LAND_WIN[id]], choose: landing(s) };
     };
@@ -1232,6 +1234,7 @@
     parchment: { hand: 'You smooth the parchment flat. One sheet. Whatever you write had better be worth it.', talk: 'You try out a first line aloud: "Dear Princess, you don\'t know me." You decide to keep working on it.' },
     reply: { hand: 'You unfold Elowen\'s letter and read it again. The ink is smudged in one corner, as if she wrote it in a hurry, or in the dark.', talk: 'You read her letter under your breath. "Girls in towers notice things," Hester said. This one noticed a great deal.' },
     ribbon: { hand: 'You wind the ribbon round your fingers. Sea-green silk, and a trace of roses. You put it away carefully.', talk: ['rowan', 'Hold on a little longer. I\'m coming.'] },
+    guide: { hand: 'You flip through the guide. It is short on maps and long on warnings. The back page has the smugglers\' signs.', talk: 'You read the guide aloud in a tour leader\'s voice. "And on your left, certain death." It is that sort of archipelago.' },
     letter: { talk: 'You read Varrick\'s letter in a villain\'s voice. It needs no help. "Burn this," it ends. He really should have.' }
   };
   const COMBOS = {
@@ -1305,8 +1308,8 @@
       if (f('note_sent')) return H('Where is Elowen\'s answer?', 'Gulls hate being watched.', 'Visit another island, then come back up to the lighthouse.');
     }
     if (!f('pts_aerie')) {
-      if (!f('pts_sentq') && s.room !== 'ledge') return H('How do I get past the sentinels?', 'Ask a question whose answer is a lie either way.', 'Ask either sentinel what the OTHER one would say. Then climb the opposite stair.');
-      if (!f('land1') && s.room !== 'ledge') return H('What is the first landing asking?', 'Every isle has a smugglers\' sign. There is a pamphlet on Bram\'s counter; read the back of it.', 'Pick the stepping stone with ' + { gear: 'a gear (the Isle of Clocks, where the forge-fire never dies)', mist: 'a curl of mist (the Isle of Mists, where you must not follow the lights)', shell: 'a shell (the Coral Strand, where the mer-folk answer only to music)' }[answer(s, 'land1')] + '.');
+      if (!f('pts_sentq') && !f('land1') && !f('warn_landing') && s.room !== 'ledge') return H('How do I get past the sentinels?', 'Ask a question whose answer is a lie either way.', 'Ask either sentinel what the OTHER one would say. Then climb the opposite stair.');
+      if (!f('land1') && s.room !== 'ledge') return H('What is the first landing asking?', 'Every isle has a smugglers\' sign. There is a pamphlet on Bram\'s counter; read the back of it.', (h('guide') ? '' : 'Bram will give you a copy of his guide if you use the Hand on it. ') + 'Pick the stepping stone with ' + { gear: 'a gear (the Isle of Clocks, where the forge-fire never dies)', mist: 'a curl of mist (the Isle of Mists, where you must not follow the lights)', shell: 'a shell (the Coral Strand, where the mer-folk answer only to music)' }[answer(s, 'land1')] + '.');
       if (!f('land2') && s.room !== 'ledge') return H('Which step on the second landing?', 'Only one carving tells the truth. Try each step as the safe one and count how many are telling the truth.', 'Take the ' + answer(s, 'land2') + ' step. It says it will NOT hold you, and it is lying, so it will.');
       if (!f('land3') && s.room !== 'ledge') return H('Which number on the third landing?', 'Look at how much bigger each number is than the one before.', 'The gaps grow by one each time. Step on ' + answer(s, 'land3') + '.');
       if (!f('goat')) return H('How do I get past the goat?', 'The goat has standards, and they involve pastry.', 'Give Marla\'s sweet bun to the goat.');
@@ -1414,12 +1417,12 @@
     'shop.shelf': { talk: 'You greet the shrunken coconut. It keeps its opinions to itself.' },
     'shop.fish': { hand: 'You reach for the stuffed fish. Bram clears his throat. The sign about breaking and buying was written for people like you.', talk: 'You ask the stuffed fish how it ended up here. Its expression says: slowly, and against its will.' },
     'docks.west': { look: 'The cobbled road climbs west back to the village square.', hand: 'You can\'t take the road. You can only take it somewhere.', talk: 'The road is busy being a road.' },
-    'docks.shore': { look: 'A shore path runs south over the rocks to the lighthouse. It stands dark, which is the whole trouble.', hand: 'The rocks are wet and uninterested in being held.', talk: 'You ask the path if the lighthouse keeper is in. Paths don\'t gossip.' },
+    'docks.shore': { look: s => flag(s, 'lit') ? 'A shore path runs south over the rocks to the lighthouse. Its beam sweeps the water again, and the gulls are furious about it.' : 'A shore path runs south over the rocks to the lighthouse. It stands dark, which is the whole trouble.', hand: 'The rocks are wet and uninterested in being held.', talk: 'You ask the path if the lighthouse keeper is in. Paths don\'t gossip.' },
     'docks.nell': { hand: ['nell', 'Hands to yourself, sailor. I\'ve thrown bigger men than you off this pier.'] },
     'docks.boat': { talk: 'You wish the ferry a good morning. It creaks. Boats are mostly made of creaks.' },
     'docks.sea': { hand: 'You trail your fingers in the harbor. Cold, oily and full of fish heads. You dry your hand on your cloak.', talk: 'You ask the sea for your ship back. It laps at the pilings and says nothing. Guilty.' },
     'lighthouse.down': { look: 'One hundred and twelve steps down. You counted on the way up, between gasps.', hand: 'The stairs can\'t come with you. Hester would notice.', talk: 'You curse the stairs under your breath. Hester says, "They can\'t hear you. I can."' },
-    'lighthouse.lamp': { talk: 'You whisper encouragement to the lamp. It stays cold. Lamps want fire, not kind words.' },
+    'lighthouse.lamp': { talk: s => flag(s, 'lit') ? 'You tell the lamp it looks magnificent. You have to say it with your eyes shut.' : 'You whisper encouragement to the lamp. It stays cold. Lamps want fire, not kind words.' },
     'lighthouse.window': { hand: 'You wipe a patch of salt off the glass with your sleeve. The view improves. Your sleeve does not.', talk: 'You fog the glass with your breath and draw a small stag in it. Hester pretends not to see.' },
     'mistshore.boat': { talk: 'You tell the boat you\'ll be right back. On this island, that sounds less sure than you meant it to.' },
     'mistshore.west': { look: 'A path slips west between dripping trees and is swallowed by the mist. It does not look lonely. It looks occupied.', hand: 'You reach into the mist. Something cold brushes your fingers. You take your hand back and count them.', talk: 'You call "Hello?" into the wood. A long way in, something calls "Hello?" back. Not in your voice.' },
@@ -1427,18 +1430,18 @@
     'mistshore.glowcaps': { talk: 'You ask the mushrooms to glow a bit brighter. They are already doing their best.' },
     'oracle.out': { look: 'Grey daylight at the grotto mouth, and the sound of the sea being patient.', hand: 'Daylight can\'t be carried. That\'s what lanterns are for.', talk: 'You announce that you\'re leaving. The Oracle already knew.' },
     'oracle.pool': { talk: 'You ask the pool a question. It shows you your own face, looking foolish. An honest answer, if not a kind one.' },
-    'clockharbor.boat': { talk: 'You tell your boat the time. It is still wrong; nothing here has ticked in weeks.' },
-    'clockharbor.tower': { hand: 'You push the tower door. It swings a little further. It was already open. Walk in.', talk: 'You shout the time up at the clock, to be helpful. It stays at one minute to noon. Stubborn.' },
-    'clockharbor.clockface': { hand: 'The clock face is forty feet up. You\'d need longer arms or a shorter tower.', talk: '"Tick," you suggest. Nothing. "Tock?" Still nothing.' },
+    'clockharbor.boat': { talk: s => flag(s, 'clock') ? 'You tell your boat the time. For once on this island, you are right.' : 'You tell your boat the time. It is still wrong; nothing here has ticked in weeks.' },
+    'clockharbor.tower': { hand: 'You push the tower door. It swings a little further. It was already open. Walk in.', talk: s => flag(s, 'clock') ? 'You call a thank-you up at the clock. It chimes. It was going to chime anyway, but you take it personally.' : 'You shout the time up at the clock, to be helpful. It stays at one minute to noon. Stubborn.' },
+    'clockharbor.clockface': { hand: 'The clock face is forty feet up. You\'d need longer arms or a shorter tower.', talk: s => flag(s, 'clock') ? 'You ask the clock the time. It tells you, loudly, on the quarter hour, whether you ask or not.' : '"Tick," you suggest. Nothing. "Tock?" Still nothing.' },
     'clockharbor.workshop': { hand: 'You knock loudly, as instructed. From somewhere under something, a voice calls, "It\'s OPEN!"', talk: 'You shout through the keyhole. Something inside falls over.' },
-    'clockharbor.folk': { hand: 'You give the baker a gentle poke. She is as solid as a statue and slightly floury. You feel rude.', talk: 'You say good morning to the baker. She has been about to answer for six weeks.' },
+    'clockharbor.folk': { hand: s => flag(s, 'clock') ? 'You offer the baker a hand with the dough. She slaps it away, cheerfully. She is six weeks behind on bread.' : 'You give the baker a gentle poke. She is as solid as a statue and slightly floury. You feel rude.', talk: s => flag(s, 'clock') ? 'You say good morning. The baker says it back at last, and adds that it is nearly afternoon.' : 'You say good morning to the baker. She has been about to answer for six weeks.' },
     'workshop.door': { look: 'The round front door, hung on a hinge Pim invented. It opens in three directions.', hand: 'You try the clever hinge. It opens the wrong way first. Pim says that\'s a feature.', talk: 'You thank the door. Pim looks pleased; he thinks his inventions deserve it.' },
     'workshop.back': { look: 'A back door, warm to the touch. Beyond it you hear a slow, heavy clanking.', hand: 'The door is warm and unlocked. Walk through; it won\'t carry you.', talk: 'You call through the door. A deep clank answers. It might be a hello.' },
     'workshop.bench': { talk: 'You greet the teapot with legs. It takes one step away from you. Sensible teapot.' },
     'clocktower.out': { look: 'The tower door, and the frozen harbor beyond it.', hand: 'The door is fine where it is.', talk: 'Your voice rings off every gear in the tower. Impressive. Pointless, but impressive.' },
-    'clocktower.gear': { talk: 'You ask the great gear, very politely, to turn. Politeness has never once freed a seized gear.' },
+    'clocktower.gear': { talk: s => flag(s, 'clock') ? 'You congratulate the great gear. It turns on, smooth and smug.' : 'You ask the great gear, very politely, to turn. Politeness has never once freed a seized gear.' },
     'clocktower.gears': { hand: 'You put a hand on a small gear and push. It pushes back with the weight of the whole tower behind it. You lose.', talk: 'You count the gears aloud and give up at sixty. They don\'t mind.' },
-    'clocktower.pendulum': { hand: 'You give the pendulum a shove. It swings once, sighs and hangs still again. The trouble is higher up.', talk: 'You say "tick" for it. It appreciates the gesture and does nothing.' },
+    'clocktower.pendulum': { hand: s => flag(s, 'clock') ? 'You hold a hand near the pendulum. It swings past with a deep whoosh, the weight of a cart behind it. You keep the hand.' : 'You give the pendulum a shove. It swings once, sighs and hangs still again. The trouble is higher up.', talk: s => flag(s, 'clock') ? 'You say "tick" in time with it. It says "TOCK". You are a duet.' : 'You say "tick" for it. It appreciates the gesture and does nothing.' },
     'sentbase.boat': { talk: 'You tell the boat to wait here. It was going to anyway.' },
     'sentbase.left': { talk: 'You ask the left stair if it is safe. Stairs don\'t answer. The statues do, and one of them lies.' },
     'sentbase.right': { talk: 'You ask the right stair if it is safe. Wrong thing to ask. Try something with a face.' },
@@ -1461,7 +1464,7 @@
     'mistwood.trees': { hand: 'You touch the bark. It is damp and cold, and for a moment you could swear it leaned toward your hand.', talk: 'You ask the trees the way out. One of them creaks. You choose to believe that was the wind.' },
     'mistwood.stinkhorn': { talk: 'You open your mouth to speak to the stinkhorn and regret breathing in.' },
     'gearworks.west': { look: 'The door back to Pim\'s workshop. It looks cool and quiet in there.', hand: 'The latch is warm. Everything in here is warm.', talk: 'You shout to Pim through the door. He shouts back something about sprockets.' },
-    'gearworks.forge': { talk: 'You ask the forge to light itself. It has been asked before, by better tinkers than you.' },
+    'gearworks.forge': { talk: s => flag(s, 'clock') ? 'You thank the forge. It roars. Anvil nods, as if the two of them had discussed you.' : 'You ask the forge to light itself. It has been asked before, by better tinkers than you.' },
     'gearworks.bellows': { hand: 'You lean on the bellows handle with all your weight. It moves an inch. Anvil does this all day with one hand.', talk: 'You say "puff" to the bellows. Anvil turns his great head and looks at you for a long moment.' },
     'ledge.down': { look: 'The stair down to the foot of the spire. It looks longer than it did coming up.', hand: 'You hold the rock wall. Wise. The other side of the stair is sky.', talk: 'You tell the stair it is very steep. It knows.' },
     'ledge.up': { hand: 'You test the first step with your hand. Solid. The steps are fine; the trouble is whatever is standing on them.', talk: 'You call up the stair. A long way above, something large shifts in its nest.' },
@@ -1473,7 +1476,7 @@
     'tidepools.arch': { hand: 'You lay a palm on the arch as a wave booms through. You feel it in your teeth.', talk: 'You shout under the arch. The echo is so good you do it twice more.' },
     'corridor.down': { look: 'The stairs back down to the cellar, and the guard who is so good at sleeping.', hand: 'The stairs are part of the castle. Stealing a castle takes more planning.', talk: 'You whisper down the stairs. A snore whispers back.' },
     'corridor.kitchen': { hand: 'You push the kitchen door. It swings easily on greased hinges; cooks have their hands full.', talk: 'You call "Hello?" at the door. Inside, someone yells, "If that\'s the pastry boy, you\'re LATE!"' },
-    'corridor.study': { hand: 'You rattle the silver lock. It doesn\'t give. Behind you, something large stops breathing in order to listen.', talk: 'You knock. As promised on the brass plate, you regret it at once, though nothing happens.' },
+    'corridor.study': { hand: s => flag(s, 'hound') ? 'You try the silver lock. It is a good lock. It wants its own key, and the hound is past caring who has it.' : 'You rattle the silver lock. It doesn\'t give. Behind you, something large stops breathing in order to listen.', talk: 'You knock. As promised on the brass plate, you regret it at once, though nothing happens.' },
     'corridor.arch': { look: 'An archway into a long gallery. Portraits of dead kings line it, all looking down their noses.', hand: 'The arch is holding up the ceiling. Leave it to its work.', talk: 'Your whisper runs down the gallery and comes back sounding guilty.' },
     'kitchen.out': { look: 'The door back to the servants\' hall.', hand: 'The door swings both ways, so that cooks can kick it open. Walk through.', talk: 'You say "Coming through!" the way servants do. Nobody looks up. Perfect.' },
     'kitchen.cake': { talk: 'You tell the little sugar Varrick what you think of him. Bertha, behind you, says, "Hear, hear."' },
@@ -1481,7 +1484,7 @@
     'kitchen.pots': { hand: 'You lift a lid. Soup. You put the lid back. Bertha is watching you over her shoulder.', talk: 'You say "Looks delicious" to a pot. A kitchen maid giggles and is glared at.' },
     'study.out': { look: 'The black door, from the inside. It is no friendlier.', hand: 'The door opens from this side without a key. Varrick only worries about people getting in.', talk: 'You listen at the door instead of talking to it. Wise. The hall outside is quiet.' },
     'study.desk': { talk: 'You ask the desk what it knows. Desks keep secrets until somebody opens their drawers.' },
-    'study.books': { hand: 'You pull out "On Persuasion." It purrs. You push it back and wipe your hand on your tabard.', talk: 'You read a title aloud and the candles dip. You stop reading titles aloud.' },
+    'study.books': { hand: 'You pull out "On Persuasion." It purrs. You push it back and wipe your hand on your cloak.', talk: 'You read a title aloud and the candles dip. You stop reading titles aloud.' },
     'study.portrait': { hand: 'You straighten the portrait. It was already straight. You only wanted to check he wasn\'t behind it.', talk: 'You tell the portrait it will never wear that crown. The painted eyes follow you. Probably the light.' },
     'gallery.back': { look: 'The archway back to the servants\' hall.', hand: 'The arch has stood for five hundred years without your help.', talk: 'Your voice carries horribly in here. You say nothing further.' },
     'gallery.doors': { hand: 'You ease a door open an inch. Wedding music, lilies, and a great many guards. You ease it shut.', talk: 'You clear your throat at the doors. On the far side, a herald clears his, louder.' },
@@ -1494,7 +1497,7 @@
     'cellar.back': { look: 'The low mouth of the smugglers\' tunnel, hidden behind the barrels.', hand: 'You run a hand round the opening. Well made. Smugglers take pride in their doors.', talk: 'You say nothing, very quietly. The guard snores on.' },
     'cellar.stairs': { look: 'Stone stairs up into the castle proper. Torchlight flickers at the top.', hand: 'The stairs stay where they are.', talk: 'You whisper "up we go." The guard mumbles, "five more minutes."' },
     'cellar.barrels': { talk: 'You ask a barrel what vintage it is. It gurgles. A good year, then.' },
-    'cellar.stone': { talk: 'You whisper "open sesame" at the stone. That is a different story. This one wants fingers.' },
+    'cellar.stone': { talk: 'You whisper a few friendly words to the stone. Stones are patient listeners. This one wants fingers, though.' },
     'cellar.keys': { talk: 'You ask the keys, in a whisper, to come quietly. Keys never come quietly. That is the whole difficulty.' },
     'hall.down': { look: 'The great doors back to the gallery. A long way to run, if it comes to running.', hand: 'You keep a hand near the door. It is good to know where the door is.', talk: 'You mutter "steady now" to yourself. A guest in a feathered hat says "Quite."' },
     'hall.orla': { hand: 'You reach for the captain\'s arm. Her hand is on her sword hilt before yours has moved an inch. You bow instead.' },
@@ -1503,6 +1506,11 @@
     'tower.crab': { talk: 'You ask the crab how it feels. He clicks both claws. It is the rudest thing a crab can say, and you still enjoy it.' },
     'tower.book': { talk: 'You read half a line of the spellbook aloud and your tongue goes numb. You close your mouth. Then, to be safe, the book.' }
   };
+  // People and creatures are never "it": a wrong item offered to one of them gets a polite refusal instead.
+  const PEOPLE = new Set(['bram', 'marla', 'fennick', 'nell', 'sibyl', 'oracle', 'hester', 'nerissa', 'bertha', 'pim', 'fishmonger', 'guards', 'guard', 'roc', 'chick', 'anvil', 'raven', 'elowen', 'varrick', 'king', 'orla', 'goat', 'goatrock', 'hound', 'weft', 'octopus', 'granite', 'basalt', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'crab', 'folk', 'patrons']);
+  const cap = x => x[0].toUpperCase() + x.slice(1);
+  const NOPE = [(w, i) => `You hold out the ${i}. ${cap(w)} looks at it, then at you, and waits for an explanation you don't have.`, (w, i) => `You offer the ${i}. ${cap(w)} has no use for it, and makes that clear without a word.`, (w, i) => `The ${i} does not impress ${w}. You put it away with what dignity you can.`, (w, i) => `You show ${w} the ${i}. Wrong gift, wrong moment, possibly both.`];
+  const notForYou = (sp, item) => { const w = /^[A-Z]/.test(sp.name) ? sp.name : 'the ' + sp.name.replace(/^the /, ''); return NOPE[(sp.id.length + item.length) % NOPE.length](w, ITEMS[item].name.toLowerCase()); };
   // Clicking an item on the wrong thing: each item refuses in its own way.
   const MISUSE = {
     ring: 'You show off your signet ring. It is admired by nobody.',
@@ -1532,6 +1540,7 @@
     fish: 'You offer the fish. It is not hungry, or not for fish.',
     feather: 'The feather glows on, unbothered. Whatever that is, it isn\'t under a spell.',
     mirror: 'The mirror shell shows it its own reflection. It had no idea. It has no opinion either.',
+    guide: 'You look it up in the guide. The guide has nothing to say about that.',
     letter: 'You keep Varrick\'s letter folded. It is evidence, and you only get to show it once.'
   };
   const DEFAULTS = {
@@ -1544,10 +1553,14 @@
   const spotsIn = (s, room) => ROOMS[room].spots.filter(sp => !(sp.gone && sp.gone(s)));
   const findSpot = (s, id) => spotsIn(s, s.room).find(sp => sp.id === id);
   // Smallest spot under the point wins, so small objects beat big backgrounds.
-  const hitSpot = (s, x, y) => {
+  const hitSpot = (s, x, y, slop) => {
     const hits = spotsIn(s, s.room).filter(sp => x >= sp.rect[0] && x < sp.rect[0] + sp.rect[2] && y >= sp.rect[1] && y < sp.rect[1] + sp.rect[3]);
     hits.sort((a, b) => a.rect[2] * a.rect[3] - b.rect[2] * b.rect[3]);
-    return hits[0] || null;
+    if (hits[0] || !slop) return hits[0] || null;
+    // A fingertip covers small things: with slop, the nearest small hotspot within reach counts. Never the sea.
+    const gap = sp => Math.hypot(Math.max(sp.rect[0] - x, 0, x - sp.rect[0] - sp.rect[2]), Math.max(sp.rect[1] - y, 0, y - sp.rect[1] - sp.rect[3]));
+    const near = spotsIn(s, s.room).filter(sp => sp.id !== 'sea' && Math.min(sp.rect[2], sp.rect[3]) < 40 && gap(sp) <= slop).sort((a, b) => gap(a) - gap(b));
+    return near[0] || null;
   };
 
   // Apply a verb to a hotspot. Mutates s.
@@ -1575,8 +1588,8 @@
     const h = sp[verb];
     if (typeof h === 'function') r = h(s, item);
     if (!r && verb === 'walk' && sp.exit) r = { go: sp.exit };
-    if (!r && verb === 'item') r = say(MISUSE[item] || DEFAULTS.item);
-    if (!r && verb !== 'walk') r = say((LINES[s.room + '.' + sp.id] || {})[verb] || DEFAULTS[verb]);
+    if (!r && verb === 'item') r = say(PEOPLE.has(sp.id) ? notForYou(sp, item) : MISUSE[item] || DEFAULTS.item);
+    if (!r && verb !== 'walk') { const l = (LINES[s.room + '.' + sp.id] || {})[verb]; r = say((typeof l === 'function' ? l(s) : l) || DEFAULTS[verb]); }
     return r || {};
   }
 

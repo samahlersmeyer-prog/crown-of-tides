@@ -247,6 +247,25 @@ for (const s0 of [fresh(), (() => { const z = fresh(); toTower(z); return z; })(
     for (const v of ['hand', 'talk']) assert(!/^(You turn it over in your hands|Talking to your belongings)/.test(flat(G.invAct(st, id, v))[0] || ''), `stock reply: ${v} on item ${id}`);
     st.room = 'beach'; assert(!stock.includes(flat(G.act(st, 'wreck', 'item', id))[0]) || id === 'compass', `stock reply: ${id} used on something`);
   } }
+// Lines that describe something the story changes must change with it, and people are never called "it".
+{ const flat = r => (r.say || []).map(l => Array.isArray(l) ? l[1] : l).join(' ');
+  for (const [room, spot, verb, f] of [['clockharbor', 'clockface', 'talk', 'clock'], ['clockharbor', 'folk', 'hand', 'clock'], ['clocktower', 'pendulum', 'hand', 'clock'], ['lighthouse', 'lamp', 'talk', 'lit'], ['corridor', 'study', 'hand', 'hound']]) {
+    const a = G.newState(); a.room = room; const b = G.newState(); b.room = room; b.flags[f] = true;
+    if (G.findSpot(a, spot) && G.findSpot(b, spot)) assert.notStrictEqual(flat(G.act(a, spot, verb)), flat(G.act(b, spot, verb)), `${room}.${spot} ${verb} ignores ${f}`);
+  }
+  const e = G.newState(); e.room = 'cellar'; e.inv = ['feather'];
+  assert(!/\bit (isn't|has|is)\b|Whatever that is/.test(flat(G.act(e, 'guard', 'item', 'feather'))), 'a person was called "it"');
+  // a guessed stair must not hide the landing hints
+  const h = G.newState(); h.room = 'sentbase'; h.inv = Object.keys(G.ITEMS).filter(i => i !== 'emptylantern');   // everything earlier done; stair guessed, first landing solved
+  h.flags = new Proxy({ pts_sentq: false, land2: false, land3: false, pts_aerie: false, warn_landing: false, steps: 0, count: 0 }, { get: (o, k) => k in o ? o[k] : true });
+  assert(/second landing/.test(G.hints(h).q), 'hint book stuck on the sentinels: ' + G.hints(h).q);
+  // the scoreboard must accept a perfect score and a full death album
+  const gs = require('fs').readFileSync(__dirname + '/../tools/scoreboard.gs', 'utf8');
+  assert(+gs.match(/num\(d\.score, (\d+)\)/)[1] >= G.MAX_SCORE && +gs.match(/num\(d\.deaths, (\d+)\)/)[1] >= G.DEATHS.length, 'scoreboard.gs caps are below the game totals');
+  // finger slop: a near miss on a small hotspot counts, but never drags you into the sea
+  const t = G.newState(); t.room = 'beach';
+  assert.strictEqual(G.hitSpot(t, 186, 150, 10).id, 'bottle'); assert.strictEqual(G.hitSpot(t, 186, 150), null);
+  assert.strictEqual(G.hitSpot(t, 160, 122, 10), null, 'slop must not pull a tap onto the sea'); }
 // Every item needs a drawing: the bag draws each one, and a missing icon once locked it for good.
 { const art = require('fs').readFileSync(__dirname + '/../js/art.js', 'utf8'), from = art.indexOf('const items = {');
   for (const id of Object.keys(G.ITEMS)) assert(new RegExp('\\n    ' + id + ': c =>').test(art.slice(from)), 'no icon drawn for item: ' + id); }

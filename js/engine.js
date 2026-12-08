@@ -124,7 +124,11 @@
     $('msg').classList.toggle('voice-only', solo && spoke);
   }
   let heldAt = 0;   // lifting the finger after a hold must not also turn the page it just opened
-  $('msg').addEventListener('click', () => { if (performance.now() - heldAt < 400) return; sfx.page(); nextMsg(); });
+  const page = () => { if (performance.now() - heldAt < 400) return; sfx.page(); nextMsg(); };
+  $('msg').addEventListener('click', e => { e.stopPropagation(); page(); });
+  // Any click on the screen turns the page, as in the old games; you don't have to hit the parchment.
+  document.querySelector('.stage').addEventListener('click', e => { if (!$('msg').hidden && !document.querySelector('.panel:not([hidden])') && !e.target.closest('button')) { e.stopPropagation(); page(); } }, true);
+  cv.addEventListener('contextmenu', e => { if (!$('msg').hidden) { e.preventDefault(); e.stopImmediatePropagation(); page(); } });
 
   // ---------- results ----------
   let invCount = 0;
@@ -199,25 +203,26 @@
   cv.addEventListener('pointerleave', () => { if (!busy) status(); });
   // Right-click cycles verbs, like the old Sierra games.
   cv.addEventListener('contextmenu', e => { e.preventDefault(); if (busy) return; const order = ['walk', 'look', 'hand', 'talk'].concat(item ? ['item'] : []); setVerb(order[(order.indexOf(verb) + 1) % order.length]); });
-  // Touch has no hover, so pressing shows the name, and holding still looks (the Look icon does the same).
-  let hold = null, held = false, ring = null;
+  // Touch has no hover, so pressing shows the name, and in Walk mode holding still looks (the Look icon does the same).
+  let hold = null, held = false, ring = null, hx = 0, hy = 0, touch = false;
   const endHold = () => { clearTimeout(hold); hold = null; };
+  const spotAt = (x, y) => G.hitSpot(s, x, y, touch ? 10 : 0);
   cv.addEventListener('pointerdown', e => {
-    held = false;
-    if (e.pointerType === 'mouse' || busy || scene) return;
-    const [x, y] = toLogical(e), sp = G.hitSpot(s, x, y), x0 = e.clientX, y0 = e.clientY;
+    held = false; touch = e.pointerType !== 'mouse'; endHold();
+    if (!touch || busy || scene) return;
+    const [x, y] = toLogical(e), sp = spotAt(x, y), room = s.room;
+    hx = e.clientX; hy = e.clientY;
     status(sp ? sp.name : null);
-    endHold();
-    hold = setTimeout(() => { hold = null; if (busy) return; held = true; ring = { x, y, t: performance.now() }; snapshot = clone(s); const before = s.score; if (sp) apply(G.act(s, sp.id, 'look'), before); else showMsgs([DESC[s.room]]); }, 450);
-    const move = m => { if (Math.hypot(m.clientX - x0, m.clientY - y0) > 8) { endHold(); cv.removeEventListener('pointermove', move); } };
-    cv.addEventListener('pointermove', move);
+    if (verb !== 'walk') return;   // a slow press with Hand or Talk must still take or talk
+    hold = setTimeout(() => { hold = null; if (busy || s.room !== room) return; held = true; ring = { x, y, t: performance.now() }; snapshot = clone(s); const before = s.score; if (sp) apply(G.act(s, sp.id, 'look'), before); else showMsgs([DESC[s.room]]); }, 600);
   });
+  cv.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - hx, e.clientY - hy) > 8) endHold(); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => cv.addEventListener(n, () => { endHold(); if (held) heldAt = performance.now(); }));
   cv.addEventListener('click', e => {
     if (scene) { skipIntro(); return; }
     if (held) { held = false; return; }
     if (busy) return;
-    const [x, y] = toLogical(e), sp = G.hitSpot(s, x, y);
+    const [x, y] = toLogical(e), sp = spotAt(x, y);
     ring = { x, y, t: performance.now() };
     if (verb === 'item' && !item) { openInv(); return; }
     if (!sp) {
@@ -380,7 +385,7 @@
   $('m-hints').addEventListener('click', openHints);
 
   // ---------- panels ----------
-  function openPanel(id) { busy = true; document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== id); const f = $(id).querySelector('button:not([disabled])'); if (f) f.focus(); }
+  function openPanel(id) { busy = true; document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== id); const f = $(id).querySelector('button:not([disabled])'); if (f) f.focus({ preventScroll: true }); $(id).scrollTop = 0; }
   function closePanels() { document.querySelectorAll('.panel').forEach(p => p.hidden = true); busy = !$('msg').hidden; }
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { mapOpen = false; closePanels(); }));
   document.addEventListener('keydown', e => {

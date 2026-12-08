@@ -17,7 +17,7 @@ Original Sierra-style point-and-click adventure (inspired by King's Quest VI). P
 - `js/painted.js` — painted backgrounds from `assets/bg/*.jpg` plus live overlays (pickups, state changes, light)
 - `tools/import_bg.py` — turns a captured painting into a 320×200 background
 - `js/music.js` — chiptune sequencer, one original theme per island
-- `assets/voice/*.mp3` — recorded voice for every line, named by a hash of speaker and text. After changing any game text run `node tools/voice_corpus.js` then `python3 tools/voice_build.py <dir of Piper models>` (cast list is in that script); lines without a clip fall back to the device's speech
+- `assets/voice/*.mp3` — recorded voice for every line, named by a hash of speaker and text. After changing any game text run `node tools/voice_corpus.js` then `python3 tools/voice_build.py <dir of Piper models>` (cast list is in that script); lines without a clip fall back to the device's speech. Character lines are ElevenLabs: after Piper, run `ELEVEN_API_KEY=... python3 tools/voice_build_eleven.py` (cast in that script; narrator stays Piper unless you pass `narrator`)
 - `test/walkthrough.test.js` — plays both endings (long = 428/428) and checks deaths, exits, walk boxes
 
 - `guide.html` — the hint guide (every hint folded shut, plus the full solution). Generated: run `node tools/hint_book.js` after changing puzzles or hints

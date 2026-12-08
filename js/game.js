@@ -17,7 +17,6 @@
     ring: { name: 'Signet ring', desc: 'Your signet ring, carved with the leaping stag of Thornmere. Proof of who you are, to anyone willing to look.' },
     bottle: { name: 'Corked bottle', desc: 'A green bottle with a rolled-up note inside. The cork is jammed in tight. Somebody really wanted this message to arrive.' },
     conch: { name: 'Conch shell', desc: 'A big spiral conch. Hold it to your ear and you hear the sea... and, very faintly, something that sounds like a voice.' },
-    token: { name: 'Ferry token', desc: 'A brass token stamped with a little sailboat.' },
     glowcap: { name: 'Glowcap', desc: 'A fat mushroom glowing a soft, steady green. Better than a lantern, and it smells faintly of mint.' },
     whistle: { name: 'Silver whistle', desc: 'A slender silver whistle. Three notes are etched along its side, rising like a wave.' },
     oilcan: { name: 'Oil can', desc: 'A brass oil can with a long spout. Pim has written "DO NOT DRINK" on it, which raises questions.' },
@@ -39,7 +38,7 @@
     ribbon: { name: 'Sea-green ribbon', desc: 'A ribbon of sea-green silk that smells faintly of roses. Elowen\'s.' },
     lantern: { name: 'Forge lantern', desc: 'A brass lantern holding a living ember from the Clockmakers\' forge. It never goes out and it never burns your fingers.' },
     fish: { name: 'Silver fish', desc: 'A plump silver fish, wrapped in paper. It smells exactly like a fish.' },
-    compass: { name: 'Magic map', desc: 'Hester\'s magic map of the Tidewater Isles. The ink moves with the tides, and the little compass rose always points the way home. Touch an island on it, outdoors, and the map carries you there.' },
+    compass: { name: 'Magic map', desc: 'Old Bram\'s magic map of the Tidewater Isles. The ink moves with the tides, and the little compass rose always points the way home. Touch an island on it, outdoors, and the map carries you there.' },
     feather: { name: 'Feather of Dawn', desc: 'A long golden feather from the roc of the Sentinel Isle. It glows like the first minute of morning. Old stories say dawn breaks any spell cast in the dark.' },
     mirror: { name: 'Mirror shell', desc: 'A shell polished to a perfect mirror by the mer-queen Nerissa. "What is cast at you," she said, "send home."' },
     guide: { name: 'Traveller\'s Guide', desc: 'A TRAVELLER\'S GUIDE TO THE TIDEWATER ISLES. "The Isle of Mists: home of the Oracle. Do not follow the lights. The Isle of Clocks: home of the Clockmakers, whose forge-fire never dies. Sentinel Isle: two stone guardians, one of whom always lies. The Coral Strand: where the mer-folk answer only to music."\n\nOn the back, in faded ink: "SMUGGLERS\' SIGNS. Every isle has its mark: a crown for the Crown, a curl of mist for the Mists, a gear for the Clocks, a spire for the Sentinels, a shell for the Strand."' },
@@ -83,11 +82,9 @@
   });
   const once = (s, f, lines) => flag(s, f) ? null : (set(s, f), lines);
 
-  // Boats: before the chart the ferry only knows two routes; after it, the chart opens the map.
+  // No boat sails while the lighthouse is dark: the magic map is the only way between the isles.
   const boatFrom = home => s => flag(s, 'compass') ? { map: true }
-    : home === 'docks' ? (flag(s, 'paid') ? { choose: ferryChoice } : say(['nell', 'Oi! Token first!']))
-      : { say: ['You climb back aboard and the ferry carries you to Saltmarrow.'], go: { to: 'docks', x: 180, y: 170 } };
-  const ferryChoice = { id: 'ferry', prompt: '"Where to?" asks the ferrywoman.', options: [['mists', 'The Isle of Mists'], ['clocks', 'The Isle of Clocks'], ['stay', 'Nowhere yet']] };
+    : say(home === 'docks' ? ['nell', 'She\'s laid up, and she stays laid up. I\'m not sailing blind past a dark lighthouse. If you want the isles, you want Bram\'s map.'] : 'The boat is going nowhere. You will need another way off this island.');
 
   // ---- conversations: Talk opens a topic menu, and each answer loops back to it ----
   const TALKS = {};
@@ -102,7 +99,7 @@
   TALKS.bram = { prompt: 'Ask Old Bram about...', topics: s => [
     ['wares', 'What will you trade?', s => {
       const out = L('bram', 'Bram trades fair, lad. Bring me what the sea gives up and I\'ll find you something useful for it.');
-      if (!flag(s, 'traded')) out.push(['bram', 'A message in a bottle buys a ferry token. Nothing like a stranger\'s secrets.']);
+      if (!flag(s, 'traded')) out.push(['bram', 'A message in a bottle buys my magic map. Nothing like a stranger\'s secrets, and no boat\'s sailing anyway.']);
       if (!flag(s, 'traded_glass')) out.push(['bram', 'Parchment and charcoal, for a nice piece of sea glass. The tide pools past the Coral Strand are thick with it, so the mer-folk say. Somebody might want to write a letter one day.']);
       out.push(['bram', 'And bring me anything else you find. I\'ll tell you what it\'s worth, even if I don\'t want it. Especially then.']);
       return out;
@@ -131,7 +128,7 @@
   ] };
 
   TALKS.nell = { prompt: 'Ask the ferrywoman about...', topics: s => [
-    ['isles', 'Where can you take me?', () => flag(s, 'paid') ? L('nell', 'Mists and Clocks. That\'s my route. The far isles, Sentinel and the Coral Strand, need a proper map, and the only one worth a spit is Hester\'s.') : L('nell', 'Mists and Clocks, for one token. Bram at the curio shop hands them out for bottles with letters in, if you\'ve got one.')],
+    ['isles', 'Where can you take me?', s => flag(s, 'lit') ? L('nell', 'Now the light\'s back? Anywhere, tomorrow, once I\'ve caulked her. You\'ll be quicker with that map of yours, and you know it.') : L('nell', 'Nowhere. Four wrecks since the lighthouse went dark, yours included. The ferry stays tied up.', 'Old Bram has a map he swears is magic. Touch an isle and you\'re there, he says. He\'ll trade it for the right bit of flotsam. Ask him.')],
     ['lighthouse', 'Why is the lighthouse dark?', s => flag(s, 'lit') ? L('nell', 'It\'s lit! Hester came down the stairs singing. Never heard her sing before. Never want to again, but still.') : L('nell', 'Steward\'s orders. Hester says the lamp only takes true fire now, from the Clockmakers\' forge. And the Clockmakers have been stuck since the Steward\'s men visited. Funny, that.')],
     ['self', 'How long have you run the ferry?', () => L('nell', 'Thirty years. Seen four shipwrecks this month and one prince. You\'re the more surprising of the two.')]
   ] };
@@ -192,8 +189,7 @@
     thread: 'Spider silk! Fennick would give his left ear for that. Well, a song, anyway.',
     bun: 'One of Marla\'s buns? Save it. Goats, children and princes can\'t resist them.',
     oilcan: 'Pim\'s oil can. He\'ll want that back, so use it before he notices.',
-    compass: 'Hester\'s map! She gave you that? You must have done something remarkable.',
-    token: 'One of my own tokens! The ferrywoman takes those. Off you go, lad, the isles won\'t wait.',
+    compass: 'My own map, and the best trade I ever made or the worst. Under open sky, touch an isle, and off you go. Don\'t try it indoors; the ink sulks.',
     parchment: 'Good parchment, that. Hester\'s gull could carry a letter written on it, if you knew who to write to.',
     reply: 'A letter from the princess! Read it twice, lad. Girls in towers notice things.',
     ribbon: 'Sea-green silk, royal weave. That\'s the princess\'s ribbon. Anyone in the castle who loves her would know it.'
@@ -348,8 +344,8 @@
           hand: () => say('Bram is not for sale.'),
           item: (s, i) => {
             if (i === 'bottle') {
-              lose(s, 'bottle'); gain(s, 'token'); set(s, 'traded'); pts(s, 'token', 6);
-              return say('Bram\'s eyes light up. He works the cork out with his teeth and reads the note aloud.', ['bram', '"Dear Mum, the voyage is going fine, no need to worry. P.S. Please feed my goat." Beautiful!'], ['bram', 'Here, lad, a ferry token as promised. The ferrywoman at the docks will take you out to the near isles.']);
+              lose(s, 'bottle'); gain(s, 'compass'); set(s, 'compass'); set(s, 'traded'); pts(s, 'token', 6); pts(s, 'paid', 4);
+              return say('Bram\'s eyes light up. He works the cork out with his teeth and reads the note aloud.', ['bram', '"Dear Mum, the voyage is going fine, no need to worry. P.S. Please feed my goat." Beautiful!'], ['bram', 'A bargain\'s a bargain. Take the map, lad. Had it off a sea-witch who owed me for a kettle. No boat will carry you while the lighthouse is dark, but this will.'], ['bram', 'Stand under open sky, touch an isle, and hold on to your hat. It won\'t work indoors. The ink sulks.'], 'You can now use the magic map from any outdoor screen. Look for the map button on your icon bar.');
             }
             if (i === 'seaglass') { lose(s, 'seaglass'); gain(s, 'parchment'); set(s, 'traded_glass'); pts(s, 'glass', 2); return say(['bram', 'Coral Strand sea glass! Lovely. A fair trade, lad: parchment and a stick of charcoal.'], ['bram', 'Writing to someone? Hester at the lighthouse keeps a gull that used to carry notes up to the castle. Just saying.']); }
             return say(['bram', APPRAISE[i] || 'Not much call for that, I\'m afraid.']);
@@ -372,14 +368,13 @@
         {
           id: 'nell', name: 'ferrywoman', rect: [188, 100, 26, 50], at: [184, 162],
           look: () => say('A weathered ferrywoman in an oilskin coat, chewing on an unlit pipe.'),
-          talk: s => openTalk(s, 'nell', flag(s, 'met_nell') ? null : (set(s, 'met_nell'), L('nell', 'Ferry to the near isles. One token. No token, no boat. No exceptions, not even for handsome shipwrecked fellows.'))),
+          talk: s => openTalk(s, 'nell', flag(s, 'met_nell') ? null : (set(s, 'met_nell'), L('nell', 'Ferry\'s not running. Not for tokens, not for gold, not even for handsome shipwrecked fellows. Not till that lighthouse is lit.'))),
           item: (s, i) => {
-            if (i === 'token') { lose(s, 'token'); set(s, 'paid'); pts(s, 'paid', 4); return say('She bites the token, nods, and pockets it.', ['nell', 'That buys you as many trips as you like today. Climb aboard when you\'re ready.']); }
-            if (i === 'ring') return say(['nell', 'Pretty. Not a token.']);
+            if (i === 'ring') return say(['nell', 'Pretty. Won\'t relight a lighthouse, though.']);
             return say(['nell', 'Don\'t want it.']);
           }
         },
-        { id: 'boat', name: 'ferry boat', rect: [205, 40, 60, 105], at: [214, 156], look: () => say('A sturdy little ferry with a patched sail.'), hand: boatFrom('docks'), walk: boatFrom('docks') },
+        { id: 'boat', name: 'ferry boat', rect: [205, 40, 60, 105], at: [214, 156], look: s => say(flag(s, 'lit') ? 'A sturdy little ferry with a patched sail, being caulked for the first time in six weeks.' : 'A sturdy little ferry with a patched sail, tied up with more knots than strictly necessary. It is not going anywhere.'), hand: boatFrom('docks'), walk: boatFrom('docks') },
         { id: 'sea', name: 'sea', rect: [0, 60, 320, 40], look: () => say('Islands scattered to the horizon. Off to the south, a lighthouse stands dark against the sky.') }
       ]
     },
@@ -418,7 +413,7 @@
       block: [[228, 172, 92, 28]],
       enter: s => once(s, 'seen_mist', ['The mist is so thick you could spread it on bread. Strange lights drift between the trees.']),
       spots: [
-        { id: 'boat', name: 'ferry boat', rect: [232, 168, 88, 32], at: [222, 180], look: () => say('The ferry bobs at the shore. The ferrywoman is pretending not to be nervous.'), hand: boatFrom('mists'), walk: boatFrom('mists') },
+        { id: 'boat', name: 'old boat', rect: [232, 168, 88, 32], at: [222, 180], look: () => say('An old rowing boat, pulled up above the tide line and half full of mist. Nobody has rowed it in years.'), hand: boatFrom('mists'), walk: boatFrom('mists') },
         { id: 'west', name: 'path into the Mistwood', rect: [0, 120, 12, 80], at: [14, 168], exit: { to: 'mistwood', x: 294, y: 170 } },
         { id: 'cave', name: 'grotto', rect: [140, 82, 52, 52], at: [165, 148], exit: { to: 'oracle', x: 160, y: 188 }, look: () => say('A grotto mouth, its stones carved with eyes. Very welcoming.') },
         {
@@ -477,7 +472,7 @@
       enter: s => { pts(s, 'clocks', 2); return once(s, 'seen_clocks', ['A town of brass and copper, all gears and chimneys. Everyone in it is frozen in place: a baker mid-knead, a fishmonger mid-shout. Above it all, the great tower clock reads one minute to noon. It has, you suspect, for some time.']); },
       spots: [
         sea([292, 118, 28, 30]),
-        { id: 'boat', name: 'ferry boat', rect: [262, 90, 52, 68], at: [246, 168], look: () => say('Your boat, waiting in the harbor.'), hand: boatFrom('clocks'), walk: boatFrom('clocks') },
+        { id: 'boat', name: 'harbor boat', rect: [262, 90, 52, 68], at: [246, 168], look: () => say('A harbor boat with a brass propeller and no wind in it. The map is quicker.'), hand: boatFrom('clocks'), walk: boatFrom('clocks') },
         { id: 'tower', name: 'clock tower', rect: [124, 104, 30, 46], at: [140, 156], exit: { to: 'clocktower', x: 160, y: 188 }, look: s => say(flag(s, 'clock') ? 'The great clock ticks happily along.' : 'The tower door stands ajar. The great clock above it is stuck at one minute to noon.') },
         { id: 'clockface', name: 'clock face', rect: [122, 24, 32, 32], look: s => say(flag(s, 'clock') ? 'Tick, tock. Time is moving again.' : 'Eleven fifty-nine. Forever, apparently.') },
         { id: 'workshop', name: 'workshop', rect: [42, 108, 36, 42], at: [60, 156], exit: { to: 'workshop', x: 40, y: 178 }, look: () => say('A round door with a sign: "PIM — TINKER — KNOCK LOUDLY, I AM USUALLY UNDER SOMETHING."') },
@@ -1072,8 +1067,8 @@
 
   function lightLamp(s) {
     if (flag(s, 'lit')) return say('The lamp is already blazing.');
-    set(s, 'lit'); set(s, 'compass'); gain(s, 'compass'); gain(s, 'prism'); pts(s, 'lit', 6); pts(s, 'compass', 4);
-    return say('You hand Hester the forge lantern. She opens the great lamp, touches the ember to the wick, and with a WHUMP the lighthouse blazes back to life, throwing its beam across the sea.', ['hester', 'True fire. Ha! Let the Steward complain about the fish now.'], 'She hands the lantern back. A spark was all the great lamp needed.', ['hester', 'I promised anything I own. Take my magic map. My grandmother had it off a sea-witch. Touch an island on it, under open sky, and it\'ll carry you there.'], ['hester', 'And take this old prism. It cracked years ago, so I swapped it out, but it still throws a flash that could blind a gull.'], 'You can now use the magic map from any outdoor screen. Look for the map button on your icon bar.');
+    set(s, 'lit'); gain(s, 'prism'); pts(s, 'lit', 6); pts(s, 'compass', 4);
+    return say('You hand Hester the forge lantern. She opens the great lamp, touches the ember to the wick, and with a WHUMP the lighthouse blazes back to life, throwing its beam across the sea.', ['hester', 'True fire. Ha! Let the Steward complain about the fish now.'], 'She hands the lantern back. A spark was all the great lamp needed.', ['hester', 'I promised anything I own, and I own precious little. Take this old prism. It cracked years ago, so I swapped it out, but it still throws a flash that could blind a gull.'], ['hester', 'And if you ever need a word carried somewhere a prince can\'t walk, come and ask me. Pip knows every window in that castle.']);
   }
 
   function houndCheck(s, go) {
@@ -1169,8 +1164,6 @@
 
   const CHOICES = {
     land1: landingChoice('land1'), land2: landingChoice('land2'), land3: landingChoice('land3'), warren: warrenChoice,
-    ferry: (s, o) => o === 'stay' ? say(['nell', 'Suit yourself.'])
-      : { say: ['The ferrywoman pushes off, and the mists swallow you up.'], go: ISLES[o] },
     leave: (s, o) => {
       if (o !== 'go') return say('You look back at the sleeping king.');
       s.won = 'short';
@@ -1195,7 +1188,6 @@
     ring: { hand: () => say('You polish the ring on your sleeve. The stag gleams. Very princely.'), talk: () => say(['rowan', 'Don\'t worry, Father. I haven\'t lost it.']) },
     bottle: { hand: () => say('You tug at the cork until your fingers ache. It\'s stuck fast. Someone with stronger teeth, maybe.'), talk: () => say('You shout into the bottle. It doesn\'t help.') },
     conch: { hand: () => say('You hold the conch to your ear. Under the hush of the sea, a voice whispers: "...the Oracle... bring me to the Oracle..."'), talk: () => say(['rowan', 'Hello?'], 'The conch hushes back at you. Somebody out there listens to shells.') },
-    token: { hand: () => say('You flip the token. Boat side up. That seems like a sign.') },
     glowcap: { hand: () => say('It\'s soft and slightly warm. You resist the urge to eat it. Mostly.'), talk: () => say('The glowcap brightens a little, as if pleased to be noticed.') },
     whistle: { hand: () => ({ say: ['You play the three etched notes. They ring out sweetly, and somewhere far off, something seems to listen.'], sound: 'whistle' }), talk: () => say('You can\'t talk and whistle at the same time. Nobody can.') },
     oilcan: { hand: () => say('A drop of oil lands on your boot. Now your boot squeaks less. Your boot didn\'t squeak before.') },
@@ -1220,7 +1212,6 @@
   };
   // Hand and Talk on the items that have no trick to them.
   const ITEM_LINES = {
-    token: { talk: 'You ask the little brass sailboat where it would like to go. Anywhere but a pocket, by the look of it.' },
     oilcan: { talk: 'You promise the oil can you won\'t drink it. Pim\'s label suggests somebody once did.' },
     emptylantern: { talk: 'You say "let there be light." There isn\'t. It needs fire, not confidence.' },
     thread: { talk: 'You hold the silk to your lips and hum. It sings the note back, very faintly. No wonder Fennick wants it.' },
@@ -1257,7 +1248,6 @@
     'mirror+ring': 'The stag of Thornmere looks back at you from the mirror shell, the right way round for once.',
     'ribbon+ring': 'You thread the ribbon through the ring and hold them together a moment. Then you put them away separately. Not yet.',
     'reply+ribbon': 'You wrap her letter in her ribbon. It is the nearest thing to her you have.',
-    'coin+token': 'One buys a ferry ride and one buys luck. Neither buys the other.',
     'keys+oilcan': 'You oil the keys. Now they jingle more smoothly. That is not better.',
     'oilcan+rattler': 'You oil the rattler. If you ever wind it, it will now be horrible AND well maintained.',
     'rattler+whistle': 'A duet. No. The islands have suffered enough.',
@@ -1289,9 +1279,8 @@
     const H = (q, nudge, answer) => ({ q, nudge, answer });
     const f = k => flag(s, k), h = i => has(s, i);
     if (!f('ring_taken') || !f('bottle_taken') || !f('conch_taken')) return H('What should I do on the beach?', 'Shipwrecks leave things behind. So does the tide.', 'Use the Hand on the wreckage, the bottle and the conch shell to pick them all up.');
-    if (!f('traded')) return H('How do I get off this island?', 'Someone in the village buys what the sea brings, especially secrets.', 'Give the corked bottle to Old Bram in the curio shop. He\'ll give you a ferry token.');
+    if (!f('traded')) return H('How do I get off this island?', 'Someone in the village buys what the sea brings, especially secrets.', 'Give the corked bottle to Old Bram in the curio shop. He\'ll trade you his magic map. Then open the map anywhere outdoors and touch an island.');
     if (!f('got_bun')) return H('Is there anywhere else to visit in the village?', 'Every village has an inn.', 'Visit the Drowned Sailor in the square and talk to Marla. Talk to Fennick the bard too.');
-    if (!f('paid')) return H('What is the ferry token for?', 'Ferries need paying.', 'Use the ferry token on the ferrywoman at the docks.');
     if (!f('got_whistle')) return H('What do I do on the Isle of Mists?', 'The conch keeps whispering about someone. Also: don\'t follow strange lights.', 'Go into the grotto and give the conch shell to the Oracle. Pick a glowcap on the shore while you\'re there.');
     if (!f('got_thread')) return H('Fennick needs spider silk. Where do I find it?', 'The Mistwood is west of the Isle of Mists shore. Spiders like light in a dark wood.', 'Give a glowcap from the Mists shore to Madame Weft in the Mistwood. Don\'t touch her or her web.');
     if (!f('strung')) return H('What do I do with the spider silk?', 'A bard with a broken string.', 'Give the spider silk to Fennick at the Drowned Sailor. He\'ll give you a song sheet.');
@@ -1300,7 +1289,7 @@
     if (!f('got_lantern')) return H('The clock is running. Now what?', 'Pim will want to thank you.', 'Go back to Pim and talk to him.');
     if (h('emptylantern')) return H('What is the empty lantern for?', 'True fire comes from the Great Forge, through Pim\'s back door.', 'Go through Pim\'s back door to the Great Forge and use the empty lantern on the forge.');
     if (!f('got_fish')) return H('Is there anything else on the Isle of Clocks?', 'The town is moving again. Someone has fish to give away.', 'Talk to the fishmonger in the harbor. He\'ll give you a fish.');
-    if (!f('lit')) return H('What is the forge lantern for?', 'Who has been asking for true fire?', 'Take the docks path south to the lighthouse and give the lantern to Hester. She\'ll give you the magic map.');
+    if (!f('lit')) return H('What is the forge lantern for?', 'Who has been asking for true fire?', 'Take the docks path south to the lighthouse and give the lantern to Hester. She\'ll relight the lamp and give you her old prism.');
     if (f('compass') && !f('got_reply') && f('pts_aerie') && f('got_mirror') && !f('door_open')) {
       if (!f('got_glass') && !f('traded_glass')) return H('Is there a way to reach Elowen before the wedding?', 'Bram trades parchment for something pretty from the tide pools past the Coral Strand.', 'Pick up the sea glass at the tide pools, trade it to Bram for parchment, then ask Hester about getting a message into the castle.');
       if (has(s, 'seaglass')) return H('What is the sea glass for?', 'Bram loves pretty things from the sea.', 'Give the sea glass to Bram. He\'ll trade you parchment.');
@@ -1419,7 +1408,7 @@
     'docks.west': { look: 'The cobbled road climbs west back to the village square.', hand: 'You can\'t take the road. You can only take it somewhere.', talk: 'The road is busy being a road.' },
     'docks.shore': { look: s => flag(s, 'lit') ? 'A shore path runs south over the rocks to the lighthouse. Its beam sweeps the water again, and the gulls are furious about it.' : 'A shore path runs south over the rocks to the lighthouse. It stands dark, which is the whole trouble.', hand: 'The rocks are wet and uninterested in being held.', talk: 'You ask the path if the lighthouse keeper is in. Paths don\'t gossip.' },
     'docks.nell': { hand: ['nell', 'Hands to yourself, sailor. I\'ve thrown bigger men than you off this pier.'] },
-    'docks.boat': { talk: 'You wish the ferry a good morning. It creaks. Boats are mostly made of creaks.' },
+    'docks.boat': { talk: 'You wish the ferry a good morning. It creaks at its moorings. It would like to be asked somewhere.' },
     'docks.sea': { hand: 'You trail your fingers in the harbor. Cold, oily and full of fish heads. You dry your hand on your cloak.', talk: 'You ask the sea for your ship back. It laps at the pilings and says nothing. Guilty.' },
     'lighthouse.down': { look: 'One hundred and twelve steps down. You counted on the way up, between gasps.', hand: 'The stairs can\'t come with you. Hester would notice.', talk: 'You curse the stairs under your breath. Hester says, "They can\'t hear you. I can."' },
     'lighthouse.lamp': { talk: s => flag(s, 'lit') ? 'You tell the lamp it looks magnificent. You have to say it with your eyes shut.' : 'You whisper encouragement to the lamp. It stays cold. Lamps want fire, not kind words.' },
@@ -1516,7 +1505,6 @@
     ring: 'You show off your signet ring. It is admired by nobody.',
     bottle: 'You wave the bottle about. The note inside rattles. Nothing else happens.',
     conch: 'You hold the conch up to it. The conch whispers about someone else entirely.',
-    token: 'The ferry token buys one ferry ride. This is not a ferry.',
     glowcap: 'You light it up a soft green. It looks much the same, only greener.',
     whistle: 'You raise the whistle, then lower it. The tune doesn\'t belong here.',
     oilcan: 'You offer a drop of oil. It doesn\'t squeak, so it doesn\'t need any.',
@@ -1615,7 +1603,10 @@
     return { say: ['You touch ' + ISLES[isle].name + ' on the magic map. The ink swirls like a whirlpool, the world tilts, and...'], go: ISLES[isle] };
   }
 
+  // Games saved before the ferry was retired: if Bram already has your bottle, you have his map.
+  function migrate(s) { if (flag(s, 'traded') && !has(s, 'compass')) { lose(s, 'token'); gain(s, 'compass'); set(s, 'compass'); } s.inv = s.inv.filter(i => ITEMS[i]); return s; }
   function enter(s, go) {
+    migrate(s);
     s.room = go.to; [s.x, s.y] = nearestFree(go.to, go.x, go.y);
     for (const k of Object.keys(s.flags)) if (k.startsWith('warn_')) delete s.flags[k];
     if (flag(s, 'note_sent') && ROOMS[go.to].isle !== 'crown') set(s, 'note_away');
@@ -1624,6 +1615,6 @@
     return e ? e(s) : null;
   }
 
-  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer };
+  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints, path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(this);

@@ -24,17 +24,16 @@ function toTower(s) {
   play(s, [
     ['wreck', 'hand'], ['bottle', 'hand'], ['conch', 'hand'], ['east', 'walk'], ['board', 'look'], ['shop', 'walk'],
     ['bram', 'item', 'bottle'], ['door', 'walk'], ['inn', 'walk'], ['marla', 'talk'], ['fennick', 'talk'], ['jar', 'hand'], ['out', 'walk'],
-    ['south', 'walk'], ['nell', 'item', 'token'],
-    ['boat', 'walk'], ['@choose', 'ferry', 'mists'],
+    ['@sail', 'mists'],
     ['glowcaps', 'hand'], ['cave', 'walk'], ['sibyl', 'talk'], ['sibyl', 'item', 'conch'], ['out', 'walk'],
     ['west', 'walk'], ['weft', 'item', 'glowcap'], ['stinkhorn', 'hand'], ['east', 'walk'],
-    ['boat', 'walk'], ['west', 'walk'], ['inn', 'walk'], ['fennick', 'item', 'thread'], ['out', 'walk'], ['south', 'walk'],
-    ['boat', 'walk'], ['@choose', 'ferry', 'clocks'],
+    ['@sail', 'crown'], ['west', 'walk'], ['inn', 'walk'], ['fennick', 'item', 'thread'], ['out', 'walk'],
+    ['@sail', 'clocks'],
     ['workshop', 'walk'], ['pim', 'talk'], ['door', 'walk'], ['tower', 'walk'], ['gear', 'item', 'oilcan'], ['out', 'walk'],
     ['fishmonger', 'talk'], ['workshop', 'walk'], ['pim', 'talk'], ['bench', 'hand'], ['back', 'walk'], ['forge', 'item', 'emptylantern'], ['west', 'walk'], ['door', 'walk'],
-    ['boat', 'walk'], ['shore', 'walk'], ['hester', 'item', 'lantern'], ['down', 'walk']
+    ['@sail', 'crown'], ['shore', 'walk'], ['hester', 'item', 'lantern'], ['down', 'walk']
   ]);
-  assert(G.has(s, 'compass') && G.has(s, 'lantern'), 'Hester gives the map and hands the lantern back');
+  assert(G.has(s, 'compass') && G.has(s, 'lantern') && G.has(s, 'prism'), 'Bram gives the map; Hester gives the prism and hands the lantern back');
   assert(play(s, [['boat', 'walk']]).map, 'boat should open the map once you have it');
   play(s, [['@sail', 'sentinels']]);
   play(s, [['kelp', 'hand']]);
@@ -266,6 +265,12 @@ for (const s0 of [fresh(), (() => { const z = fresh(); toTower(z); return z; })(
   const t = G.newState(); t.room = 'beach';
   assert.strictEqual(G.hitSpot(t, 186, 150, 10).id, 'bottle'); assert.strictEqual(G.hitSpot(t, 186, 150), null);
   assert.strictEqual(G.hitSpot(t, 160, 122, 10), null, 'slop must not pull a tap onto the sea'); }
+// The ferry is retired: the bottle buys the magic map, it reaches every isle at once, and old saves holding a token get the map.
+{ const m = fresh(); play(m, [['bottle', 'hand'], ['east', 'walk'], ['shop', 'walk'], ['bram', 'item', 'bottle'], ['door', 'walk']]);
+  assert(G.has(m, 'compass') && G.canSail(m), 'Bram should trade the map for the bottle');
+  for (const isle of Object.keys(G.ISLES)) { const c = JSON.parse(JSON.stringify(m)); assert(G.travel(c, isle).go, 'the map should reach ' + isle); }
+  const old = G.newState(); old.flags.traded = true; old.flags.paid = true; old.inv = ['token', 'ring'];
+  G.migrate(old); assert(G.has(old, 'compass') && !old.inv.includes('token') && old.flags.compass, 'an old save with a ferry token should get the map'); }
 // Every item needs a drawing: the bag draws each one, and a missing icon once locked it for good.
 { const art = require('fs').readFileSync(__dirname + '/../js/art.js', 'utf8'), from = art.indexOf('const items = {');
   for (const id of Object.keys(G.ITEMS)) assert(new RegExp('\\n    ' + id + ': c =>').test(art.slice(from)), 'no icon drawn for item: ' + id); }

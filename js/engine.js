@@ -245,7 +245,7 @@
     cliffs: 'Windy cliffs high above the sea. A strange doorway is carved into the rock face.',
     square: 'The village square of Saltmarrow, in the shadow of Tidewater Castle.',
     shop: 'A cluttered little curio shop that smells of salt and old rope.',
-    docks: 'Weathered docks. A ferry waits at the end of the pier, and a path runs south along the shore to the lighthouse.',
+    docks: 'Weathered docks. A ferry lies tied up at the end of the pier, and a path runs south along the shore to the lighthouse.',
     lighthouse: 'The lamp room at the top of the lighthouse, with windows on every side.',
     mistshore: 'A gloomy, misty shore. Something about this island makes the hair on your neck stand up.',
     oracle: 'A grotto lit by a glowing pool and a few guttering candles.',
@@ -441,7 +441,7 @@
   $('m-about').addEventListener('click', () => openPanel('about'));
 
   function startFrom(state) {
-    s = state; invCount = s.inv.length; item = null; walking = null; scene = null; mapOpen = false; setVerb('walk'); closePanels(); busy = false;
+    s = G.migrate(state); invCount = s.inv.length; item = null; walking = null; scene = null; mapOpen = false; setVerb('walk'); closePanels(); busy = false;
     updateScore(); status(); renderItem(); syncMapBtn(); fade = 1; M.start(themeFor()); playing = true;
   }
   function newGame() { startFrom(G.newState()); showMsgs(G.enter(s, { to: 'beach', x: 160, y: 172 }) || []); }

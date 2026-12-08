@@ -11,7 +11,7 @@ Prince Rowan of Thornmere washes up on the Tidewater Isles, chasing a princess h
 - Inventory with its own Look / Hand / Talk / Use-on-item actions, and a Sierra-style hint book
 - Rowan walks around obstacles and strolls in from the edge of each screen
 - Talking portraits, an original chiptune theme for each island, an intro cinematic
-- 426 points, a three-landing Riddle Stair, a smugglers' maze, a guidebook puzzle, a dozen-plus deaths with a "Try again" button, short and long endings
+- 428 points, a three-landing Riddle Stair, a smugglers' maze, a guidebook puzzle, a dozen-plus deaths with a "Try again" button, short and long endings
 - Works on phones and desktops; autosave plus three save slots
 
 Story, art and code are original. Not affiliated with Sierra or any King's Quest rights holder.

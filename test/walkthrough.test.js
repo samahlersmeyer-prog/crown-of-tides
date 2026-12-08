@@ -93,7 +93,7 @@ function toTower(s) {
     if (recording) SOLUTION.push(['tunnel', (st, attempt) => { if (st.flags.warren) return attempt(st, c => G.act(c, 'stairs', 'walk')); const way = [0, 1, 2]; attempt(st, c => { let r = G.act(c, 'stairs', 'walk'); for (const i of way) { if (!r.choose) break; r = G.choose(c, 'warren', G.answer(c, 'warren')); } return r; }); }]);
       if (recording) for (let i = 0; i < 3; i++) SOLUTION.push(['bullhall', (st, attempt) => { if (!st.flags.bull_done) attempt(st, c => G.act(c, G.plateFor(c), 'walk')); }]); }
   play(s, [['cage', 'item', 'shears'], ['lamp', 'hand'], ['passage', 'walk'], ['@choose', 'press', 'jam'], ['stairs', 'walk'], ['stone', 'hand'], ['keys', 'hand'],
-    ['back', 'walk'], ['back', 'walk'], ['east', 'walk'], ['east', 'walk'], ['fountain', 'item', 'coin'], ['pedlar', 'item', 'oldlamp'], ['shop', 'walk'], ['bram', 'item', 'bar'], ['@choose', 'loan', 'draught'], ['door', 'walk'],
+    ['back', 'walk'], ['back', 'walk'], ['east', 'walk'], ['finn', 'talk'], ['@choose', 'talk_finnbeach', 'bye'], ['east', 'walk'], ['fountain', 'item', 'coin'], ['pedlar', 'item', 'oldlamp'], ['shop', 'walk'], ['bram', 'item', 'bar'], ['@choose', 'loan', 'draught'], ['door', 'walk'],
     ['@sail', 'mists'], ['wisp', 'item', 'lantern'], ['boat', 'item', 'draught'], ['up', 'walk'], ['@sail', 'crown'], ['west', 'walk'],
     ['west', 'walk'], ['west', 'walk'], ['door', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'], ['stairs', 'walk'],
     ['hound', 'item', 'songsheet'], ['chink', 'look'], ['study', 'item', 'keys'], ['study', 'walk'], ['lamp', 'item', 'newlamp'], ['desk', 'hand'], ['out', 'walk'],

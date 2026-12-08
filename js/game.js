@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  const MAX_SCORE = 426;
+  const MAX_SCORE = 428;
 
   const ITEMS = {
     ring: { name: 'Signet ring', desc: 'Your signet ring, carved with the leaping stag of Thornmere. Proof of who you are, to anyone willing to look.' },
@@ -2665,6 +2665,19 @@
   });
   DEATHS.push(['did not go anywhere you wanted', 'Free Passage']);
   PEOPLE.add('boatman');
+  // ---- Finn keeps his word: once freed, the cabin boy really is waiting by the wreck ----
+  TALKS.finnbeach = { prompt: 'Ask Finn about...', topics: s => [
+    ['storm', 'What do you remember of the storm?', () => L('finn', 'It came out of a clear sky, sir, and it came for US. The bosun said he never saw weather with a grudge before. And the light was out. A lighthouse, dark, on a night like that! Somebody wanted us on those rocks.')],
+    ['crew', 'Did anyone else get ashore?', () => L('finn', 'I\'ve been counting, sir. The cook is at the inn, eating. The bosun\'s mending nets on the Isle of Clocks and won\'t say why. That\'s eleven I know of. I\'m keeping a list on a bit of sail.')],
+    ['ship', 'Can she be mended?', () => L('finn', flag(s, 'beaten') ? 'With the Steward gone and the harbor open? I\'d say so, sir. I\'ve already asked about timber.' : 'Not by me, sir. But I can keep the gulls off her. A ship somebody is minding is still a ship.')]
+  ] };
+  ROOMS.beach.spots.unshift({
+    id: 'finn', name: 'Finn', rect: [112, 128, 20, 36], at: [142, 170], gone: s => !flag(s, 'finn_free'),
+    look: () => say('Finn, your cabin boy, standing guard over what is left of the ship with a piece of driftwood for a cutlass. He has made a list of the wreckage. He has spelled wreckage three different ways.'),
+    hand: () => say('You clap him on the shoulder. He stands an inch taller.'),
+    talk: s => openTalk(s, 'finnbeach', flag(s, 'met_finnbeach') ? null : (set(s, 'met_finnbeach'), pts(s, 'finnwreck', 2), L('finn', 'Sir! I said I\'d wait by the wreck, and here I am, waiting by it. Nobody has touched a plank. A crab tried.'))),
+    item: (s, i) => say(['finn', i === 'ring' ? 'The Thornmere signet! You kept it, sir. Then we\'re not lost, are we. Not properly.' : i === 'guide' ? 'Tide tables! Can I copy them out, sir? ...It says here not to follow the lights. I wish someone had told the captain.' : 'I\'d look after it for you, sir, but I think you\'ll be needing it.'])
+  });
   const moreHints = s => { const H = (q, nudge, answer) => ({ q, nudge, answer }), f = k => flag(s, k), h = i => has(s, i);
     if (s.room === 'tidepools' && !f('got_pearl')) return f('oyster_yawn') ? H('The oyster is yawning. Now what?', 'Something is shining inside.', 'Use the Hand on the oyster.') : H('What does the oyster want?', 'It cannot sleep. Nobody ever read it anything dull.', 'Use the Traveller\'s Guide from Bram\'s counter on the oyster.');
     if (s.room === 'shop' && h('pearl')) return H('What is the pearl good for?', 'Bram cannot buy it, but he lends.', 'Give the pearl to Bram, then borrow from the loan shelf. One thing at a time.');

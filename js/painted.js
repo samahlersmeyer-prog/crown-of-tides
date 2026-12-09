@@ -85,11 +85,62 @@
     tower: { over(c, s, t) { if (s.won === 'long') { const g = c.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, 'rgba(255,210,130,.35)'); g.addColorStop(1, 'rgba(255,190,120,.12)'); c.fillStyle = g; c.fillRect(0, 0, 320, 200); } else if (Math.sin(t * 1.7) > 0.97) c.fillStyle = 'rgba(220,230,255,.18)', c.fillRect(0, 0, 320, 200); } }
   };
 
+  // ---------- idle life: small motion laid over a painting, so no scene ever stands quite still ----------
+  // firelight that breathes; glints that wink on water; things that fall, flutter, drift and rise
+  const flick = (c, x, y, r, t, rgb = '255,170,80') => glow(c, x, y, r * (1 + 0.1 * Math.sin(t * 9 + x) + 0.07 * Math.sin(t * 23 + y)), rgb, 0.2 + 0.06 * Math.sin(t * 13 + x));
+  const glints = (c, t, x, y, w, h, n, rgb = '255,255,255') => { for (let i = 0; i < n; i++) { const ph = t * 1.3 + i * 2.4, a = Math.sin(ph), k = Math.floor(ph / 6.2832); if (a > 0.5) R(c, `rgba(${rgb},${(a - 0.5) * 1.7})`, Math.round(x + (i * 73 + k * 41) % 100 / 100 * w), Math.round(y + (i * 37 + k * 59) % 100 / 100 * h), 2, 1); } };
+  const fall = (c, t, n, cols) => { for (let i = 0; i < n; i++) { const p = t * (13 + i % 4 * 3) + i * 61, y = p % 215 - 8, x = (i * 97 + Math.floor(p / 215) * 53) % 330 + Math.sin(t * 1.4 + i) * 6 + y / 8 - 14, flat = Math.sin(t * 5 + i) > 0; R(c, cols[i % cols.length], Math.round(x), Math.round(y), flat ? 2 : 1, flat ? 1 : 2); } };
+  const flutter = (c, t, x, y, col, i = 0) => { const bx = x + Math.sin(t * 0.7 + i * 2) * 14 + Math.sin(t * 1.9 + i) * 4, by = y + Math.sin(t * 1.1 + i * 3) * 7, w = Math.abs(Math.sin(t * 13 + i)) * 2 + 0.5; R(c, col, bx - w, by - 1, w, 2); R(c, col, bx + 0.5, by - 1, w, 2); R(c, '#2a2018', bx, by - 1, 0.6, 2); };
+  const smoke = (c, t, x, y) => { for (let k = 0; k < 4; k++) { const p = (t * 0.22 + k / 4) % 1; glow(c, x + p * 7 + Math.sin(t + k) * 1.5, y - p * 20, 2.5 + p * 5, '235,235,235', 0.3 * (1 - p)); } };
+  const flies = (c, t, n, x, y, w, h, rgb, a = 0.5) => { for (let i = 0; i < n; i++) { const fx = x + i * 67 % 100 / 100 * w + Math.sin(t * 0.5 + i * 1.7) * 10, fy = y + i * 43 % 100 / 100 * h + Math.sin(t * 0.37 + i * 2.9) * 7, on = Math.max(0, Math.sin(t * 1.1 + i * 1.3)); glow(c, fx, fy, 3, rgb, a * on); R(c, `rgba(${rgb},${on * a * 2})`, fx, fy, 1, 1); } };
+  const mist = (c, t, y, rgb, a) => { for (let i = 0; i < 3; i++) glow(c, (t * 4 * (i + 1) + i * 130) % 420 - 50, y + i * 14 + Math.sin(t * 0.3 + i) * 4, 70, rgb, a); };
+  const inSky = (c, x, y, w, h, fn) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); fn(); c.restore(); };
+  const LIFE = {
+    // the Isle of Clocks stands frozen until its clock runs: then the chimneys smoke and the harbour water moves
+    clockharbor(c, s, t) { if (!s.flags.clock) return; for (const [x, y] of [[13, 38], [70, 61], [89, 70], [226, 57]]) smoke(c, t, x, y); glints(c, t, 286, 138, 34, 20, 5); },
+    clocktower(c, s, t) { flies(c, t, 10, 125, 10, 70, 110, '255,240,200', 0.25); },
+    corridor(c, s, t) { flick(c, 20, 52, 26, t); flick(c, 163, 56, 26, t); },
+    gallery(c, s, t) { flick(c, 202, 67, 22, t); flick(c, 291, 66, 22, t); },
+    hall(c, s, t) { flick(c, 126, 70, 14, t); flick(c, 192, 70, 14, t); glow(c, 160, 62, 34, '255,240,200', 0.06 + 0.04 * Math.sin(t * 0.6)); },
+    inn(c, s, t) { flick(c, 107, 125, 34, t); flick(c, 222, 37, 16, t); flick(c, 150, 124, 10, t); },
+    kitchen(c, s, t) { flick(c, 265, 124, 40, t); },
+    shop(c, s, t) { flick(c, 222, 35, 16, t); },
+    cellar(c, s, t) { flick(c, 132, 52, 24, t); flick(c, 190, 52, 24, t); },
+    workshop(c, s, t) { flick(c, 225, 115, 26, t); },
+    study(c, s, t) { flick(c, 230, 95, 14, t); },
+    tunnel(c, s, t) { glow(c, 112, 52, 30, '150,255,140', 0.12 + 0.06 * Math.sin(t * 1.2)); },
+    ledge(c, s, t) { inSky(c, 200, 0, 120, 92, () => gulls(c, t, 34, 2)); glints(c, t, 205, 100, 70, 40, 4); },
+    mistwood(c, s, t) { mist(c, t, 150, '200,180,230', 0.1); flies(c, t, 7, 20, 60, 280, 110, '190,255,170'); },
+    oracle(c, s, t) { flick(c, 91, 124, 12, t); flick(c, 230, 124, 12, t); glints(c, t, 110, 128, 100, 14, 6, '220,255,255'); [[50, 57], [91, 75], [227, 84], [75, 110]].forEach(([x, y], i) => glow(c, x, y, 5, '170,230,255', 0.25 + 0.2 * Math.sin(t * 1.7 + i * 2))); },
+    reef(c, s, t) { glints(c, t, 60, 86, 200, 22, 8); gulls(c, t, 26, 2); },
+    sayings(c, s, t) { flutter(c, t, 52, 92, '#f4f0e0'); flutter(c, t, 172, 70, '#f2c84a', 3); glints(c, t, 225, 128, 70, 18, 4); },
+    sentbase(c, s, t) { gulls(c, t, 24, 2); glints(c, t, 0, 104, 60, 30, 4); glints(c, t, 255, 104, 65, 24, 4); },
+    tidepools(c, s, t) { glints(c, t, 0, 78, 170, 20, 7); glints(c, t, 40, 132, 130, 30, 5); gulls(c, t, 22, 2); },
+    thorngate(c, s, t) { flutter(c, t, 284, 92, '#f4f0e0'); flutter(c, t, 250, 122, '#f2c84a', 3); glints(c, t, 0, 82, 30, 30, 3); },
+    checker(c, s, t) { glints(c, t, 140, 66, 45, 9, 3); },
+    // the Beast's garden sheds dead leaves until the curse lifts; then the light warms and the butterflies come back
+    thorngarden(c, s, t) {
+      glints(c, t, 150, 92, 22, 30, 4, '230,245,255'); glints(c, t, 135, 118, 50, 12, 4, '230,245,255');
+      if (!s.flags.briar_free) return fall(c, t, 9, ['#a8562a', '#c88a3a', '#7a4a22']);
+      glow(c, 160, 60, 150, '255,230,170', 0.1); flutter(c, t, 252, 96, '#f4f0e0'); flutter(c, t, 118, 112, '#f2c84a', 3); flutter(c, t, 200, 70, '#e8a0b8', 5);
+    }
+  };
+  // The day wears on toward the sundown wedding: under open sky the light warms and lowers as the quest gets on. Returns the stage (0 to 5).
+  A.dusk = (c, done) => {
+    const k = Math.round(Math.max(0, Math.min(1, (done - 0.2) / 0.7)) * 5); if (!k) return 0;
+    const a = k / 5, g = c.createLinearGradient(0, 0, 0, 200), mixTo = (r, gg, b) => `rgb(${255 - (255 - r) * a | 0},${255 - (255 - gg) * a | 0},${255 - (255 - b) * a | 0})`;
+    g.addColorStop(0, mixTo(255, 198, 150)); g.addColorStop(1, mixTo(226, 182, 180));
+    c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.fillRect(0, 0, 320, 200); c.restore();
+    glow(c, 250, 10, 150, '255,190,110', 0.16 * a);
+    return k;
+  };
+
   // Painted scene, with its overlay. Returns false if the painting isn't loaded (caller draws the code scene).
   function drawRoom(c, room, s, t) {
     if (!ready(room)) return false;
     c.drawImage(IMG[room], 0, 0, 320, 200);
     if (OVER[room]) OVER[room].over(c, s, t);
+    if (LIFE[room] && !A.live.calm) LIFE[room](c, s, t);
     // the Rain Rhyme, once said, does not let up over Saltmarrow
     if (room === 'square' && s.flags.rained) { c.fillStyle = 'rgba(20,30,50,.28)'; c.fillRect(0, 0, 320, 200); c.strokeStyle = 'rgba(210,225,245,.5)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 53 + t * 90) % 340 - 10, y = (i * 97 + t * 420) % 210 - 10; c.moveTo(x, y); c.lineTo(x - 2, y + 7); } c.stroke(); }
     // the Steward's raven keeps an eye on you wherever there is a perch

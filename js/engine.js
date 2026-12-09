@@ -634,7 +634,7 @@
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const t = now / 1000;
-    A.live.t = t; A.live.still = s.flags.clock ? ['armour'] : ['armour', 'baker', 'fishmonger'];   // the Isle of Clocks stands frozen until its clock runs
+    A.live.t = t; A.live.hx = s.x; A.live.hy = s.y; let dusk = 0; A.live.still = s.flags.clock ? ['armour'] : ['armour', 'baker', 'fishmonger'];   // the Isle of Clocks stands frozen until its clock runs
     document.body.classList.toggle('cine', !!scene);
     if (typeof scene === 'function') scene(cx, s, t);
     else {
@@ -663,6 +663,7 @@
       actors.sort((a, b) => a.y - b.y).forEach(a => a.d(cx));
       if (room.post && (!painted || s.room === 'tunnel' || s.room === 'mistshore')) room.post(cx, s, t);
       if (!painted && !G.ROOMS[s.room].outdoors && s.room !== 'tunnel') A.vignette(cx);
+      if (G.ROOMS[s.room].outdoors && !s.won) dusk = A.dusk(cx, s.score / G.MAX_SCORE);
       if (playing) s.secs = (s.secs || 0) + dt;
       // Young explorer: a twinkle on everything that can be touched.
       if ((explorer || reveal) && playing && !busy) G.spotsIn(s, s.room).forEach((sp, i) => {
@@ -673,7 +674,7 @@
       });
     }
     // VGA finish: grain + this scene's own 256-colour palette with ordered dither.
-    const f = s.flags; window.VGA.finish(cx, (typeof scene === 'function' ? 'cine' + INTRO.findIndex(x => A.cine[x[0]] === scene) : s.room) + (f.lit ? 'L' : '') + (f.beaten ? 'B' : '') + (s.won ? 'W' : '') + (f.clock ? 'C' : '') + (f.summoned ? 'S' : ''));
+    const f = s.flags; window.VGA.finish(cx, (typeof scene === 'function' ? 'cine' + INTRO.findIndex(x => A.cine[x[0]] === scene) : s.room) + (f.lit ? 'L' : '') + (f.beaten ? 'B' : '') + (s.won ? 'W' : '') + (f.clock ? 'C' : '') + (f.summoned ? 'S' : '') + (dusk ? 'D' + dusk : ''));
     // A ring where you clicked, so the screen itself answers every tap.
     if (ring) { const a = (now - ring.t) / 280; if (a >= 1) ring = null; else { const r = Math.round(2 + a * 5); cx.strokeStyle = `rgba(255,240,190,${0.9 * (1 - a)})`; cx.lineWidth = 1; cx.strokeRect(Math.round(ring.x) - r + 0.5, Math.round(ring.y) - r + 0.5, r * 2, r * 2); } }
     if (mapOpen) A.chart(mx, s, t, G.ROOMS[s.room].isle);

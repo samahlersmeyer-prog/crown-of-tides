@@ -85,6 +85,7 @@
   ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'rowan_f0', 'rowan_f1', 'rowan_f2', 'rowan_b0', 'rowan_b1', 'rowan_b2', 'rowan_reach', 'rowan_kneel', 'rowan_talk', 'rowan_down', 'rowan_w0', 'rowan_w1', 'rowan_w2', 'rowan_w3', 'rowan_w4', 'rowan_w5', 'boatman', 'tobble', 'armour', 'bones_0', 'bones_1', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren', 'tollman', 'tideking', 'maren', 'finn', 'bookworm', 'earlybird', 'wetblanket', 'busybee', 'pedlar', 'spygull', 'spymagpie', 'spyowl', 'spycormorant'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
   // What the engine knows this frame: the clock, who is speaking, who just started, and who must hold still.
   const live = { t: 0, talker: null, since: 0, still: [], calm: false };
+  const NOTICE = new Set(['boatman', 'tobble', 'bram', 'nell', 'hester', 'marla', 'fennick', 'pim', 'fishmonger', 'baker', 'bertha', 'orla', 'wren', 'finn', 'pedlar', 'briar', 'maren', 'pawn', 'goat', 'chick', 'bookworm', 'earlybird']), noticed = {};
   const sprReady = n => SPR[n] && SPR[n].complete && SPR[n].naturalWidth > 0;
   function drawSprite(c, im, x, y, H, mirror) {
     const W = im.naturalWidth * H / im.naturalHeight, X = Math.round(x), Y = Math.round(y);
@@ -97,6 +98,13 @@
       const talking = live.talker && (n === live.talker || n.startsWith(live.talker + '_')), slow = n.includes('sleep') ? 0.5 : 1;
       if (!live.calm) sy = 1 + 0.014 * Math.sin(live.t * 2.1 * slow + x * 0.37);
       if (talking) { const p = (live.t - live.since) / 0.32; lift = (p < 1 ? Math.sin(Math.PI * p) * H * 0.12 : 0) + (live.calm ? 0 : Math.abs(Math.sin(live.t * 7)) * 0.9); }
+      // People notice you: a small start when Rowan comes close, once per visit to their side.
+      if (NOTICE.has(n) && !live.calm) {
+        const m = noticed[n] || (noticed[n] = {}), d = Math.hypot(x - live.hx, (y - live.hy) * 2);
+        if (live.t - m.seen > 0.5 || d > 70) m.near = false;
+        if (d < 44 && !m.near) { m.near = true; m.at = live.t; }
+        m.seen = live.t; const p = (live.t - m.at) / 0.3; if (p < 1) lift += Math.sin(Math.PI * p) * H * 0.07;
+      }
     }
     c.translate(mirror ? X : 0, Y - lift); c.scale(mirror ? -1 : 1, sy);
     c.drawImage(im, mirror ? -W / 2 : X - W / 2, -H, W, H);
@@ -1381,7 +1389,7 @@
     wrap('tidepools', (s, t) => [{ y: 150, d: c => { const open = s.flags.oyster_yawn && !s.flags.got_pearl ? 3.5 : Math.sin(t * 0.9) > 0.93 ? 0.8 : 0;
       ell(c, 'rgba(60,30,30,.3)', 176, 153, 9, 2); ell(c, '#6a6460', 176, 151, 8, 3); if (open) { ell(c, '#e8b8c0', 176, 150 - open / 2, 6.5, open / 2 + 0.6); if (open > 2) { circ(c, '#f4f6fc', 176, 149.4, 1.5); circ(c, '#fff', 175.6, 149, 0.6); } }
       c.save(); c.translate(176, 150.5 - open); ell(c, '#8a847e', 0, 0, 8, 3.4); ell(c, '#a8a29a', -1, -0.8, 5.5, 1.8); c.strokeStyle = '#6a6460'; c.lineWidth = 0.5; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * 2.6, -2.6); c.lineTo(i * 1.6, 2.4); c.stroke(); } c.restore(); } }]);
-    wrap('beach', (s, t) => s.flags.finn_free ? [{ y: 164, d: c => creature(c, live.talker === 'finn' || Math.sin(t * 0.5) > 0.9 ? 'finn_wave' : 'finn', 122, 164, 30) || figure(c, 122, 164, { skin: '#e8b890', hair: '#c8a060', top: '#e8e4d8', legs: '#6a4a2a', h: 22 }) }] : []);
+    wrap('beach', (s, t) => s.flags.finn_free ? [{ y: 164, d: c => creature(c, 'finn', 122, 164 - (Math.sin(t * 0.5) > 0.9 ? Math.abs(Math.sin(t * 8)) * 2 : 0), 30) || figure(c, 122, 164, { skin: '#e8b890', hair: '#c8a060', top: '#e8e4d8', legs: '#6a4a2a', h: 22 }) }] : []);
     wrap('docks', s => shown(s, 'docks', 'boatman') ? [{ y: 162, d: c => creature(c, 'boatman', 132, 162, 50) }] : []);
     wrap('mistshore', (s, t) => shown(s, 'mistshore', 'light') ? [{ y: 110, d: c => { const x = 29 + Math.sin(t * 2.2) * 3, y = 104 + Math.sin(t * 3.1) * 2; for (const [r, al] of [[11, 0.16], [6, 0.3], [2.5, 0.9]]) circ(c, `rgba(255,236,150,${al})`, x, y, r); } }] : []);
   }

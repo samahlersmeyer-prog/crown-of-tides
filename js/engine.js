@@ -28,7 +28,6 @@
   let player = clean(localStorage.getItem('cot_player')), explorer = pref('explorer', false), playing = false;
   const slug = () => player.toLowerCase().replace(/ /g, '_');
   const key = k => 'cot2_' + (player ? slug() + '_' : '') + k;
-  const nameIt = t => player ? t.replace(/\bRowan\b/g, player) : t;
   const clock = secs => { const m = Math.floor(secs / 60); return (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + (m % 60) + 'm'; };
   const album = () => { try { const a = JSON.parse(localStorage.getItem('cot_album' + (player ? '_' + slug() : ''))); if (Array.isArray(a)) return a; } catch (e) {} return []; };
   M.setOn(pref('music', true)); M.setVolume(volume / 10);
@@ -134,7 +133,7 @@
     hush();
     if (!queue.length) { A.live.talker = null; heroTalk = false; face = null; A.live.mouth = 0; if (mood) { mood = null; M.start(themeFor()); } $('msg').hidden = true; busy = false; const f = afterMsgs; afterMsgs = null; if (f) f(); return; }
     busy = true;
-    const line = queue.shift(), who = Array.isArray(line) ? line[0] : null, text = nameIt(Array.isArray(line) ? line[1] : line);
+    const line = queue.shift(), who = Array.isArray(line) ? line[0] : null, text = Array.isArray(line) ? line[1] : line;
     const speaker = who === 'rowan' ? null : who;
     if (speaker !== A.live.talker) { A.live.talker = speaker; A.live.since = performance.now() / 1000; }
     // the music follows the story: the Steward brings his own theme with him, the drowned king brings the deep
@@ -142,7 +141,7 @@
     const pc = $('portrait'), p = pc.getContext('2d');
     p.clearRect(0, 0, pc.width, pc.height);
     A.live.mouth = 0; pc.hidden = !(who && A.portrait(p, who)); heroTalk = who === 'rowan'; face = pc.hidden ? null : who; mouthUntil = performance.now() + Math.min(5000, text.length * 55);
-    $('msg-who').textContent = who ? nameIt(SPEAKER[who] || '') : '';
+    $('msg-who').textContent = who ? SPEAKER[who] || '' : '';
     $('msg-who').hidden = !who;
     $('msg-text').textContent = who ? `“${text}”` : text;
     const box = $('msg'); box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';   // replay the pop for every line
@@ -600,7 +599,7 @@
     const title = G.deathTitle(text), got = album(), fresh = title && !got.includes(title);
     if (fresh) { got.push(title); try { localStorage.setItem('cot_album' + (player ? '_' + slug() : ''), JSON.stringify(got)); } catch (e) {} }
     $('death-name').textContent = title ? `${fresh ? 'New death! ' : ''}“${title}” — ${got.length} of ${G.DEATHS.length} found` : '';
-    $('death-text').textContent = nameIt(text);
+    $('death-text').textContent = text;
     // each kind of end has its own fall: under the water, off the edge, flattened, or simply down
     pose = /drown|sea |water|bog|sump|sinks|tide|swim|lagoon|bung/i.test(text) ? 'sink' : /drop|fall|chasm|cliff|gap|edge|stair/i.test(text) ? 'drop' : /press|halberd|crush|flat|hammer|gavel/i.test(text) ? 'squash' : 'down';
     poseAt = performance.now(); busy = true; setTimeout(() => { busy = false; openPanel('death'); }, 900);   // he drops where he stands, then the bad news
@@ -618,7 +617,7 @@
   function win(kind) {
     sfx.win(); M.start('title'); localStorage.removeItem(key('auto')); playing = false;
     $('end-title').textContent = ENDINGS[kind][0];
-    $('end-text').textContent = nameIt(ENDINGS[kind][1]) + (s.flags.briar_free ? '\n\nLord Briar stands at the king\'s right hand again, and the castle gardens are white with winter roses.' : '') + (s.flags.maren_free ? '\n\nAnd when the king opens his eyes, the first face he sees is Queen Maren\'s, three years lost to the sea and home at last. Elowen does not let go of her mother\'s hand for a week.' : '') + (s.flags.elowen_unbound ? '\n\nThe silver candlestick is mounted over the throne, slightly bent. Elowen will not hear of having it straightened.' : '') + (s.flags.finn_free ? '\n\nFinn is made an admiral. It is an honorary rank, and he has to be in bed by eight.' : '');
+    $('end-text').textContent = ENDINGS[kind][1] + (s.flags.briar_free ? '\n\nLord Briar stands at the king\'s right hand again, and the castle gardens are white with winter roses.' : '') + (s.flags.maren_free ? '\n\nAnd when the king opens his eyes, the first face he sees is Queen Maren\'s, three years lost to the sea and home at last. Elowen does not let go of her mother\'s hand for a week.' : '') + (s.flags.elowen_unbound ? '\n\nThe silver candlestick is mounted over the throne, slightly bent. Elowen will not hear of having it straightened.' : '') + (s.flags.finn_free ? '\n\nFinn is made an admiral. It is an honorary rank, and he has to be in bed by eight.' : '');
     const deeds = DEEDS.filter(k => s.flags[k]).length;   // a count only: naming them would give the side quests away
     $('end-stats').textContent = `Time: ${clock(s.secs || 0)}. Deaths found: ${album().length} of ${G.DEATHS.length}. Good deeds: ${deeds} of ${DEEDS.length}.` + (kind === 'short' ? ' There is a happier ending to find.' : deeds < DEEDS.length ? ' Somebody out there still needs you.' : '');
     postScore(true);

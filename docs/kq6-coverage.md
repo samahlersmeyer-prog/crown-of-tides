@@ -13,8 +13,8 @@ Status: **Have** (playable), **Part** (a thinner version exists), **Missing**.
 | Narrator with a line for every click | Every hotspot, verb and item has its own line | Have |
 | Talking portraits | 25 painted portraits | Have |
 | Magic map between islands, from the pawn shop | Magic map from Bram for the bottle, every island at once | Have |
-| Points, with a full score only on the long path | 245 points; long ending needed for all of them | Have |
-| Many deaths, each with its own joke | 30, with a death album and Try again | Have |
+| Points, with a full score only on the long path | 428 points; long ending needed for all of them | Have |
+| Many deaths, each with its own joke | 48, with a death album and Try again | Have |
 | Guidebook you need for the cliff puzzles | Traveller's Guide you carry; used for one landing | Part |
 | Spells you learn and cast (three, each from collected ingredients) | The Tidewitch's Primer: Rain Rhyme, Bird-Tongue and the Unbinding, three ingredients each, gathered across the isles | Have |
 | A second way to finish (short path and long path through the castle) | Short and long endings; two ways in: the smugglers' Warren, or the front gate once the Rain Rhyme drives off the guards | Have |

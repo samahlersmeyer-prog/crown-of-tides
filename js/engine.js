@@ -163,6 +163,8 @@
   // ---------- results ----------
   let invCount = 0;
   const bump = () => { const el = $('score'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
+  // The points you just earned rise from where Rowan stands, so a solve is seen as well as heard.
+  const pop = n => { const el = $('pop'); el.textContent = '+' + n; el.style.left = Math.max(6, Math.min(94, s.x / 3.2)) + '%'; el.style.top = Math.max(10, (s.y - 46) / 2) + '%'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); };
   function apply(r, before) {
     if (r.die) { die(r.die); return; }
     if (s.inv.length > invCount) sfx.take();
@@ -170,11 +172,12 @@
     if (s.score > before) { updateScore(); postScore(); }
     syncMapBtn();
     showMsgs(r.say, () => {
-      if (s.score > before) { sfx.score(); bump(); }
+      if (s.score > before) { sfx.score(); bump(); pop(s.score - before); }
       if (r.win) { setTimeout(() => win(r.win), 300); return; }
       if (r.go) changeRoom(r.go);
       if (r.choose) ask(r.choose);
       if (r.map) openMap();
+      if (!r.go && !r.choose && !r.map && playing) autosave();   // only once the action has fully settled: never mid-conversation or between rooms
     });
   }
 
@@ -186,7 +189,7 @@
     // Arriving at a screen edge: start just off it and walk in, the way the old games did.
     const edge = go.x <= 32 ? -26 : go.x >= 288 ? 26 : 0;
     if (edge) { s.x = go.x + edge; walking = { pts: [[go.x, go.y]] }; }
-    if (s.score > before) { sfx.score(); bump(); } else sfx.door();
+    if (s.score > before) { sfx.score(); bump(); pop(s.score - before); } else sfx.door();
     invCount = s.inv.length;
     updateScore(); status(); renderItem(); syncMapBtn(); M.start(themeFor());
     autosave();
@@ -194,12 +197,14 @@
   }
 
   // ---------- choices ----------
+  const asked = new Set();   // shortcut: topics already asked are remembered for this sitting only, not in the save
   function ask(ch) {
     $('choice-prompt').textContent = ch.prompt;
     const box = $('choice-opts'); box.innerHTML = '';
     ch.options.forEach(([id, text]) => {
-      const b = document.createElement('button'); b.textContent = text;
-      b.addEventListener('click', () => { closePanels(); snapshot = clone(s); const before = s.score; apply(G.choose(s, ch.id, id), before); });
+      const b = document.createElement('button'), k = ch.id + '|' + id; b.textContent = text;
+      if (asked.has(k)) b.classList.add('asked');
+      b.addEventListener('click', () => { if (ch.id.startsWith('talk_') && id !== 'bye') asked.add(k); closePanels(); snapshot = clone(s); const before = s.score; apply(G.choose(s, ch.id, id), before); });
       box.append(b);
     });
     openPanel('choice');
@@ -208,14 +213,15 @@
   // ---------- sea chart ----------
   const mc = $('mapcv'), mx = mc.getContext('2d');
   let mapOpen = false;
+  const MAPTIP = (mouse ? 'Click' : 'Tap') + ' an island to set sail.';
   function openMap() {
     if (!G.canSail(s)) { showMsgs([G.has(s, 'compass') ? 'The magic map\'s ink won\'t move indoors. It needs open sky.' : 'You don\'t have a map.']); return; }
-    mapOpen = true; $('map-hint').textContent = 'Tap an island to set sail.'; openPanel('map');
+    mapOpen = true; $('map-hint').textContent = MAPTIP; openPanel('map');
   }
   const mapXY = e => { const b = mc.getBoundingClientRect(); return [(e.clientX - b.left) * 320 / b.width, (e.clientY - b.top) * 200 / b.height]; };
   const mapHit = e => { const [x, y] = mapXY(e); return Object.keys(A.MAP_SPOTS).find(k => { const [ix, iy, r] = A.MAP_SPOTS[k]; return Math.hypot(x - ix, y - iy) < r; }); };
   mc.addEventListener('click', e => { const k = mapHit(e); if (!k) return; mapOpen = false; closePanels(); const before = s.score; apply(G.travel(s, k), before); });
-  mc.addEventListener('pointermove', e => { const k = mapHit(e); mc.style.cursor = k ? 'pointer' : 'default'; $('map-hint').textContent = k ? 'Sail to ' + G.ISLES[k].name : 'Tap an island to set sail.'; });
+  mc.addEventListener('pointermove', e => { const k = mapHit(e); mc.style.cursor = k ? 'pointer' : 'default'; $('map-hint').textContent = k ? 'Sail to ' + G.ISLES[k].name : MAPTIP; });
   $('map-close').addEventListener('click', () => { mapOpen = false; closePanels(); });
 
   // ---------- walking ----------
@@ -275,6 +281,9 @@
     else if (verb === 'walk') walkTo(x, y, run);
     else run();
   });
+
+  // Double-click and he is simply there. Whatever he was walking over to do still happens.
+  cv.addEventListener('dblclick', () => { if (!walking || scene || busy) return; const [x, y] = walking.pts[walking.pts.length - 1]; s.x = x; s.y = y; walking.pts = [[x, y]]; });
 
   const DESC = {
     thornshore: 'A wild shore. A boiling brook crosses the way inland, steam rolling off its stepping stones.',
@@ -432,7 +441,7 @@
     openPanel('hints');
   }
   $('m-hints').addEventListener('click', openHints);
-  $('btn-hint').addEventListener('click', () => { if (playing && !busy) openHints(); });
+  $('btn-hint').addEventListener('click', () => { if (playing && !busy) { $('icons').classList.remove('show'); openHints(); } });
 
   // ---------- panels ----------
   function openPanel(id) { busy = true; document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== id); const f = $(id).querySelector('button:not([disabled])'); if (f) f.focus({ preventScroll: true }); $(id).scrollTop = 0; }
@@ -442,8 +451,20 @@
     const open = document.querySelector('.panel:not([hidden])');
     if (e.key === 'Escape' && open && !open.matches('#title,#death,#end,#choice')) { mapOpen = false; closePanels(); }
     if ((e.key === 'Enter' || e.key === ' ') && !$('msg').hidden) { e.preventDefault(); nextMsg(); }
-    if (scene && e.key === 'Escape') skipIntro();
+    if (scene && e.key === 'Escape') { skipIntro(); return; }
+    if (e.key === 'Shift') reveal = true;
+    if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (e.key === 'Escape' && !open && !$('msg').hidden) { queue = []; nextMsg(); return; }   // Esc skips the rest of what is being said
+    if (open && open.id === 'choice' && k >= '1' && k <= '9') { const b = $('choice-opts').children[k - 1]; if (b) b.click(); return; }
+    if (!playing || busy) return;
+    const v = { w: 'walk', l: 'look', h: 'hand', t: 'talk' }[k];
+    if (v) setVerb(v); else if (k === 'i') openInv(); else if (k === 'm' && G.has(s, 'compass')) openMap(); else if (k === '?') openHints();
   });
+  // Hold Shift and everything that can be touched twinkles, for anyone, for as long as it is held.
+  let reveal = false;
+  document.addEventListener('keyup', e => { if (e.key === 'Shift') reveal = false; });
+  window.addEventListener('blur', () => { reveal = false; });
 
   // ---------- save slots ----------
   const SLOTS = 3;
@@ -492,7 +513,11 @@
     s = G.migrate(state); invCount = s.inv.length; item = null; walking = null; pose = null; view = 's'; scene = null; mapOpen = false; setVerb('walk'); closePanels(); busy = false;
     updateScore(); status(); renderItem(); syncMapBtn(); fade = 1; M.start(themeFor()); playing = true;
   }
-  function newGame() { startFrom(G.newState()); showMsgs(G.enter(s, { to: 'beach', x: 160, y: 172 }) || []); }
+  function newGame() {
+    startFrom(G.newState());
+    if (mouse && !pinned) { clearTimeout(barTimer); $('icons').classList.add('show'); }   // a new player sees the controls once; they tuck away after the opening lines
+    showMsgs(G.enter(s, { to: 'beach', x: 160, y: 172 }) || [], () => { if (mouse && !pinned) barTimer = setTimeout(() => $('icons').classList.remove('show'), 5000); });
+  }
 
   // ---------- intro cinematic ----------
   const INTRO = [
@@ -589,11 +614,13 @@
     long: ['Happily Ever After', 'King Aldous gives his blessing before the cake is even cut. The lighthouse burns every night, the clocks keep perfect time, and a small, cross crab lives out his days in the castle moat.\n\nRowan and Elowen sail for Thornmere in the spring, with a golden roc flying escort.'],
     short: ['The End?', 'Varrick is gone and Elowen is free. But the old king sleeps on in his tower, and the wedding waits for a father who cannot give his blessing.\n\nSomewhere, perhaps, a golden feather could have woken him.']
   };
+  const DEEDS = ['briar_free', 'maren_free', 'elowen_unbound', 'finn_free'];   // the four the ending's own text turns on
   function win(kind) {
     sfx.win(); M.start('title'); localStorage.removeItem(key('auto')); playing = false;
     $('end-title').textContent = ENDINGS[kind][0];
     $('end-text').textContent = nameIt(ENDINGS[kind][1]) + (s.flags.briar_free ? '\n\nLord Briar stands at the king\'s right hand again, and the castle gardens are white with winter roses.' : '') + (s.flags.maren_free ? '\n\nAnd when the king opens his eyes, the first face he sees is Queen Maren\'s, three years lost to the sea and home at last. Elowen does not let go of her mother\'s hand for a week.' : '') + (s.flags.elowen_unbound ? '\n\nThe silver candlestick is mounted over the throne, slightly bent. Elowen will not hear of having it straightened.' : '') + (s.flags.finn_free ? '\n\nFinn is made an admiral. It is an honorary rank, and he has to be in bed by eight.' : '');
-    $('end-stats').textContent = `Time: ${clock(s.secs || 0)}. Deaths found: ${album().length} of ${G.DEATHS.length}.` + (kind === 'short' ? ' There is a happier ending to find.' : '');
+    const deeds = DEEDS.filter(k => s.flags[k]).length;   // a count only: naming them would give the side quests away
+    $('end-stats').textContent = `Time: ${clock(s.secs || 0)}. Deaths found: ${album().length} of ${G.DEATHS.length}. Good deeds: ${deeds} of ${DEEDS.length}.` + (kind === 'short' ? ' There is a happier ending to find.' : deeds < DEEDS.length ? ' Somebody out there still needs you.' : '');
     postScore(true);
     $('end-score').textContent = `Final score: ${s.score} of ${G.MAX_SCORE}`;
     $('e-back').hidden = !load(key('before')) || s.score >= G.MAX_SCORE;
@@ -639,7 +666,7 @@
       if (!painted && !G.ROOMS[s.room].outdoors && s.room !== 'tunnel') A.vignette(cx);
       if (playing) s.secs = (s.secs || 0) + dt;
       // Young explorer: a twinkle on everything that can be touched.
-      if (explorer && playing && !busy) G.spotsIn(s, s.room).forEach((sp, i) => {
+      if ((explorer || reveal) && playing && !busy) G.spotsIn(s, s.room).forEach((sp, i) => {
         if (!sp.rect || sp.id === 'sea') return;
         const a = (Math.sin(t * 3 + i * 1.7) + 1) / 2, x = Math.round(sp.rect[0] + sp.rect[2] / 2), y = Math.round(sp.rect[1] + sp.rect[3] / 2), r = 1 + Math.round(a * 2);
         cx.fillStyle = `rgba(20,12,40,${0.25 + a * 0.45})`; cx.fillRect(x - r - 1, y - 1, r * 2 + 3, 3); cx.fillRect(x - 1, y - r - 1, 3, r * 2 + 3);   // dark edge so it shows on sand and sky

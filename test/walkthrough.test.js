@@ -410,3 +410,9 @@ console.log('all of the above ok');
   const bad = r.choose.options.map(o => o[0]).find(o => !['bare', 'back', G.answer(u, 'warren')].includes(o)); r = G.choose(u, 'warren', bad); assert.strictEqual(r.choose.id, 'sump');
   assert(G.choose(u, 'sump', 'wall').choose); assert(!G.choose(u, 'sump', 'light').die); assert(G.choose(JSON.parse(JSON.stringify(u)), 'sump', 'light').die); assert(!G.choose(u, 'sump', 'chain').choose && u.room === 'tunnel'); }
 console.log('boatman and sump ok');
+// The hint book answers for the side isle you are standing on, not only for the main road.
+{ const h = G.newState(); h.flags.compass = true; const mainQ = G.hints(h).q;
+  h.room = 'checker'; assert(/Checkered/.test(G.hints(h).q)); h.room = 'thorngate'; assert(/Checkered/.test(G.hints(h).q));
+  h.room = 'sayings'; assert.strictEqual(G.hints(h).q, mainQ); h.inv.push('lantern'); assert(/Sayings/.test(G.hints(h).q));
+  h.room = 'beach'; assert.strictEqual(G.hints(h).q, mainQ); }
+console.log('side-isle hints ok');

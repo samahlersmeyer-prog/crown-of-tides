@@ -1930,7 +1930,7 @@
   const mainHints = hints;
   function allHints(s) {
     const m = mainHints(s), H = (q, nudge, answer) => ({ q, nudge, answer }), f = k => flag(s, k), h = i => has(s, i);
-    if (!f('compass') || f('briar_free') || !/get into the castle|Warren/.test(m.q) || f('door_open')) return m;
+    if (!f('compass') || f('briar_free') || f('door_open') || !(/get into the castle|Warren/.test(m.q) || ['checker', 'thornshore', 'thorngate', 'thorngarden'].includes(s.room))) return m;   // standing on a side isle, the book answers for that isle
     if (!f('q_red') || !f('q_white')) return H('What is there to do on the Checkered Isle?', 'Each queen is sick of her own colour. The beach has one thing of each colour.', 'Pick the poppy and a chalk stone from the beach. Give the chalk to the Red Queen and the poppy to the White Queen. Never show the Red Queen the poppy.');
     if (!f('got_shield')) return H('The queens are playing again. Now what?', 'Somebody at the back of the board has waited forty years for this.', 'Talk to the pawn. He will give you his shield.');
     if (!f('brook_cool')) return H('How do I cross the boiling brook on the Isle of Thorns?', 'It needs something very cold. One queen sits on a throne that frosts over in the sun.', 'Use the Hand on the white throne on the Checkered Isle to break off a splinter of ice, then use the ice on the brook.');
@@ -2179,7 +2179,7 @@
       if (!f('riddle_done')) return H('What is the answer to the gate\'s riddle?', 'The Bookworm on the Isle of Sayings wrote it down for you.', 'Answer "Your word".');
       if (!f('maren_free')) return H('What does the Tide King want to see?', 'He has not seen the sun in a thousand years. You carry a piece of the first light of morning.', 'Use the Feather of Dawn on the Tide King. Do not eat anything.');
     }
-    if (!/get into the castle|Warren/.test(m.q) || f('door_open')) return m;
+    if (f('door_open') || !(/get into the castle|Warren/.test(m.q) || s.room === 'sayings')) return m;
     if (h('lantern') && !f('got_page')) return H('What is there to do on the Isle of Sayings?', 'The Wet Blanket wants to be dry, and you carry a fire that never goes out.', 'Use the forge lantern on the Wet Blanket. Then talk to the Bookworm.');
     if (f('worm_out') && !f('got_primer')) return H('Is there any magic to be had?', 'The Bookworm lives in a very large book. Ask him about it.', 'Talk to the Bookworm on the Isle of Sayings and ask "What is this great book?" He gives you a book of three charms.');
     if (h('primer') && !f('rained') && !f('raven_turned')) { const need = ['daisy', 'toadstool', 'chalk', 'thorn', 'cog'].filter(i => !h(i)); const where = { daisy: 'a daisy and', toadstool: 'a toadstool from the Isle of Sayings', chalk: 'chalk from the beach on the Checkered Isle', thorn: 'a thorn from the rose wall by the gate on the Isle of Thorns', cog: 'a cog from the gears in the clock tower' };

@@ -48,7 +48,17 @@ for (let g = 0; g < 400; g++) {
 // 3) the room descriptions the engine reads out when you look at nothing in particular
 { const src = fs.readFileSync(path.join(__dirname, '../js/engine.js'), 'utf8'), from = src.indexOf('const DESC = {'), to = src.indexOf('\n  };', from);
   const DESC = new Function('return ' + src.slice(from + 'const DESC = '.length, to) + '\n}')();
-  note({ say: Object.values(DESC) }); }
+  note({ say: Object.values(DESC) });
+  // 4) the engine's own narrator lines: the intro, the Help card for each icon, and its few one-liners
+  const lit = (start, close) => { const a = src.indexOf(start); return new Function('return ' + src.slice(a + start.length - 1, src.indexOf('\n  ' + close + ';', a)) + close)(); };
+  note({ say: lit('const INTRO = [', ']').flatMap(x => x[1]).concat(Object.values(lit('const HELP = {', '}')),
+    [1, 2, 3].map(i => `Game saved to Slot ${i}.`), [...Array(11)].map((_, i) => `Volume ${i}.`),
+    ['Game restored.', 'Very well.', 'You don\'t have a map.', 'The magic map\'s ink won\'t move indoors. It needs open sky.',
+      'You close your hand on empty air. It is not worth keeping.', 'You address nobody in particular. Nobody in particular replies.', 'You hold it out to nothing at all. Nothing at all is not interested.',
+      'You are back in the Long Gallery, with the wedding still ahead of you and the whole of the isles behind. Whatever you missed is still out there.']) }); }
+// Each run draws one set of the puzzles that differ from game to game (the stair's numbers, the liar, the route), so lines from
+// earlier runs are kept: run it a few times and every variant gets a voice. A line no longer in the game only costs an unused clip.
+try { for (const l of JSON.parse(fs.readFileSync(path.join(__dirname, 'voice_corpus.json'), 'utf8'))) if (!lines.has(l.k)) lines.set(l.k, { who: l.who, text: l.text }); } catch (e) {}
 const out = [...lines.entries()].map(([k, v]) => ({ k, who: v.who, text: v.text }));
 fs.writeFileSync(path.join(__dirname, 'voice_corpus.json'), JSON.stringify(out));
 const by = {}; out.forEach(l => by[l.who] = (by[l.who] || 0) + 1);

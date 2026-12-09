@@ -184,3 +184,10 @@ body.mouse .msg-hint::after { content: 'Click to continue'; visibility: visible;
 @keyframes popfade { 15%, 70% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pop.go { animation: popfade 1.3s forwards; } }
 #choice-opts button.asked { color: #9a917c; border-color: #2c3c5e; }
+/* On a computer a conversation keeps the scene in view: the choices sit at the top and the dark fades out before it reaches the people talking. */
+@media (min-width: 701px) {
+  #choice { justify-content: flex-start; padding-top: 3%; background: linear-gradient(180deg, rgba(9,13,26,.9) 0%, rgba(9,13,26,.72) 40%, rgba(9,13,26,0) 72%); }
+  #choice-opts { gap: 6px; }
+  #choice-opts button { min-height: 38px; padding: 6px 16px; }
+  #choice-opts:has(button:nth-child(6)) { display: grid; grid-template-columns: 1fr 1fr; min-width: min(94%, 760px); }
+}

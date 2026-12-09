@@ -1399,27 +1399,127 @@
   }
 
   // ---------- the sea chart ----------
-  const MAP_SPOTS = { crown: [104, 104, 34], mists: [222, 60, 26], clocks: [240, 146, 26], sentinels: [56, 44, 22], reef: [60, 160, 24], checker: [156, 168, 22], thorns: [284, 104, 22], sayings: [186, 122, 16] };
-  function chart(c, s, t, here) {
-    dith(c, 0, 0, 320, 200, '#e8d8b0', '#e0cea2');
-    c.strokeStyle = '#8a6a3a'; c.lineWidth = 3; c.strokeRect(5, 5, 310, 190); c.lineWidth = 1; c.strokeRect(10, 10, 300, 180);
-    c.fillStyle = 'rgba(80,120,160,.25)'; for (let i = 0; i < 40; i++) { const x = 20 + (i * 71 % 280), y = 20 + (i * 37 % 160); c.fillRect(x + Math.sin(t + i) * 2, y, 8, 1); }
-    const isle = (k, draw) => { const [x, y] = MAP_SPOTS[k]; draw(x, y); };
-    isle('crown', (x, y) => { ell(c, '#b8a070', x, y, 30, 18); ell(c, '#8aa060', x, y - 2, 24, 13); R(c, '#e8e0d0', x - 4, y - 14, 8, 10); poly(c, '#2f8a7a', [x - 6, y - 14, x, y - 22, x + 6, y - 14]); });
-    isle('mists', (x, y) => { ell(c, '#8a7aa0', x, y, 22, 12); for (let i = 0; i < 3; i++) ell(c, 'rgba(200,180,230,.6)', x - 10 + i * 10, y - 6 + Math.sin(t + i) * 2, 12, 4); });
-    isle('clocks', (x, y) => { ell(c, '#b09060', x, y, 22, 12); R(c, '#c8b08a', x - 3, y - 18, 6, 14); circ(c, '#f6eedc', x, y - 14, 3); gear(c, x + 10, y - 4, 4, 6, t, '#c99a22'); });
-    isle('sentinels', (x, y) => { ell(c, '#8a8478', x, y + 6, 16, 7); poly(c, '#6a6458', [x - 8, y + 6, x, y - 18, x + 8, y + 6]); });
-    isle('reef', (x, y) => { ell(c, '#f0c8b8', x, y, 20, 10); ell(c, '#40c4c8', x + 4, y, 8, 4); R(c, '#7a5a32', x - 10, y - 12, 2, 10); ell(c, '#2f7a30', x - 9, y - 13, 6, 2); });
-    isle('sayings', (x, y) => { ell(c, '#8ac070', x, y, 15, 9); poly(c, '#f4ead2', [x - 8, y - 5, x, y - 3, x + 8, y - 5, x + 8, y + 2, x, y + 4, x - 8, y + 2]); R(c, '#8a7a5a', x - 0.5, y - 3, 1, 7); });
-    isle('checker', (x, y) => { ell(c, '#d8c088', x, y, 20, 11); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) R(c, (i + j) % 2 ? '#f4f0e6' : '#b82a2a', x - 10 + i * 5, y - 5 + j * 5, 5, 5); });
-    isle('thorns', (x, y) => { ell(c, '#8a9a6a', x, y, 20, 11); ell(c, '#4a6a3a', x, y - 2, 14, 7); circ(c, '#f4f4f0', x - 4, y - 4, 2); circ(c, '#f4f4f0', x + 5, y - 1, 2); circ(c, '#c84a5a', x, y - 6, 1.5); });
-    c.font = '9px Georgia, serif'; c.textAlign = 'center';
-    for (const k in MAP_SPOTS) { const [x, y, r] = MAP_SPOTS[k]; c.fillStyle = k === here ? '#8c1d26' : '#3a2a1a'; c.fillText(window.Game.ISLES[k].name, x, y + r - 2); if (k === here) { c.strokeStyle = '#8c1d26'; c.setLineDash([3, 2]); c.beginPath(); c.arc(x, y, r - 4, 0, 7); c.stroke(); c.setLineDash([]); } }
+  // An old portolan chart, painted at 3x so the lettering stays crisp: inked coastlines with shallows,
+  // rhumb lines from the compass rose, a serpent and a ship in the margins, and the isles' landmarks.
+  // [x, y, tap radius]; SHAPE: [rx, ry, coastline seed]
+  const MAP_SPOTS = { crown: [104, 102, 40], mists: [220, 58, 30], clocks: [238, 152, 26], sentinels: [58, 50, 24], reef: [56, 156, 26], checker: [150, 164, 22], thorns: [276, 108, 24], sayings: [182, 112, 18] };
+  const SHAPE = { crown: [40, 24, 1.3], mists: [26, 15, 4.1], clocks: [22, 13, 2.2], sentinels: [17, 10, 5.5], reef: [24, 12, 0.4], checker: [20, 11, 3.3], thorns: [20, 12, 6.8], sayings: [13, 8, 2.9] };
+  const coast = (x, y, rx, ry, sd, k) => { const p = []; for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2, w = 1 + 0.13 * Math.sin(3 * a + sd) + 0.08 * Math.sin(5 * a + sd * 2.3) + 0.05 * Math.sin(9 * a + sd * 0.7); p.push([x + Math.cos(a) * rx * w * k, y + Math.sin(a) * ry * w * k]); } return p; };
+  const shore = (c, p) => { const n = p.length, mid = i => [(p[i % n][0] + p[(i + 1) % n][0]) / 2, (p[i % n][1] + p[(i + 1) % n][1]) / 2]; c.beginPath(); c.moveTo(...mid(0)); for (let i = 1; i <= n; i++) c.quadraticCurveTo(p[i % n][0], p[i % n][1], ...mid(i)); c.closePath(); };
+  function landmass(c, k, land, hot) {
+    const [x, y] = MAP_SPOTS[k], [rx, ry, sd] = SHAPE[k], at = m => coast(x, y, rx, ry, sd, m);
+    shore(c, at(1.4)); c.fillStyle = 'rgba(96,150,168,.16)'; c.fill();
+    c.strokeStyle = 'rgba(60,96,116,.4)'; c.lineWidth = 0.4; c.setLineDash([1.2, 1.6]); c.stroke(); c.setLineDash([]);
+    shore(c, at(1.18)); c.fillStyle = 'rgba(96,150,168,.26)'; c.fill();
+    c.save(); if (hot) { shore(c, at(1.12)); c.fillStyle = 'rgba(255,214,100,.45)'; c.fill(); c.shadowColor = '#ffd25a'; c.shadowBlur = 24; }
+    shore(c, at(1)); c.fillStyle = tex(c, '#e6d09a', '#d2b67a', 'sand'); c.fill(); c.restore();
+    shore(c, at(0.84)); c.fillStyle = tex(c, land[0], land[1], land[2]); c.fill();
+    c.strokeStyle = 'rgba(40,30,20,.35)'; c.lineWidth = 0.5; c.stroke();
+    shore(c, at(1)); c.strokeStyle = hot ? '#8c1d26' : '#3e2c1a'; c.lineWidth = hot ? 1.2 : 0.8; c.stroke();
+  }
+  const tree = (c, x, y, s, col) => { circ(c, shade(col, -40), x + 0.5, y + 0.6, s); circ(c, col, x, y, s); circ(c, shade(col, 35), x - s * 0.35, y - s * 0.35, s * 0.45); };
+  const ink = '#3a2a1a';
+  function chart(c, s, t, here, hover) {
+    c.setTransform(c.canvas.width / 320, 0, 0, c.canvas.height / 200, 0, 0);
+    // parchment, aged at the edges
+    dith(c, 0, 0, 320, 200, '#ead9ae', '#e0cb9a');
+    const v = c.createRadialGradient(160, 100, 60, 160, 100, 200); v.addColorStop(0, 'rgba(120,80,30,0)'); v.addColorStop(1, 'rgba(120,80,30,.38)'); c.fillStyle = v; c.fillRect(0, 0, 320, 200);
+    for (const [sx, sy, sr] of [[40, 120, 22], [250, 30, 16], [200, 186, 18]]) { const g = c.createRadialGradient(sx, sy, 0, sx, sy, sr); g.addColorStop(0, 'rgba(150,110,50,0)'); g.addColorStop(0.8, 'rgba(150,110,50,.08)'); g.addColorStop(1, 'rgba(150,110,50,0)'); c.fillStyle = g; c.fillRect(sx - sr, sy - sr, sr * 2, sr * 2); }
+    // rhumb lines from the compass rose
+    const cx = 290, cy = 36;
+    c.lineWidth = 0.35; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; c.strokeStyle = i % 4 ? 'rgba(120,90,50,.18)' : 'rgba(140,30,38,.22)'; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * 400, cy + Math.sin(a) * 400); c.stroke(); }
+    // the sea moves
+    c.strokeStyle = 'rgba(60,96,130,.45)'; c.lineWidth = 0.6;
+    for (let i = 0; i < 34; i++) { const x = 18 + (i * 71 % 284) + Math.sin(t * 0.8 + i) * 2, y = 18 + (i * 37 % 164); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 2.5, y - 2, x + 5, y); c.quadraticCurveTo(x + 7.5, y + 2, x + 10, y); c.stroke(); }
+    // sea serpent, rolling through the swell
+    c.save(); c.translate(160 + Math.sin(t * 0.3) * 3, 68); c.strokeStyle = '#1e4a46'; c.lineWidth = 3; c.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { const bx = i * 9, up = 4 + Math.sin(t * 1.6 + i) * 1.2; c.beginPath(); c.arc(bx, 2, up, Math.PI, 0); c.stroke(); }
+    c.lineWidth = 1; c.strokeStyle = '#2e6a62'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(i * 9, 2, 4 + Math.sin(t * 1.6 + i) * 1.2, Math.PI * 1.2, Math.PI * 1.5); c.stroke(); }
+    ell(c, '#1e4a46', -9, -1, 4.5, 2.6); circ(c, '#f4e6b0', -10.5, -2, 0.8); poly(c, '#1e4a46', [-8, -3, -6, -7, -5, -2.5]);
+    c.strokeStyle = '#1e4a46'; c.lineWidth = 2; c.beginPath(); c.moveTo(22, 2); c.quadraticCurveTo(27, -4, 30, 0); c.stroke(); poly(c, '#1e4a46', [29, -1, 33, -4, 32, 2]);
+    c.restore();
+    // a galleon in the south-east
+    c.save(); c.translate(292, 178 + Math.sin(t * 1.2) * 0.8); c.rotate(Math.sin(t * 1.2) * 0.04);
+    poly(c, '#6a4424', [-10, 0, 10, 0, 7, 4, -7, 4]); R(c, '#3a2412', -10, 0, 20, 1);
+    R(c, '#4a3018', -0.5, -16, 1, 16); R(c, '#4a3018', -6.5, -11, 1, 11);
+    poly(c, '#f4ecd6', [-0.5, -15, 7, -13, 7, -4, -0.5, -3]); poly(c, '#f4ecd6', [-6.5, -10, -1.5, -9, -1.5, -3, -6.5, -2]);
+    poly(c, '#8c1d26', [0.5, -16, 5, -17, 0.5, -18]);
+    c.restore();
+    // the isles
+    const hot = k => k === hover;
+    landmass(c, 'sentinels', ['#9a948a', '#7a746a', 'rock'], hot('sentinels'));
+    { const [x, y] = MAP_SPOTS.sentinels; poly(c, '#5e584e', [x - 7, y + 4, x - 2, y - 20, x + 1, y - 21, x + 7, y + 4]); poly(c, '#8a8478', [x - 7, y + 4, x - 2, y - 20, x - 1, y + 4]); c.strokeStyle = ink; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x - 7, y + 4); c.lineTo(x - 2, y - 20); c.lineTo(x + 1, y - 21); c.lineTo(x + 7, y + 4); c.stroke();
+      for (const sx of [x - 12, x + 11]) { R(c, '#6a645a', sx - 1.5, y - 2, 3, 6); circ(c, '#7a746a', sx, y - 3, 1.6); } }
+    landmass(c, 'mists', ['#4a5a4a', '#33423a', 'foliage'], hot('mists'));
+    { const [x, y] = MAP_SPOTS.mists; for (const [dx, dy, r] of [[-14, -2, 4], [-6, -6, 5], [4, -5, 4.5], [13, -1, 4], [-9, 5, 4], [2, 4, 4.5], [11, 6, 3.5]]) tree(c, x + dx, y + dy, r, '#3a5a46');
+      R(c, '#2a1e22', x - 2, y - 1, 4, 3);
+      for (let i = 0; i < 4; i++) { const mx = x - 26 + ((t * 6 + i * 17) % 52), my = y - 8 + i * 5; ell(c, 'rgba(214,200,240,.55)', mx, my, 12, 2.6); } }
+    landmass(c, 'crown', ['#8cae66', '#6e9450', 'grass'], hot('crown'));
+    { const [x, y] = MAP_SPOTS.crown;
+      for (const [dx, dy, r] of [[-26, 4, 3], [-22, 9, 3.5], [24, -10, 3], [28, -4, 3.5], [20, 12, 3]]) tree(c, x + dx, y + dy, r, '#4e7a3a');
+      ell(c, '#7a9a5a', x - 10, y - 8, 10, 4);
+      // castle
+      const k = x + 6, b = y - 2; R(c, '#c8bfae', k - 10, b - 8, 20, 9); R(c, '#a8a090', k - 10, b, 20, 1.5);
+      for (const tx of [k - 12, k - 2, k + 8]) { R(c, '#ddd4c2', tx, b - 15 + (tx === k - 2 ? -4 : 0), 4, 16 + (tx === k - 2 ? 4 : 0)); poly(c, '#2f8a7a', [tx - 1, b - 15 + (tx === k - 2 ? -4 : 0), tx + 2, b - 21 + (tx === k - 2 ? -4 : 0), tx + 5, b - 15 + (tx === k - 2 ? -4 : 0)]); }
+      R(c, '#4a3a2a', k - 1.5, b - 4, 3, 5); poly(c, '#e2b23a', [k, b - 25, k + 4, b - 24, k, b - 23]);
+      c.strokeStyle = ink; c.lineWidth = 0.4; c.strokeRect(k - 10, b - 8, 20, 9);
+      // village roofs
+      for (const [dx, dy] of [[-18, 4], [-13, 7], [-8, 5], [-14, 1]]) { R(c, '#e8dcc0', x + dx, y + dy, 4, 3); poly(c, '#a8402e', [x + dx - 0.5, y + dy, x + dx + 2, y + dy - 2.5, x + dx + 4.5, y + dy]); }
+      // lighthouse on the western point
+      const lx = x - 34, ly = y + 2; for (let i = 0; i < 4; i++) R(c, i % 2 ? '#b82a2a' : '#f4efe2', lx - 1.5 + i * 0.15, ly - 12 + i * 3, 3 - i * 0.3, 3);
+      R(c, '#3a3a40', lx - 2, ly - 15, 4, 3);
+      if (s.flags.lit) { const g = 0.6 + Math.sin(t * 3) * 0.2; circ(c, `rgba(255,224,120,${0.25 * g})`, lx, ly - 14, 9); circ(c, '#ffe890', lx, ly - 14, 1.6); } else circ(c, '#5a5a60', lx, ly - 14, 1.2); }
+    landmass(c, 'sayings', ['#9ec67a', '#7eaa5e', 'grass'], hot('sayings'));
+    { const [x, y] = MAP_SPOTS.sayings; poly(c, '#7a6a4a', [x - 8, y - 2, x, y, x + 8, y - 2, x + 8, y + 3, x, y + 5, x - 8, y + 3]); poly(c, '#f6ecd4', [x - 8, y - 4, x, y - 2, x, y + 3, x - 8, y + 1]); poly(c, '#ece0c4', [x, y - 2, x + 8, y - 4, x + 8, y + 1, x, y + 3]);
+      c.strokeStyle = 'rgba(60,40,20,.5)'; c.lineWidth = 0.3; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x - 7, y - 2.5 + i * 1.4); c.lineTo(x - 1, y - 1 + i * 1.4); c.moveTo(x + 1, y - 1 + i * 1.4); c.lineTo(x + 7, y - 2.5 + i * 1.4); c.stroke(); } }
+    landmass(c, 'thorns', ['#5a7a46', '#41603a', 'foliage'], hot('thorns'));
+    { const [x, y] = MAP_SPOTS.thorns; c.strokeStyle = '#2a3a1e'; c.lineWidth = 0.7;
+      for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, px = x + Math.cos(a) * 12, py = y + Math.sin(a) * 6.5; c.beginPath(); c.moveTo(px, py); c.lineTo(px + Math.cos(a + 1) * 2.5, py + Math.sin(a + 1) * 2.5); c.stroke(); }
+      R(c, '#8a8070', x - 2, y - 10, 4, 10); poly(c, '#5a3040', [x - 3, y - 10, x, y - 14, x + 3, y - 10]);
+      for (const [dx, dy] of [[-8, 2], [7, -3], [3, 5], [-4, -5]]) { circ(c, '#c8344a', x + dx, y + dy, 1.4); circ(c, '#f08090', x + dx - 0.4, y + dy - 0.4, 0.5); } }
+    landmass(c, 'clocks', ['#b49a72', '#94784e', 'stone'], hot('clocks'));
+    { const [x, y] = MAP_SPOTS.clocks; R(c, '#c8b08a', x - 3, y - 18, 6, 18); poly(c, '#6a4a3a', [x - 4, y - 18, x, y - 23, x + 4, y - 18]); circ(c, '#f6eedc', x, y - 13, 2.4); c.strokeStyle = ink; c.lineWidth = 0.4; c.beginPath(); c.arc(x, y - 13, 2.4, 0, 7); c.moveTo(x, y - 13); c.lineTo(x + Math.cos(t) * 1.8, y - 13 + Math.sin(t) * 1.8); c.stroke();
+      gear(c, x + 11, y - 2, 4, 7, t, '#c99a22'); gear(c, x - 11, y + 1, 3, 6, -t * 1.3, '#a87a1a');
+      R(c, '#5a3a2a', x + 2, y + 2, 5, 3); for (let i = 0; i < 3; i++) { const p = (t * 0.5 + i / 3) % 1; circ(c, `rgba(120,110,100,${0.5 * (1 - p)})`, x + 5 + p * 4, y + 1 - p * 12, 1.5 + p * 2); } }
+    landmass(c, 'reef', ['#f0c8b4', '#e0ae98', 'sand'], hot('reef'));
+    { const [x, y] = MAP_SPOTS.reef; ell(c, '#46c0c4', x + 4, y + 1, 9, 4); ell(c, '#8ae0e0', x + 2, y, 4, 1.6);
+      for (const [dx, h] of [[-12, 11], [-6, 9]]) { c.strokeStyle = '#6a4a26'; c.lineWidth = 1; c.beginPath(); c.moveTo(x + dx, y + 2); c.quadraticCurveTo(x + dx + 1.5, y + 2 - h / 2, x + dx, y + 2 - h); c.stroke(); for (let a = 0; a < 5; a++) { const an = Math.PI + a * Math.PI / 4 + Math.sin(t + dx) * 0.08; c.strokeStyle = '#2f7a30'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x + dx, y + 2 - h); c.quadraticCurveTo(x + dx + Math.cos(an) * 3, y + 2 - h + Math.sin(an) * 3 - 1, x + dx + Math.cos(an) * 5, y + 2 - h + Math.sin(an) * 5 + 1.5); c.stroke(); } }
+      for (const [dx, dy] of [[20, 8], [24, -2], [-22, 8], [14, 12]]) { c.strokeStyle = '#e0607a'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(x + dx, y + dy); c.lineTo(x + dx - 1.5, y + dy - 3); c.moveTo(x + dx, y + dy); c.lineTo(x + dx + 1.5, y + dy - 2.5); c.stroke(); } }
+    landmass(c, 'checker', ['#dcc690', '#c8b078', 'sand'], hot('checker'));
+    { const [x, y] = MAP_SPOTS.checker; c.save(); c.translate(x, y); c.transform(1, 0, -0.35, 0.6, 0, 0); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) R(c, (i + j) % 2 ? '#f4f0e6' : '#b82a2a', -12 + i * 4, -12 + j * 4, 4, 4); c.strokeStyle = ink; c.lineWidth = 0.6; c.strokeRect(-12, -12, 24, 24); c.restore();
+      for (const [dx, col] of [[-6, '#b82a2a'], [6, '#f4f0e6']]) { R(c, col, x + dx - 1, y - 6, 2, 4); circ(c, col, x + dx, y - 7, 1.3); } }
+    // names, haloed in parchment so they read over the sea and the rhumb lines
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+    for (const k in MAP_SPOTS) {
+      const [x, y] = MAP_SPOTS[k], ry = SHAPE[k][1], ly = y + ry * 1.18 + 8, name = window.Game.ISLES[k].name;
+      c.font = (hot(k) ? 'bold ' : '') + '8.5px Fell, Georgia, serif';
+      c.strokeStyle = 'rgba(236,220,178,.92)'; c.lineWidth = 2.6; c.strokeText(name, x, ly);
+      c.fillStyle = hot(k) || k === here ? '#8c1d26' : ink; c.fillText(name, x, ly);
+      if (hot(k)) { const w = c.measureText(name).width; R(c, '#8c1d26', x - w / 2, ly + 1.5, w, 0.6); }
+    }
+    // you are here: a red pennant on the shore
+    if (MAP_SPOTS[here]) { const [x, y] = MAP_SPOTS[here], px = x + SHAPE[here][0] * 0.55, py = y - SHAPE[here][1] * 0.45, w = Math.sin(t * 4) * 0.8;
+      R(c, ink, px, py - 12, 0.8, 12); poly(c, '#b8202c', [px + 0.8, py - 12, px + 8, py - 10 + w, px + 0.8, py - 8]);
+      c.font = 'italic 6px Fell, Georgia, serif'; c.textAlign = 'left'; c.strokeStyle = 'rgba(236,220,178,.92)'; c.lineWidth = 2; c.strokeText('you are here', px + 2, py - 14); c.fillStyle = '#8c1d26'; c.fillText('you are here', px + 2, py - 14); c.textAlign = 'center'; }
     // compass rose
-    const cx = 270, cy = 46; c.strokeStyle = '#8a6a3a'; c.beginPath(); c.arc(cx, cy, 18, 0, 7); c.stroke();
-    poly(c, '#8c1d26', [cx, cy - 20, cx + 4, cy, cx - 4, cy]); poly(c, '#3a2a1a', [cx, cy + 20, cx + 4, cy, cx - 4, cy]); poly(c, '#3a2a1a', [cx - 20, cy, cx, cy - 3, cx, cy + 3]); poly(c, '#3a2a1a', [cx + 20, cy, cx, cy - 3, cx, cy + 3]);
-    c.fillStyle = '#3a2a1a'; c.fillText('N', cx, cy - 22);
-    c.font = 'italic 11px Georgia, serif'; c.fillText('The Tidewater Isles', 160, 24); c.textAlign = 'left';
+    c.fillStyle = 'rgba(236,220,178,.85)'; c.beginPath(); c.arc(cx, cy, 17, 0, 7); c.fill();
+    c.strokeStyle = '#8a6a3a'; c.lineWidth = 0.8; c.beginPath(); c.arc(cx, cy, 17, 0, 7); c.stroke(); c.lineWidth = 0.4; c.beginPath(); c.arc(cx, cy, 14.5, 0, 7); c.stroke();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, l = 9; poly(c, '#c9a86a', [cx + Math.cos(a) * l, cy + Math.sin(a) * l, cx + Math.cos(a + 1.3) * 2, cy + Math.sin(a + 1.3) * 2, cx + Math.cos(a - 1.3) * 2, cy + Math.sin(a - 1.3) * 2]); }
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 - Math.PI / 2, l = 16, col = i === 0 ? '#8c1d26' : ink, lft = [cx + Math.cos(a + 0.6) * 3, cy + Math.sin(a + 0.6) * 3], rgt = [cx + Math.cos(a - 0.6) * 3, cy + Math.sin(a - 0.6) * 3], tip = [cx + Math.cos(a) * l, cy + Math.sin(a) * l];
+      poly(c, col, [...tip, ...lft, cx, cy]); poly(c, shade(col, 40), [...tip, ...rgt, cx, cy]); }
+    circ(c, '#e2b23a', cx, cy, 1.4);
+    c.font = '700 7px Cinzel, Georgia, serif'; c.fillStyle = '#8c1d26'; c.fillText('N', cx, cy - 19);
+    // title cartouche
+    const tw = 96, tx = 150 - tw / 2, ty = 13;
+    poly(c, '#c8a868', [tx - 8, ty + 2, tx, ty + 2, tx, ty + 14, tx - 8, ty + 14, tx - 4, ty + 8]); poly(c, '#c8a868', [tx + tw + 8, ty + 2, tx + tw, ty + 2, tx + tw, ty + 14, tx + tw + 8, ty + 14, tx + tw + 4, ty + 8]);
+    R(c, '#f0e2bc', tx, ty, tw, 13); c.strokeStyle = '#8a6a3a'; c.lineWidth = 0.6; c.strokeRect(tx + 0.5, ty + 0.5, tw - 1, 12); c.strokeRect(tx + 2, ty + 2, tw - 4, 9);
+    c.font = '700 7.5px Cinzel, Georgia, serif'; c.fillStyle = ink; c.fillText('THE TIDEWATER ISLES', 150, ty + 9.3);
+    // border: a double rule with a chequered degree scale, like the old charts
+    c.strokeStyle = '#5a4020'; c.lineWidth = 2; c.strokeRect(4, 4, 312, 192); c.lineWidth = 0.6; c.strokeRect(9, 9, 302, 182);
+    for (let i = 0; i < 302; i += 6) { R(c, (i / 6) % 2 ? '#5a4020' : '#ead9ae', 9 + i, 6, Math.min(6, 302 - i), 2); R(c, (i / 6) % 2 ? '#5a4020' : '#ead9ae', 9 + i, 192, Math.min(6, 302 - i), 2); }
+    for (let i = 0; i < 182; i += 6) { R(c, (i / 6) % 2 ? '#5a4020' : '#ead9ae', 6, 9 + i, 2, Math.min(6, 182 - i)); R(c, (i / 6) % 2 ? '#5a4020' : '#ead9ae', 312, 9 + i, 2, Math.min(6, 182 - i)); }
+    for (const [x, y] of [[6.5, 6.5], [313.5, 6.5], [6.5, 193.5], [313.5, 193.5]]) { circ(c, '#5a4020', x, y, 3); circ(c, '#e2b23a', x, y, 1.4); }
+    c.textAlign = 'left'; c.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   // ---------- cinematics ----------

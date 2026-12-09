@@ -212,7 +212,7 @@
 
   // ---------- sea chart ----------
   const mc = $('mapcv'), mx = mc.getContext('2d');
-  let mapOpen = false;
+  let mapOpen = false, mapHover = null;
   const MAPTIP = (mouse ? 'Click' : 'Tap') + ' an island to set sail.';
   function openMap() {
     if (!G.canSail(s)) { showMsgs([G.has(s, 'compass') ? 'The magic map\'s ink won\'t move indoors. It needs open sky.' : 'You don\'t have a map.']); return; }
@@ -221,7 +221,8 @@
   const mapXY = e => { const b = mc.getBoundingClientRect(); return [(e.clientX - b.left) * 320 / b.width, (e.clientY - b.top) * 200 / b.height]; };
   const mapHit = e => { const [x, y] = mapXY(e); return Object.keys(A.MAP_SPOTS).find(k => { const [ix, iy, r] = A.MAP_SPOTS[k]; return Math.hypot(x - ix, y - iy) < r; }); };
   mc.addEventListener('click', e => { const k = mapHit(e); if (!k) return; mapOpen = false; closePanels(); const before = s.score; apply(G.travel(s, k), before); });
-  mc.addEventListener('pointermove', e => { const k = mapHit(e); mc.style.cursor = k ? 'pointer' : 'default'; $('map-hint').textContent = k ? 'Sail to ' + G.ISLES[k].name : MAPTIP; });
+  mc.addEventListener('pointerleave', () => { mapHover = null; });
+  mc.addEventListener('pointermove', e => { const k = mapHit(e); mapHover = k || null; mc.style.cursor = k ? 'pointer' : 'default'; $('map-hint').textContent = k ? 'Sail to ' + G.ISLES[k].name : MAPTIP; });
   $('map-close').addEventListener('click', () => { mapOpen = false; closePanels(); });
 
   // ---------- walking ----------
@@ -679,7 +680,7 @@
     const f = s.flags; window.VGA.finish(cx, (typeof scene === 'function' ? 'cine' + INTRO.findIndex(x => A.cine[x[0]] === scene) : s.room) + (f.lit ? 'L' : '') + (f.beaten ? 'B' : '') + (s.won ? 'W' : '') + (f.clock ? 'C' : '') + (f.summoned ? 'S' : '') + (dusk ? 'D' + dusk : ''));
     // A ring where you clicked, so the screen itself answers every tap.
     if (ring) { const a = (now - ring.t) / 280; if (a >= 1) ring = null; else { const r = Math.round(2 + a * 5); cx.strokeStyle = `rgba(255,240,190,${0.9 * (1 - a)})`; cx.lineWidth = 1; cx.strokeRect(Math.round(ring.x) - r + 0.5, Math.round(ring.y) - r + 0.5, r * 2, r * 2); } }
-    if (mapOpen) A.chart(mx, s, t, G.ROOMS[s.room].isle);
+    if (mapOpen) A.chart(mx, s, t, G.ROOMS[s.room].isle, mapHover);
     if (fade > 0) { cx.fillStyle = `rgba(0,0,0,${fade})`; cx.fillRect(0, 0, 320, 200); fade = Math.max(0, fade - dt * 3); }
     requestAnimationFrame(loop);
   }

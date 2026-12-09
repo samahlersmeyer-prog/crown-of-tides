@@ -82,7 +82,7 @@
   }
   // Painted sprites (assets/sprites/*.png, cut from AI-painted sheets) replace the pixel figures when loaded.
   const SPR = {};
-  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'rowan_f0', 'rowan_f1', 'rowan_f2', 'rowan_b0', 'rowan_b1', 'rowan_b2', 'rowan_reach', 'rowan_kneel', 'rowan_talk', 'rowan_down', 'rowan_w0', 'rowan_w1', 'rowan_w2', 'rowan_w3', 'rowan_w4', 'rowan_w5', 'boatman', 'tobble', 'armour', 'bones_0', 'bones_1', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren', 'tollman', 'tideking', 'maren', 'finn', 'bookworm', 'earlybird', 'wetblanket', 'busybee', 'pedlar', 'spygull', 'spymagpie', 'spyowl', 'spycormorant'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
+  ['rowan_0', 'rowan_1', 'rowan_2', 'rowan_3', 'rowan_f0', 'rowan_f1', 'rowan_f2', 'rowan_b0', 'rowan_b1', 'rowan_b2', 'rowan_reach', 'rowan_kneel', 'rowan_talk', 'rowan_down', 'rowan_w0', 'rowan_w1', 'rowan_w2', 'rowan_w3', 'rowan_w4', 'rowan_w5', 'boatman', 'tobble', 'armour', 'bones_0', 'bones_1', 'bram', 'nell', 'hester', 'marla', 'fennick', 'oracle', 'pim', 'fishmonger', 'baker', 'guard', 'bertha', 'orla', 'varrick', 'elowen_veil', 'elowen', 'weft', 'goat', 'chick', 'anvil', 'hound', 'hound_sleep', 'octopus', 'crab', 'raven', 'goggle', 'lugs', 'snoot', 'lick', 'grabby', 'nerissa', 'roc', 'redqueen', 'whitequeen', 'pawn', 'beast', 'briar', 'wren', 'tollman', 'tideking', 'maren', 'finn', 'bookworm', 'earlybird', 'wetblanket', 'busybee', 'pedlar', 'spygull', 'spymagpie', 'spyowl', 'spycormorant', 'finn_wave', 'varrick_duel', 'guard_sleep', 'baker_still', 'fishmonger_still', 'rowan_duel', 'rowan_parry_high', 'rowan_parry_low', 'rowan_lunge'].forEach(n => { if (typeof Image === 'undefined') return; const im = new Image(); im.src = 'assets/sprites/' + n + '.png'; im.who = n; SPR[n] = im; });
   // What the engine knows this frame: the clock, who is speaking, who just started, and who must hold still.
   const live = { t: 0, talker: null, since: 0, still: [], calm: false };
   const NOTICE = new Set(['boatman', 'tobble', 'bram', 'nell', 'hester', 'marla', 'fennick', 'pim', 'fishmonger', 'baker', 'bertha', 'orla', 'wren', 'finn', 'pedlar', 'briar', 'maren', 'pawn', 'goat', 'chick', 'bookworm', 'earlybird']), noticed = {};
@@ -92,7 +92,7 @@
     ell(c, 'rgba(10,6,4,.32)', x, y, W * 0.38, H * 0.05);
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     // Nobody stands like a cut-out: everyone breathes, whoever is speaking bobs, and they start with a little hop.
-    const n = im.who || '', alive = !n.startsWith('rowan') && !live.still.includes(n);
+    const n = im.who || '', alive = !n.startsWith('rowan') && !live.still.includes(n) && !n.endsWith('_still');
     let lift = 0, sy = 1;
     if (alive) {
       const talking = live.talker && (n === live.talker || n.startsWith(live.talker + '_')), slow = n.includes('sleep') ? 0.5 : 1;
@@ -110,6 +110,7 @@
     c.drawImage(im, mirror ? -W / 2 : X - W / 2, -H, W, H);
     c.restore();
   }
+  const pose = (c, n, base, x, y, H, mirror) => sprReady(n) && sprReady(base) ? creature(c, n, x, y, H * SPR[n].naturalHeight / SPR[base].naturalHeight, mirror) : creature(c, base, x, y, H, mirror);
   const creature = (c, n, x, y, H, mirror) => { if (!sprReady(n)) return false; drawSprite(c, SPR[n], x, y, H, mirror); return true; };
   function figure(c, x, y, o, frame = 0, dir = 1) {
     const H = Math.max(14, Math.round((o.h || 34) * 1.18)), f = frame % 4;
@@ -126,7 +127,8 @@
 
   // A character who paces between two spots, pausing at each end, with a small step-bob; mirrored on the way back.
   const stroll = (c, n, x0, x1, y, H, t, pace = 8, wait = 5) => {
-    if (live.talker === n || live.still.includes(n)) return creature(c, n, x0, y, H);
+    if (live.still.includes(n)) return pose(c, n + '_still', n, x0, y, H);
+    if (live.talker === n) return creature(c, n, x0, y, H);
     const leg = Math.abs(x1 - x0) / pace, p = t % (2 * (leg + wait)), out = p < leg + wait, q = out ? p : p - leg - wait, k = Math.min(1, q / leg);
     creature(c, n, out ? x0 + (x1 - x0) * k : x1 + (x0 - x1) * k, y - (k < 1 ? Math.abs(Math.sin(t * 9)) * 1.2 : 0), H, k < 1 && (x1 > x0) !== out);
   };
@@ -142,7 +144,7 @@
       else { const sq = 1 - 0.92 * Math.min(1, k * 2.5); c.translate(x, y); c.scale(1 + (1 - sq) * 0.6, sq); c.drawImage(im, -W / 2, -H, W, H); }
       c.restore(); return;
     }
-    if (pose && sprReady('rowan_' + pose)) return drawSprite(c, SPR['rowan_' + pose], x, y, H * ({ kneel: 0.75, down: 0.25 }[pose] || 1), dir < 0);
+    if (pose && sprReady('rowan_' + pose)) return drawSprite(c, SPR['rowan_' + pose], x, y, H * ({ kneel: 0.75, down: 0.25 }[pose] || SPR['rowan_' + pose].naturalHeight / 96), dir < 0);
     const fb = 'rowan_' + view + (frame === 0 ? 0 : [1, 0, 2, 0][frame % 4]);
     if (view !== 's' && sprReady(fb)) return drawSprite(c, SPR[fb], x, y - (frame % 2 ? 0.9 : 0), H, false);   // a small rise on each step, so three poses read as a stride
     const w = 'rowan_w' + (frame === 0 ? 5 : frame % 6);   // six-frame stride; its passing frame doubles as standing
@@ -555,9 +557,10 @@
       R(c, '#5a3a22', 226, 146, 22, 4); R(c, '#4a2c18', 228, 150, 3, 12); R(c, '#4a2c18', 244, 150, 3, 12); R(c, '#8a8a8a', 254, 156, 5, 6);
     },
     actors: (s, t) => [{ y: 160, d: c => {
-      figure(c, 281, 160, { sprite: 'guard', skin: '#dba882', hair: '#4a2c18', top: '#2f8a7a', armor: '#9aa7a8', legs: '#4a4a52', h: 30 }, 0, -1);
-      if (!s.flags.got_keys) { c.strokeStyle = '#a8a8a8'; c.lineWidth = 1.5; c.beginPath(); c.arc(284, 145, 3.5, 0, 7); c.stroke(); R(c, '#c99a22', 283, 147, 1.5, 5); R(c, '#1a1a22', 286, 147, 1.5, 5); }
-      c.fillStyle = '#e8e8f0'; c.font = '8px monospace'; const z = (t * 0.8) % 1; c.globalAlpha = 1 - z; c.fillText('z', 246 + z * 6, 124 - z * 14); c.fillText('Z', 252 + z * 8, 116 - z * 14); c.globalAlpha = 1;
+      const sat = sprReady('guard_sleep'), kx = sat ? 290 : 284, ky = sat ? 160 : 145;   // asleep on the floor against his stool if the painted pose is there
+      if (sat) pose(c, 'guard_sleep', 'guard', 294, 177, 44, true); else figure(c, 281, 160, { sprite: 'guard', skin: '#dba882', hair: '#4a2c18', top: '#2f8a7a', armor: '#9aa7a8', legs: '#4a4a52', h: 30 }, 0, -1);
+      if (!s.flags.got_keys) { c.strokeStyle = '#a8a8a8'; c.lineWidth = 1.5; c.beginPath(); c.arc(kx, ky, 3.5, 0, 7); c.stroke(); R(c, '#c99a22', kx - 1, ky + 2, 1.5, 5); R(c, '#1a1a22', kx + 2, ky + 2, 1.5, 5); }
+      c.fillStyle = '#e8e8f0'; c.font = '8px monospace'; const z = (t * 0.8) % 1; c.globalAlpha = 1 - z; { const zx = sat ? 296 : 246, zy = sat ? 138 : 124; c.fillText('z', zx + z * 6, zy - z * 14); c.fillText('Z', zx + 6 + z * 8, zy - 8 - z * 14); } c.globalAlpha = 1;
     } }]
   };
 
@@ -768,7 +771,7 @@
     },
     actors: s => [
       { y: 156, d: c => stroll(c, 'baker', 92, 122, 156, 34 * 1.18 * 1.08, live.t, 7, 6) },
-      { y: 152, d: c => figure(c, 200, 152, { sprite: 'fishmonger', skin: '#d8a080', hair: '#2a1d12', top: '#4a6a8a', legs: '#3a3a44', beard: '#2a1d12' }, 0, -1) }
+      { y: 152, d: c => live.still.includes('fishmonger') && sprReady('fishmonger_still') ? pose(c, 'fishmonger_still', 'fishmonger', 200, 152, 43.2, true) : figure(c, 200, 152, { sprite: 'fishmonger', skin: '#d8a080', hair: '#2a1d12', top: '#4a6a8a', legs: '#3a3a44', beard: '#2a1d12' }, 0, -1) }
     ]
   };
 
@@ -966,6 +969,7 @@
     actors: (s, t) => {
       const list = [];
       if (!s.flags.beaten) list.push({ y: 160, d: c => {
+        if (live.duel && sprReady('varrick_duel')) return pose(c, 'varrick_duel', 'varrick', 232, 162, 48.6, true);
         c.save(); c.translate(26, 2); figure(c, 212, 160, VARRICK, 0, -1);
         const p = 0.6 + Math.sin(t * 6) * 0.3; circ(c, `rgba(140,60,200,${0.35 * p})`, 212, 133, 9); circ(c, '#200a30', 212, 134, 2);
         c.strokeStyle = `rgba(190,120,255,${p})`; c.lineWidth = 1; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(206, 126); let x = 206, y = 126; for (let k = 0; k < 5; k++) { x += -4 + Math.sin(t * 20 + k + i) * 4; y -= 4; c.lineTo(x, y); } c.stroke(); } c.restore();
@@ -1389,7 +1393,7 @@
     wrap('tidepools', (s, t) => [{ y: 150, d: c => { const open = s.flags.oyster_yawn && !s.flags.got_pearl ? 3.5 : Math.sin(t * 0.9) > 0.93 ? 0.8 : 0;
       ell(c, 'rgba(60,30,30,.3)', 176, 153, 9, 2); ell(c, '#6a6460', 176, 151, 8, 3); if (open) { ell(c, '#e8b8c0', 176, 150 - open / 2, 6.5, open / 2 + 0.6); if (open > 2) { circ(c, '#f4f6fc', 176, 149.4, 1.5); circ(c, '#fff', 175.6, 149, 0.6); } }
       c.save(); c.translate(176, 150.5 - open); ell(c, '#8a847e', 0, 0, 8, 3.4); ell(c, '#a8a29a', -1, -0.8, 5.5, 1.8); c.strokeStyle = '#6a6460'; c.lineWidth = 0.5; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * 2.6, -2.6); c.lineTo(i * 1.6, 2.4); c.stroke(); } c.restore(); } }]);
-    wrap('beach', (s, t) => s.flags.finn_free ? [{ y: 164, d: c => creature(c, 'finn', 122, 164 - (Math.sin(t * 0.5) > 0.9 ? Math.abs(Math.sin(t * 8)) * 2 : 0), 30) || figure(c, 122, 164, { skin: '#e8b890', hair: '#c8a060', top: '#e8e4d8', legs: '#6a4a2a', h: 22 }) }] : []);
+    wrap('beach', (s, t) => s.flags.finn_free ? [{ y: 164, d: c => (live.talker === 'finn' || Math.sin(t * 0.5) > 0.9 ? pose(c, 'finn_wave', 'finn', 122, 164, 30) : creature(c, 'finn', 122, 164, 30)) || figure(c, 122, 164, { skin: '#e8b890', hair: '#c8a060', top: '#e8e4d8', legs: '#6a4a2a', h: 22 }) }] : []);
     wrap('docks', s => shown(s, 'docks', 'boatman') ? [{ y: 162, d: c => creature(c, 'boatman', 132, 162, 50) }] : []);
     wrap('mistshore', (s, t) => shown(s, 'mistshore', 'light') ? [{ y: 110, d: c => { const x = 29 + Math.sin(t * 2.2) * 3, y = 104 + Math.sin(t * 3.1) * 2; for (const [r, al] of [[11, 0.16], [6, 0.3], [2.5, 0.9]]) circ(c, `rgba(255,236,150,${al})`, x, y, r); } }] : []);
   }

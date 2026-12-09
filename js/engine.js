@@ -174,7 +174,7 @@
       if (s.score > before) { sfx.score(); bump(); pop(s.score - before); }
       if (r.win) { setTimeout(() => win(r.win), 300); return; }
       if (r.go) changeRoom(r.go);
-      if (r.choose) ask(r.choose);
+      if (r.choose) ask(r.choose); else A.live.duel = false;
       if (r.map) openMap();
       if (!r.go && !r.choose && !r.map && playing) autosave();   // only once the action has fully settled: never mid-conversation or between rooms
     });
@@ -198,12 +198,13 @@
   // ---------- choices ----------
   const asked = new Set();   // shortcut: topics already asked are remembered for this sitting only, not in the save
   function ask(ch) {
+    A.live.duel = ch.id.startsWith('duel') && 'duel';   // both hold a sword stance from the first cut to the last; the value is Rowan's pose
     $('choice-prompt').textContent = ch.prompt;
     const box = $('choice-opts'); box.innerHTML = '';
     ch.options.forEach(([id, text]) => {
       const b = document.createElement('button'), k = ch.id + '|' + id; b.textContent = text;
       if (asked.has(k)) b.classList.add('asked');
-      b.addEventListener('click', () => { if (ch.id.startsWith('talk_') && id !== 'bye') asked.add(k); closePanels(); snapshot = clone(s); const before = s.score; apply(G.choose(s, ch.id, id), before); });
+      b.addEventListener('click', () => { if (ch.id.startsWith('talk_') && id !== 'bye') asked.add(k); if (A.live.duel) A.live.duel = { high: 'parry_high', low: 'parry_low', back: 'duel' }[id] || 'lunge'; closePanels(); snapshot = clone(s); const before = s.score; apply(G.choose(s, ch.id, id), before); });
       box.append(b);
     });
     openPanel('choice');
@@ -509,6 +510,7 @@
   $('m-about').addEventListener('click', () => openPanel('about'));
 
   function startFrom(state) {
+    A.live.duel = false;
     s = G.migrate(state); invCount = s.inv.length; item = null; walking = null; pose = null; view = 's'; scene = null; mapOpen = false; setVerb('walk'); closePanels(); busy = false;
     updateScore(); status(); renderItem(); syncMapBtn(); fade = 1; M.start(themeFor()); playing = true;
   }
@@ -659,7 +661,7 @@
       const painted = A.drawRoom(cx, s.room, s, t);
       if (!painted) room.bg(cx, s, t);
       const sc = scaleAt(s.y);
-      const actors = (room.actors ? room.actors(s, t) : []).concat([{ y: s.y, d: c => A.player(c, s.x, s.y, frame, dir, sc, view, walking ? null : pose && pose !== 'down' && !playing ? pose + ':' + Math.min(1, (performance.now() - poseAt) / 800) : pose || (heroTalk && view === 's' ? 'talk' : null)) }]);
+      const actors = (room.actors ? room.actors(s, t) : []).concat([{ y: s.y, d: c => A.player(c, s.x, s.y, frame, dir, sc, view, walking ? null : pose && pose !== 'down' && !playing ? pose + ':' + Math.min(1, (performance.now() - poseAt) / 800) : pose || (A.live.duel ? A.live.duel : heroTalk && view === 's' ? 'talk' : null)) }]);
       actors.sort((a, b) => a.y - b.y).forEach(a => a.d(cx));
       if (room.post && (!painted || s.room === 'tunnel' || s.room === 'mistshore')) room.post(cx, s, t);
       if (!painted && !G.ROOMS[s.room].outdoors && s.room !== 'tunnel') A.vignette(cx);

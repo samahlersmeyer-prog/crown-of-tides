@@ -9,6 +9,12 @@ Original Sierra-style point-and-click adventure (inspired by King's Quest VI). P
 - Before saying done → `verification-before-completion`
 - UI work → `impeccable`
 
+## Model routing
+The main session runs on Sonnet (`.claude/settings.json`). Hand work to the subagents in `.claude/agents/`:
+- Searching, reading, lookups → **scout** (Haiku)
+- Building and fixing → **builder** (Sonnet)
+- Design, mystery bugs, auth/payments/security → **architect** (Opus) first, then **builder**
+
 ## Layout
 - `js/game.js` — story, rooms, hotspots, puzzle logic (pure, runs in Node)
 - `js/art.js` — every scene, sprite and item icon, drawn on a 320×200 canvas

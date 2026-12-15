@@ -8,6 +8,7 @@ Original Sierra-style point-and-click adventure (inspired by King's Quest VI). P
 - Any bug → `systematic-debugging`
 - Before saying done → `verification-before-completion`
 - UI work → `impeccable`
+- Props or vehicles that turn (fake-3D pixel art from four views) → `sprite-stacking`. Fit stacks into the existing 320×200 canvas in `js/art.js`/`js/engine.js`; never add a second canvas or render loop
 
 ## Model routing
 The main session runs on Sonnet (`.claude/settings.json`). Hand work to the subagents in `.claude/agents/`:

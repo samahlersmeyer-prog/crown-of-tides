@@ -86,6 +86,9 @@
   // What the engine knows this frame: the clock, who is speaking, who just started, and who must hold still.
   const live = { t: 0, talker: null, since: 0, still: [], calm: false };
   const NOTICE = new Set(['boatman', 'tobble', 'bram', 'nell', 'hester', 'marla', 'fennick', 'pim', 'fishmonger', 'baker', 'bertha', 'orla', 'wren', 'finn', 'pedlar', 'briar', 'maren', 'pawn', 'goat', 'chick', 'bookworm', 'earlybird']), noticed = {};
+  // Who shifts about on their feet while they wait (not the caged, the perched, the nesting or the ones on a narrow ledge).
+  const PACES = new Set([...NOTICE].filter(n => !['finn', 'chick', 'bookworm', 'earlybird', 'goat', 'boatman'].includes(n)));
+  const hash = n => { let h = 7; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
   const sprReady = n => SPR[n] && SPR[n].complete && SPR[n].naturalWidth > 0;
   function drawSprite(c, im, x, y, H, mirror) {
     const W = im.naturalWidth * H / im.naturalHeight, X = Math.round(x), Y = Math.round(y);
@@ -93,7 +96,8 @@
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     // Nobody stands like a cut-out: everyone breathes, whoever is speaking bobs, and they start with a little hop.
     const n = im.who || '', alive = !n.startsWith('rowan') && !live.still.includes(n) && !n.endsWith('_still');
-    let lift = 0, sy = 1;
+    let lift = 0, sy = 1, lean = 0, step = 0;
+    if (n.startsWith('rowan') && live.idle && !live.calm) sy = 1 + 0.012 * Math.sin(live.t * 2);   // the hero breathes too, when he is standing about
     if (alive) {
       const talking = live.talker && (n === live.talker || n.startsWith(live.talker + '_')), slow = n.includes('sleep') ? 0.5 : 1;
       if (!live.calm) sy = 1 + 0.014 * Math.sin(live.t * 2.1 * slow + x * 0.37);
@@ -104,9 +108,17 @@
         if (live.t - m.seen > 0.5 || d > 70) m.near = false;
         if (d < 44 && !m.near) { m.near = true; m.at = live.t; }
         m.seen = live.t; const p = (live.t - m.at) / 0.3; if (p < 1) lift += Math.sin(Math.PI * p) * H * 0.07;
+        // They lean toward Rowan as he comes near, and when he wins points everyone in sight gives a hop, nearest first.
+        lean = Math.sign(live.hx - x) * 0.06 * Math.max(0, 1 - d / 100) * Math.min(1, Math.abs(live.hx - x) / 12);
+        const q = (live.t - (live.cheer || -9) - d / 400) / 0.34; if (q > 0 && q < 1 && d < 170) lift += Math.sin(Math.PI * q) * H * 0.1;
+        // Left alone, they shift about: a few steps to one side, a wait, and back again, each to their own clock.
+        if (PACES.has(n) && !live.talker && !m.near) {
+          const h = hash(n), u = (live.t + h % 13) % (9 + h % 5), k = u < 0.7 ? u / 0.7 : u < 3.2 ? 1 : u < 3.9 ? 1 - (u - 3.2) / 0.7 : 0;
+          step = (h % 2 ? 1 : -1) * 6 * k; if (k > 0 && k < 1) lift += Math.abs(Math.sin(live.t * 9)) * 1.1;
+        }
       }
     }
-    c.translate(mirror ? X : 0, Y - lift); c.scale(mirror ? -1 : 1, sy);
+    c.translate((mirror ? X : 0) + step, Y - lift); c.transform(1, 0, -lean, 1, 0, 0); c.scale(mirror ? -1 : 1, sy);
     c.drawImage(im, mirror ? -W / 2 : X - W / 2, -H, W, H);
     c.restore();
   }

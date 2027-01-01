@@ -696,6 +696,7 @@
     pose = /drown|sea |water|bog|sump|sinks|tide|swim|lagoon|bung/i.test(text) ? 'sink' : /drop|fall|chasm|cliff|gap|edge|stair/i.test(text) ? 'drop' : /press|halberd|crush|flat|hammer|gavel/i.test(text) ? 'squash' : 'down';
     if (pose === 'sink') noise(0.5, 1800, 300); else if (pose === 'drop') noise(0.45, 400, 2400, 0.05); else noise(0.18, 300, 80, 0.14);
     cv.classList.remove('shake'); void cv.offsetWidth; cv.classList.add('shake');
+    { const art = $('death-art'); art.hidden = true; art.onload = () => { art.hidden = false; }; art.src = 'assets/bg/' + (pose === 'sink' ? 'death_sink' : pose === 'drop' ? 'death_drop' : 'death') + '.jpg'; }   // drowning and falling have their own pictures; every other end shares the cliff-top stone
     poseAt = performance.now(); busy = true; setTimeout(() => { busy = false; openPanel('death'); }, 900);   // he drops where he stands, then the bad news
   }
   $('d-retry').addEventListener('click', () => { if (snapshot) { snapshot.secs = s.secs; for (const k of Object.keys(snapshot.flags)) if (k.startsWith('warn_')) delete snapshot.flags[k];   // after a death you get the warning again

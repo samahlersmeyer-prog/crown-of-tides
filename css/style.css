@@ -215,3 +215,13 @@ body.mouse .msg-hint::after { content: 'Click to continue'; visibility: visible;
 .isle-card.go { animation: isle 2.6s cubic-bezier(.2,.8,.2,1) forwards; }
 @keyframes isle { 0% { opacity: 0; transform: translateY(12px); letter-spacing: .02em; } 18% { opacity: 1; transform: none; letter-spacing: .08em; } 75% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .isle-card.go { animation: popfade 2.6s forwards; } }
+
+/* The ending's painting, above its words */
+.end { justify-content: flex-start; }
+.end-art { width: min(100%, 640px); aspect-ratio: 320 / 200; image-rendering: pixelated; border: 3px solid var(--gold-dim); border-radius: 3px; box-shadow: 0 8px 24px rgba(0,0,0,.6); animation: panel-in 600ms cubic-bezier(.2,.8,.2,1); }
+.end-art[hidden] { display: none; }
+
+/* The title screen's own painting, under the title: the hero on the beach, the Crown on the horizon */
+.title { background: linear-gradient(180deg, rgba(9,13,26,.05) 0%, rgba(9,13,26,.35) 38%, rgba(9,13,26,.9) 78%), url(../assets/title.jpg) center 30% / cover no-repeat #0d1424; }
+.title h1 { text-shadow: 0 3px 0 #5a3a10, 0 0 22px rgba(0,0,0,.95), 0 6px 18px rgba(0,0,0,.9); }
+.title .tag, .title .howto, .title label { text-shadow: 0 1px 3px #000, 0 0 10px #000; }

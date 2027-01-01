@@ -424,3 +424,6 @@ console.log('side-isle hints ok');
   assert.strictEqual(Object.values(t).reduce((a, [, n]) => a + n, 0), G.MAX_SCORE, 'run node tools/chart_points.js write');
   assert.strictEqual(G.travel(c, 'crown', 'cliffs').go.to, 'cliffs'); assert.strictEqual(G.travel(c, 'crown').go.to, 'docks'); assert(!G.travel(c, 'crown', 'beach').go, 'already on the beach');
   console.log('chart counts and Crown stops ok'); }
+
+// Every death in the album has an isle to be looked for on.
+assert.deepStrictEqual(G.DEATHS.map(d => d[1]).filter(t => !G.DEATH_AT[t]), [], 'run node tools/chart_points.js write'); console.log('death album clues ok');

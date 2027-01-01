@@ -138,12 +138,15 @@
     hush();
     const k = voiceKey(who, text);
     if (!voiceIdx || !voiceIdx.has(k)) return synth(who, text, done);
-    const a = clip = new Audio('assets/voice/' + k + '.mp3'); a.volume = volume / 10; a.playbackRate = speed >= 4 ? 1.12 : 1;
+    const a = clip = warm && warm.k === k ? warm.a : new Audio('assets/voice/' + k + '.mp3'); warm = null; a.volume = volume / 10; a.playbackRate = speed >= 4 ? 1.12 : 1;
     let fell = false; const fall = () => { if (fell || clip !== a) return; fell = true; clip = null; synth(who, text, done); };
     a.onended = () => { if (clip === a) { clip = null; if (done) done(); } }; a.onerror = fall;
     const pl = a.play(); if (pl && pl.catch) pl.catch(fall);
     return true;
   }
+  // While one line is being read, the next one's clip is fetched, so there is no silence between them.
+  let warm = null;
+  const warmUp = line => { if (talkMode === 'text' || volume === 0 || !voiceIdx || !line) return; const k = voiceKey(Array.isArray(line) ? line[0] : 'narrator', Array.isArray(line) ? line[1] : line); if (!voiceIdx.has(k)) return; const a = new Audio('assets/voice/' + k + '.mp3'); a.preload = 'auto'; a.load(); warm = { k, a }; };
   const hush = () => { if (clip) { const a = clip; clip = null; a.onended = a.onerror = null; a.pause(); } if (speech) speech.cancel(); };
 
   function nextMsg() {
@@ -167,7 +170,7 @@
     const solo = talkMode === 'speech';
     const line0 = queue.length;
     const spoke = speak(who || 'narrator', text, solo ? () => { if (!$('msg').hidden && queue.length === line0) setTimeout(() => { if (queue.length === line0 && !$('msg').hidden) nextMsg(); }, 350); } : null);
-    $('msg').classList.toggle('voice-only', solo && spoke);
+    $('msg').classList.toggle('voice-only', solo && spoke); warmUp(queue[0]);
   }
   let heldAt = 0;   // lifting the finger after a hold must not also turn the page it just opened
   const page = () => { if (performance.now() - heldAt < 400) return; sfx.page(); nextMsg(); };
@@ -636,7 +639,8 @@
   // ---------- death album ----------
   function openAlbum(back) {
     const got = album(), box = $('album-list'); box.innerHTML = '';
-    G.DEATHS.forEach(([, title]) => { const li = document.createElement('li'); const f = got.includes(title); li.textContent = f ? title : '? ? ?'; li.className = f ? 'found' : ''; box.append(li); });
+    // a death still to find says which isle it is waiting on, so the album is a list of places to go and look
+    G.DEATHS.forEach(([, title]) => { const li = document.createElement('li'); const f = got.includes(title), isle = G.DEATH_AT[title]; li.textContent = f ? title : '? ? ?' + (isle ? ' · ' + (G.ISLES[isle] ? G.ISLES[isle].name : 'under the sea') : ''); li.className = f ? 'found' : ''; box.append(li); });
     $('album-count').textContent = `${player ? player + ' has' : 'You have'} found ${got.length} of ${G.DEATHS.length} ways to die. Try everything!`;
     $('album-close').onclick = () => { if (back) openPanel(back); else closePanels(); };
     openPanel('album');

@@ -1635,6 +1635,19 @@
     return r || {};
   }
 
+  // One tap: what a plain tap on a thing should do. Walking keeps its meaning wherever it has one (doors, paths, the sea).
+  // Where it has none, take the first of Talk and Hand that gets something done, never one that warns or kills; failing that, Look.
+  const copy = s => JSON.parse(JSON.stringify(s));
+  const useful = (s, id, v) => {
+    const c = copy(s), r = act(c, id, v);
+    if (r.die || Object.keys(c.flags).some(k => k.startsWith('warn_') && !s.flags[k])) return false;
+    return !!(r.go || r.choose || r.win || r.map) || JSON.stringify(c) !== JSON.stringify(s);
+  };
+  function smartVerb(s, id) {
+    if (Object.keys(act(copy(s), id, 'walk')).length) return 'walk';
+    return (PEOPLE.has(id) ? ['talk', 'hand'] : ['hand', 'talk']).find(v => useful(s, id, v)) || 'look';
+  }
+
   function choose(s, id, opt) {
     if (id.startsWith('talk_')) {
       const who = id.slice(5);
@@ -2684,6 +2697,6 @@
     if (s.room === 'bullhall' && f('bull_done') && !f('press_done')) return H('What is the side passage?', 'The roof comes down on wheels. Wheels can be stopped.', 'Leave the pearl with Bram, borrow the iron bar, and jam it in the wheels.');
     if (s.room === 'drownedshore' && !f('ferried') && (h('pennies') || h('draught'))) return H('Will the Tollman ever row me?', 'He rows the dead, and the dead pay with two pennies.', 'Bring the dead man\'s fare from the Press and the Stonesleep from Bram, and use the Stonesleep on the ferry boat.');
     return null; };
-  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: s => moreHints(s) || threeHints(s) || deepHints(s), path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor, SPY, plateFor, RECIPE, DISGUISE };
+  const api = { MAX_SCORE, ITEMS, ROOMS, ISLES, newState, act, smartVerb, choose, travel, canSail, enter, hitSpot, findSpot, spotsIn, has, invAct, hints: s => moreHints(s) || threeHints(s) || deepHints(s), path, freeAt, DEATHS, deathTitle, DEFAULTS, answer, migrate, stairView, stoneFor, SPY, plateFor, RECIPE, DISGUISE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(this);

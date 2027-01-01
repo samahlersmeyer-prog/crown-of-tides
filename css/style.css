@@ -191,3 +191,12 @@ body.mouse .msg-hint::after { content: 'Click to continue'; visibility: visible;
   #choice-opts button { min-height: 38px; padding: 6px 16px; }
   #choice-opts:has(button:nth-child(6)) { display: grid; grid-template-columns: 1fr 1fr; min-width: min(94%, 760px); }
 }
+
+/* Pass 1, "every tap answers": the item that flies to the bag, the bag's hop, the death shake and the new-death stamp */
+.got { position: fixed; left: 0; top: 0; width: 32px; height: 32px; z-index: 50; pointer-events: none; opacity: 0; image-rendering: pixelated; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 6px rgba(255,220,120,.8)); }
+.icons button.bump { animation: bump 380ms cubic-bezier(.34,1.56,.64,1); }
+#screen.shake { animation: shake 220ms linear; }
+@keyframes shake { 15% { transform: translate(-5px, 2px); } 35% { transform: translate(4px, -3px); } 55% { transform: translate(-3px, 1px); } 75% { transform: translate(2px, -1px); } }
+#death-name.fresh { animation: stamp 420ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.7) rotate(-6deg); } 60% { opacity: 1; transform: scale(.96) rotate(-2deg); } 100% { transform: scale(1) rotate(-2deg); } }
+@media (prefers-reduced-motion: reduce) { #screen.shake, .icons button.bump { animation: none; } #death-name.fresh { animation: flash 380ms; } }

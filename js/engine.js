@@ -189,6 +189,21 @@
     flash = 1;
     for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, v = 30 + Math.random() * 50; sparks.push({ x: s.x, y: s.y - 24, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0 }); }
   }
+  // Fireworks for the ending, on their own see-through sheet over everything, since the ending's panel hides the game screen.
+  function fireworks() {
+    if (A.live.calm) return;
+    const c = $('fx'), x = c.getContext('2d'), COL = ['255,210,90', '255,120,120', '130,220,255', '190,255,150', '255,170,240'];
+    c.width = innerWidth; c.height = innerHeight; c.hidden = false;
+    let ps = [], last = performance.now(), next = 0, n = 0;
+    (function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now; x.clearRect(0, 0, c.width, c.height);
+      if (now > next && n < 14) { next = now + 420; const bx = c.width * (0.15 + Math.random() * 0.7), by = c.height * (0.1 + Math.random() * 0.45), col = COL[n++ % 5]; for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, v = c.width * (0.2 + Math.random() * 0.12); ps.push({ x: bx, y: by, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, col }); } noise(0.25, 1200, 200, 0.05); }
+      ps = ps.filter(p => (p.t += dt) < 1.2);
+      for (const p of ps) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 1.6; p.vy = p.vy * (1 - dt * 1.6) + 60 * dt; x.fillStyle = `rgba(${p.col},${1 - p.t / 1.2})`; x.fillRect(p.x, p.y, 4, 4); }
+      if (playing || n >= 14 && !ps.length) { c.hidden = true; return; }   // over, or a new game has begun
+      requestAnimationFrame(tick);
+    })(last);
+  }
   // A new item jumps out over Rowan's head, then flies to the Bag, which gives a little hop. It never blocks a tap.
   function got(id) {
     const el = $('got'), b = cv.getBoundingClientRect(), bag = $('btn-inv'), r = bag.getBoundingClientRect();
@@ -254,9 +269,12 @@
     if (!G.canSail(s)) { showMsgs([G.has(s, 'compass') ? 'The magic map\'s ink won\'t move indoors. It needs open sky.' : 'You don\'t have a map.']); return; }
     mapOpen = true; $('map-hint').textContent = MAPTIP; openPanel('map');
   }
+  // The Crown is four screens wide, so the chart can set you down at any of its outdoor stops.
+  const sail = (k, stop) => { mapOpen = false; closePanels(); const before = s.score; apply(G.travel(s, k, stop), before); };
+  Object.keys(G.STOPS).forEach(k => { const b = document.createElement('button'); b.textContent = G.ROOMS[G.STOPS[k].to].name; b.addEventListener('click', () => sail('crown', k)); $('map-stops').append(b); });
   const mapXY = e => { const b = mc.getBoundingClientRect(); return [(e.clientX - b.left) * 320 / b.width, (e.clientY - b.top) * 200 / b.height]; };
   const mapHit = e => { const [x, y] = mapXY(e); return Object.keys(A.MAP_SPOTS).find(k => { const [ix, iy, r] = A.MAP_SPOTS[k]; return Math.hypot(x - ix, y - iy) < r; }); };
-  mc.addEventListener('click', e => { const k = mapHit(e); if (!k) return; mapOpen = false; closePanels(); const before = s.score; apply(G.travel(s, k), before); });
+  mc.addEventListener('click', e => { const k = mapHit(e); if (k) sail(k); });
   mc.addEventListener('pointermove', e => { const k = mapHit(e); mc.style.cursor = k ? 'pointer' : 'default'; $('map-hint').textContent = k ? 'Sail to ' + G.ISLES[k].name : MAPTIP; });
   $('map-close').addEventListener('click', () => { mapOpen = false; closePanels(); });
 
@@ -308,6 +326,9 @@
     const v = verb === 'walk' && oneTap ? G.smartVerb(s, sp.id) : verb;
     const act = () => {
       snapshot = clone(s); const before = s.score, r = G.act(s, sp.id, v, item);
+      // A long spell with no points and nothing new in the bag: the narrator points at the Hint lamp, once, and the lamp glows.
+      if (s.score > before || s.inv.length !== snapshot.inv.length) calm();
+      else if (++dry === (explorer ? 10 : 16) && !r.die && !r.win && !r.choose && !r.go) { r.say = (r.say || []).concat(['You have been at this a good while with nothing to show for it. There is no shame in a nudge: the Hint lamp is there whenever you want it.']); $('btn-hint').classList.add('nudge'); }
       if ((v === 'hand' || v === 'item') && !r.die && !r.go && !r.choose && !r.win && !r.map && JSON.stringify(s) === JSON.stringify(snapshot)) sfx.bonk();   // nothing came of it: say so with a sound, not silence
       apply(r, before); if (v === 'item' && !G.has(s, item)) { item = null; renderItem(); }
     };
@@ -473,16 +494,21 @@
   }));
 
   // ---------- hint book ----------
+  let dry = 0;   // actions since anything was won or picked up
+  const calm = () => { dry = 0; $('btn-hint').classList.remove('nudge'); };
   function openHints() {
-    const h = G.hints(s);
+    const h = G.hints(s); calm();
     $('hint-q').textContent = h.q; $('hint-a').textContent = '';
     $('hint-nudge').hidden = explorer; $('hint-answer').hidden = true;
-    if (explorer) $('hint-a').textContent = h.nudge + '\n\n' + h.answer;   // young explorers get the answer straight away
-    $('hint-nudge').onclick = () => { $('hint-a').textContent = h.nudge; $('hint-nudge').hidden = true; $('hint-answer').hidden = false; };
-    $('hint-answer').onclick = () => { $('hint-a').textContent = h.answer; $('hint-answer').hidden = true; };
+    // every hint is read aloud as well as shown (unless dialogue is set to text only), for players who are still learning to read
+    if (explorer) { $('hint-a').textContent = h.nudge + '\n\n' + h.answer; speak('narrator', h.nudge + ' ' + h.answer); }   // young explorers get the answer straight away
+    else speak('narrator', h.q);
+    $('hint-nudge').onclick = () => { $('hint-a').textContent = h.nudge; speak('narrator', h.nudge); $('hint-nudge').hidden = true; $('hint-answer').hidden = false; };
+    $('hint-answer').onclick = () => { $('hint-a').textContent = h.answer; speak('narrator', h.answer); $('hint-answer').hidden = true; };
     openPanel('hints');
   }
   $('m-hints').addEventListener('click', openHints);
+  $('hints').querySelector('[data-close]').addEventListener('click', () => hush());
   $('btn-hint').addEventListener('click', () => { if (playing && !busy) { $('icons').classList.remove('show'); openHints(); } });
 
   // ---------- panels ----------
@@ -671,6 +697,7 @@
     long: ['Happily Ever After', 'King Aldous gives his blessing before the cake is even cut. The lighthouse burns every night, the clocks keep perfect time, and a small, cross crab lives out his days in the castle moat.\n\nRowan and Elowen sail for Thornmere in the spring, with a golden roc flying escort.'],
     short: ['The End?', 'Varrick is gone and Elowen is free. But the old king sleeps on in his tower, and the wedding waits for a father who cannot give his blessing.\n\nSomewhere, perhaps, a golden feather could have woken him.']
   };
+  const RANKS = [[1, 'Crown of Tides'], [0.93, 'Champion of the Isles'], [0.8, 'Knight of the Tides'], [0.6, 'Adventurer'], [0.3, 'Deckhand'], [0, 'Castaway']];
   const DEEDS = ['briar_free', 'maren_free', 'elowen_unbound', 'finn_free'];   // the four the ending's own text turns on
   function win(kind) {
     sfx.win(); M.start('title'); localStorage.removeItem(key('auto')); playing = false;
@@ -678,8 +705,12 @@
     $('end-text').textContent = ENDINGS[kind][1] + (s.flags.briar_free ? '\n\nLord Briar stands at the king\'s right hand again, and the castle gardens are white with winter roses.' : '') + (s.flags.maren_free ? '\n\nAnd when the king opens his eyes, the first face he sees is Queen Maren\'s, three years lost to the sea and home at last. Elowen does not let go of her mother\'s hand for a week.' : '') + (s.flags.elowen_unbound ? '\n\nThe silver candlestick is mounted over the throne, slightly bent. Elowen will not hear of having it straightened.' : '') + (s.flags.finn_free ? '\n\nFinn is made an admiral. It is an honorary rank, and he has to be in bed by eight.' : '');
     const deeds = DEEDS.filter(k => s.flags[k]).length;   // a count only: naming them would give the side quests away
     $('end-stats').textContent = `Time: ${clock(s.secs || 0)}. Deaths found: ${album().length} of ${G.DEATHS.length}. Good deeds: ${deeds} of ${DEEDS.length}.` + (kind === 'short' ? ' There is a happier ending to find.' : deeds < DEEDS.length ? ' Somebody out there still needs you.' : '');
+    // Where the missing points are, isle by isle: the reason to go back, or to play again.
+    const left = Object.entries(G.tally(s)).filter(([, [got, all]]) => got < all).map(([k, [got, all]]) => `${G.ISLES[k] ? G.ISLES[k].name : 'under the sea'} ${all - got}`);
+    if (left.length) $('end-stats').textContent += '\n\nPoints still out there: ' + left.join(', ') + '.';
     postScore(true);
-    $('end-score').textContent = `Final score: ${s.score} of ${G.MAX_SCORE}`;
+    $('end-score').textContent = `Final score: ${s.score} of ${G.MAX_SCORE} — ${RANKS.find(([min]) => s.score >= min * G.MAX_SCORE)[1]}`;
+    fireworks();
     $('e-back').hidden = !load(key('before')) || s.score >= G.MAX_SCORE;
     openPanel('end');
   }

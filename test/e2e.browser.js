@@ -81,6 +81,7 @@ const URL = process.argv[2] || 'http://localhost:8765/';
   await p.waitForSelector('#end:not([hidden])', { timeout: 10000 });
   const title = await p.textContent('#end-title'), score = await p.textContent('#end-score');
   console.log(`e2e: ${SOLUTION.length} steps in ${Math.round((Date.now() - t0) / 1000)}s -> "${title}", ${score}; console errors: ${errs.length}` + (process.env.ONETAP ? `; ${oneTaps} steps done by one tap` : ""), errs.slice(0, 3));
+  if (process.env.SHOT) { await p.waitForTimeout(1100); await p.screenshot({ path: process.env.SHOT }); }   // a picture of the ending, fireworks and all
   await b.close();
   if (!/Happily Ever After/.test(title) || errs.length || !score.includes(await (async () => String(require('../js/game.js').MAX_SCORE))())) process.exit(1);
 })().catch(e => { console.error('E2E FAILED:', e.message); process.exit(1); });

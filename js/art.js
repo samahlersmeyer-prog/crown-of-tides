@@ -1415,6 +1415,10 @@
     isle('thorns', (x, y) => { ell(c, '#8a9a6a', x, y, 20, 11); ell(c, '#4a6a3a', x, y - 2, 14, 7); circ(c, '#f4f4f0', x - 4, y - 4, 2); circ(c, '#f4f4f0', x + 5, y - 1, 2); circ(c, '#c84a5a', x, y - 6, 1.5); });
     c.font = '9px Georgia, serif'; c.textAlign = 'center';
     for (const k in MAP_SPOTS) { const [x, y, r] = MAP_SPOTS[k]; c.fillStyle = k === here ? '#8c1d26' : '#3a2a1a'; c.fillText(window.Game.ISLES[k].name, x, y + r - 2); if (k === here) { c.strokeStyle = '#8c1d26'; c.setLineDash([3, 2]); c.beginPath(); c.arc(x, y, r - 4, 0, 7); c.stroke(); c.setLineDash([]); } }
+    // how much of each isle has been found; the isles low on the chart carry theirs above, where there is room
+    const found = window.Game.tally(s); c.font = '8px Georgia, serif';
+    for (const k in MAP_SPOTS) { const [x, y, r] = MAP_SPOTS[k], [got, all] = found[k] || [0, 0]; if (!all) continue; c.fillStyle = got >= all ? '#2f6a30' : '#6a5030'; c.fillText(`${got} of ${all}` + (got >= all ? ' ✓' : ''), x, y + r + 6 > 186 ? y - r + 6 : y + r + 6); }
+    if (s.flags.visited_deep && found.deep) { c.fillStyle = found.deep[0] >= found.deep[1] ? '#2f6a30' : '#6a5030'; c.fillText(`Under the sea: ${found.deep[0]} of ${found.deep[1]}`, 160, 36); }
     // compass rose
     const cx = 270, cy = 46; c.strokeStyle = '#8a6a3a'; c.beginPath(); c.arc(cx, cy, 18, 0, 7); c.stroke();
     poly(c, '#8c1d26', [cx, cy - 20, cx + 4, cy, cx - 4, cy]); poly(c, '#3a2a1a', [cx, cy + 20, cx + 4, cy, cx - 4, cy]); poly(c, '#3a2a1a', [cx - 20, cy, cx, cy - 3, cx, cy + 3]); poly(c, '#3a2a1a', [cx + 20, cy, cx, cy - 3, cx, cy + 3]);

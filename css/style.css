@@ -217,7 +217,8 @@ body.mouse .msg-hint::after { content: 'Click to continue'; visibility: visible;
 @media (prefers-reduced-motion: reduce) { .isle-card.go { animation: popfade 2.6s forwards; } }
 
 /* The ending's painting, above its words */
-.end { justify-content: flex-start; }
+.end, .death { justify-content: flex-start; }
+.death .end-art { width: min(78%, 480px); }
 .end-art { width: min(100%, 640px); aspect-ratio: 320 / 200; image-rendering: pixelated; border: 3px solid var(--gold-dim); border-radius: 3px; box-shadow: 0 8px 24px rgba(0,0,0,.6); animation: panel-in 600ms cubic-bezier(.2,.8,.2,1); }
 .end-art[hidden] { display: none; }
 

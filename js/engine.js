@@ -711,6 +711,7 @@
   const DEEDS = ['briar_free', 'maren_free', 'elowen_unbound', 'finn_free'];   // the four the ending's own text turns on
   function win(kind) {
     sfx.win(); M.start('title'); localStorage.removeItem(key('auto')); playing = false;
+    const art = $('end-art'); art.hidden = true; art.onload = () => { art.hidden = false; }; art.src = 'assets/bg/end_' + kind + '.jpg';   // the ending's own painting, if it has one
     $('end-title').textContent = ENDINGS[kind][0];
     $('end-text').textContent = ENDINGS[kind][1] + (s.flags.briar_free ? '\n\nLord Briar stands at the king\'s right hand again, and the castle gardens are white with winter roses.' : '') + (s.flags.maren_free ? '\n\nAnd when the king opens his eyes, the first face he sees is Queen Maren\'s, three years lost to the sea and home at last. Elowen does not let go of her mother\'s hand for a week.' : '') + (s.flags.elowen_unbound ? '\n\nThe silver candlestick is mounted over the throne, slightly bent. Elowen will not hear of having it straightened.' : '') + (s.flags.finn_free ? '\n\nFinn is made an admiral. It is an honorary rank, and he has to be in bed by eight.' : '');
     const deeds = DEEDS.filter(k => s.flags[k]).length;   // a count only: naming them would give the side quests away

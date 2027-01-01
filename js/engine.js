@@ -23,6 +23,7 @@
   let volume = num('vol', 7), speed = num('speed', pref('fast', false) ? 5 : 3);
   let talkMode = localStorage.getItem('cot_talk') || 'both';   // text | both | speech, like the CD versions
   let pinned = pref('pinned', false);
+  let oneTap = pref('onetap', true), sfx2 = pref('sfx2', false);   // sfx2: the newer noise-made effects, off until someone has listened to them
   // Who is playing. Each name has its own saves and death album; no name keeps the plain keys.
   const clean = n => (n || '').replace(/[^\p{L}\p{N} ]/gu, '').trim().slice(0, 12);
   let player = clean(localStorage.getItem('cot_player')), explorer = pref('explorer', false), playing = false;
@@ -46,14 +47,29 @@
       });
     } catch (e) { /* audio is optional */ }
   };
+  // Filtered noise for the sounds a beep cannot make: a splash, a whoosh, a thud, a shimmer.
+  const noise = (len, f0, f1, vol = 0.08) => {
+    if (!soundOn || !sfx2) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const n = Math.floor(ac.sampleRate * len), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource(), flt = ac.createBiquadFilter(), g = ac.createGain(), t0 = ac.currentTime;
+      src.buffer = buf; flt.type = 'bandpass'; flt.frequency.setValueAtTime(f0, t0); flt.frequency.exponentialRampToValueAtTime(f1, t0 + len);
+      g.gain.setValueAtTime(Math.max(0.0002, vol * volume / 7), t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+      src.connect(flt).connect(g).connect(ac.destination); src.start(t0);
+    } catch (e) { /* audio is optional */ }
+  };
   const sfx = {
-    score: () => tone([523, 659, 784, 1047], 'square', 0.08),
+    // a big solve must not sound like picking up a pebble: two notes, four, or a fanfare with a low voice under it
+    score: n => { if (n >= 5) { tone([523, 659, 784, 1047, 1319, 1568], 'square', 0.07); tone([262, 330, 392, 523], 'triangle', 0.105, 0.06); noise(0.3, 5000, 9000, 0.03); } else tone(n >= 3 ? [523, 659, 784, 1047] : [784, 1047], 'square', 0.08); },
     die: () => tone([392, 330, 262, 196, 131], 'triangle', 0.22, 0.08),
+    bonk: () => { tone([147, 110], 'triangle', 0.06, 0.05); noise(0.06, 220, 110, 0.1); },
     win: () => tone([523, 523, 784, 659, 784, 1047, 1047], 'square', 0.16),
     tick: () => tone([880], 'square', 0.03, 0.025),
     page: () => tone([330], 'triangle', 0.04, 0.03),
-    take: () => tone([659, 880], 'triangle', 0.07, 0.06),
-    door: () => tone([196, 147], 'triangle', 0.09, 0.05)
+    take: () => tone([659, 880, 1175], 'triangle', 0.07, 0.06),
+    door: () => { tone([196, 147], 'triangle', 0.09, 0.05); noise(0.2, 900, 300, 0.04); }
   };
   // Every button answers with a tick, so a tap never lands in silence.
   document.addEventListener('click', e => { if (e.target.closest('button')) sfx.tick(); }, true);
@@ -70,7 +86,8 @@
 
   // ---------- status bar ----------
   const status = txt => { $('status-left').textContent = txt || G.ROOMS[s.room].name; };
-  const updateScore = () => { $('score').textContent = `Score: ${s.score} of ${G.MAX_SCORE}`; };
+  let shown = -1;   // while a reward is counting up, the number on the bar; -1 the rest of the time
+  const updateScore = () => { shown = -1; $('score').textContent = `Score: ${s.score} of ${G.MAX_SCORE}`; };
 
   // ---------- messages with talker portraits ----------
   const SPEAKER = { tobble: 'Tobble', pedlar: 'The Pedlar', tollman: 'The Tollman', tideking: 'The Tide King', maren: 'Queen Maren', finn: 'Finn', bookworm: 'The Bookworm', earlybird: 'The Early Bird', wetblanket: 'The Wet Blanket', busybee: 'The Busy Bee', redqueen: 'The Red Queen', whitequeen: 'The White Queen', pawn: 'Pawn', beast: 'The Beast', briar: 'Lord Briar', wren: 'Wren', rowan: 'Rowan', bram: 'Old Bram', nell: 'Ferrywoman', oracle: 'The Oracle', pim: 'Pim', hester: 'Hester', fishmonger: 'Fishmonger', guard: 'Guard', granite: 'Granite', basalt: 'Basalt', nerissa: 'Queen Nerissa', elowen: 'Elowen', orla: 'Captain Orla', varrick: 'Varrick', king: 'King Aldous', marla: 'Marla', fennick: 'Fennick', weft: 'Madame Weft', anvil: 'Anvil', bertha: 'Bertha', goggle: 'Goggle', lugs: 'Lugs', snoot: 'Snoot', lick: 'Lick', grabby: 'Grabby' };
@@ -164,14 +181,33 @@
   const bump = () => { const el = $('score'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
   // The points you just earned rise from where Rowan stands, so a solve is seen as well as heard.
   const pop = n => { const el = $('pop'); el.textContent = '+' + n; el.style.left = Math.max(6, Math.min(94, s.x / 3.2)) + '%'; el.style.top = Math.max(10, (s.y - 46) / 2) + '%'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); };
+  // Points: the sound, the sparks and the flash grow with the size of the win, and the score counts up to meet it.
+  let sparks = [], flash = 0;
+  function reward(n) {
+    sfx.score(n); bump(); pop(n); shown = s.score - n;
+    if (n < 5 || A.live.calm) return;
+    flash = 1;
+    for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, v = 30 + Math.random() * 50; sparks.push({ x: s.x, y: s.y - 24, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0 }); }
+  }
+  // A new item jumps out over Rowan's head, then flies to the Bag, which gives a little hop. It never blocks a tap.
+  function got(id) {
+    const el = $('got'), b = cv.getBoundingClientRect(), bag = $('btn-inv'), r = bag.getBoundingClientRect();
+    const c = el.getContext('2d'); c.clearRect(0, 0, 24, 24); icon(c, id);
+    const x0 = b.left + s.x / 320 * b.width - 16, y0 = b.top + Math.max(0.12, (s.y - 58) / 200) * b.height - 16;
+    const there = r.width && r.top >= 0 && r.bottom <= innerHeight, x1 = there ? r.left + r.width / 2 - 16 : b.left + b.width * 0.72, y1 = there ? r.top + r.height / 2 - 16 : b.top;   // the mouse's icon bar is tucked away: fly to where it drops down
+    const at = (x, y, k) => `translate(${Math.round(x)}px, ${Math.round(y)}px) scale(${k})`;
+    const fly = el.animate(A.live.calm ? [{ transform: at(x0, y0, 2), opacity: 0 }, { transform: at(x0, y0, 2), opacity: 1, offset: 0.2 }, { transform: at(x0, y0, 2), opacity: 1, offset: 0.7 }, { transform: at(x0, y0, 2), opacity: 0 }]
+      : [{ transform: at(x0, y0 + 14, 0.5), opacity: 0 }, { transform: at(x0, y0, 2.4), opacity: 1, offset: 0.22 }, { transform: at(x0, y0, 2), opacity: 1, offset: 0.55 }, { transform: at(x1, y1, 0.7), opacity: 0.3 }], { duration: 800, easing: 'cubic-bezier(.65,0,.35,1)' });
+    fly.onfinish = () => { bag.classList.remove('bump'); void bag.offsetWidth; bag.classList.add('bump'); };
+  }
   function apply(r, before) {
     if (r.die) { die(r.die); return; }
-    if (s.inv.length > invCount) sfx.take();
+    if (s.inv.length > invCount) { sfx.take(); got(s.inv[s.inv.length - 1]); }
     invCount = s.inv.length;
-    if (s.score > before) { updateScore(); postScore(); }
+    if (s.score > before) postScore();
     syncMapBtn();
     showMsgs(r.say, () => {
-      if (s.score > before) { sfx.score(); bump(); pop(s.score - before); }
+      if (s.score > before) reward(s.score - before);
       if (r.win) { setTimeout(() => win(r.win), 300); return; }
       if (r.go) changeRoom(r.go);
       if (r.choose) ask(r.choose); else A.live.duel = false;
@@ -188,9 +224,9 @@
     // Arriving at a screen edge: start just off it and walk in, the way the old games did.
     const edge = go.x <= 32 ? -26 : go.x >= 288 ? 26 : 0;
     if (edge) { s.x = go.x + edge; walking = { pts: [[go.x, go.y]] }; }
-    if (s.score > before) { sfx.score(); bump(); pop(s.score - before); } else sfx.door();
+    if (s.score > before) reward(s.score - before); else { sfx.door(); updateScore(); }
     invCount = s.inv.length;
-    updateScore(); status(); renderItem(); syncMapBtn(); M.start(themeFor());
+    status(); renderItem(); syncMapBtn(); M.start(themeFor());
     autosave();
     if (lines && lines.length) showMsgs(lines);
   }
@@ -264,21 +300,27 @@
     if (verb === 'item' && !item) { openInv(); return; }
     if (!sp) {
       if (verb === 'walk') walkTo(x, y);
-      else showMsgs([verb === 'look' ? DESC[s.room] : { hand: 'You close your hand on empty air. It is not worth keeping.', talk: 'You address nobody in particular. Nobody in particular replies.' }[verb] || 'You hold it out to nothing at all. Nothing at all is not interested.']);
+      else showMsgs([verb === 'look' ? DESC[s.room] : (sfx.bonk(), { hand: 'You close your hand on empty air. It is not worth keeping.', talk: 'You address nobody in particular. Nobody in particular replies.' }[verb] || 'You hold it out to nothing at all. Nothing at all is not interested.')]);
       return;
     }
     status(sp.name);
-    const act = () => { snapshot = clone(s); const before = s.score; apply(G.act(s, sp.id, verb, item), before); if (verb === 'item' && !G.has(s, item)) { item = null; renderItem(); } };
+    // One tap: with the Walk cursor, a tap on a thing does the sensible thing with it. Any verb you pick yourself is obeyed as it is.
+    const v = verb === 'walk' && oneTap ? G.smartVerb(s, sp.id) : verb;
+    const act = () => {
+      snapshot = clone(s); const before = s.score, r = G.act(s, sp.id, v, item);
+      if ((v === 'hand' || v === 'item') && !r.die && !r.go && !r.choose && !r.win && !r.map && JSON.stringify(s) === JSON.stringify(snapshot)) sfx.bonk();   // nothing came of it: say so with a sound, not silence
+      apply(r, before); if (v === 'item' && !G.has(s, item)) { item = null; renderItem(); }
+    };
     // Hand and Item: he turns to the thing and reaches (or kneels, if it is at his feet) before anything happens.
-    const run = verb !== 'hand' && verb !== 'item' || !sp.rect ? act : () => {
+    const run = v !== 'hand' && v !== 'item' || !sp.rect ? act : () => {
       const [rx, ry, rw, rh] = sp.rect, room = s.room;
       if (Math.abs(rx + rw / 2 - s.x) > 4) dir = rx + rw / 2 > s.x ? 1 : -1;
       pose = ry + rh > s.y - 12 && ry + rh / 2 > s.y - 30 ? 'kneel' : 'reach'; busy = true;
       setTimeout(() => { busy = false; if (s.room === room && playing) act(); setTimeout(() => { if (playing) { pose = null; view = 's'; } }, 260); }, 300);
     };
-    if (verb === 'look') run();
+    if (v === 'look') run();
     else if (sp.at) walkTo(sp.at[0], sp.at[1], run);
-    else if (verb === 'walk') walkTo(x, y, run);
+    else if (v === 'walk') walkTo(x, y, run);
     else run();
   });
 
@@ -497,12 +539,16 @@
     $('m-talk').textContent = 'Dialogue: ' + { text: 'Text only', both: 'Text & Speech', speech: 'Speech only' }[talkMode];
     $('m-bar').textContent = 'Icon bar: ' + (pinned ? 'Always shown' : 'Drops down');
     $('m-explorer').textContent = 'Sparkles: ' + (explorer ? 'On' : 'Off');
+    $('m-onetap').textContent = 'One tap: ' + (oneTap ? 'On' : 'Off');
+    $('m-sfx').textContent = 'Effects: ' + (sfx2 ? 'New' : 'Classic');
     $('m-vol').value = volume; $('m-spd').value = speed;
   };
   $('m-sound').addEventListener('click', () => { soundOn = !soundOn; localStorage.setItem('cot_sound', soundOn ? 'on' : 'off'); toggleLabel(); });
   $('m-music').addEventListener('click', () => { M.setOn(!M.on); localStorage.setItem('cot_music', M.on ? 'on' : 'off'); if (M.on) M.start(themeFor()); toggleLabel(); });
   $('m-talk').addEventListener('click', () => { talkMode = { text: 'both', both: 'speech', speech: 'text' }[talkMode]; localStorage.setItem('cot_talk', talkMode); toggleLabel(); if (talkMode !== 'text') speak('narrator', 'Very well.'); });
   $('m-bar').addEventListener('click', () => { pinned = !pinned; localStorage.setItem('cot_pinned', pinned ? 'on' : 'off'); document.body.classList.toggle('pinned', pinned); $('icons').classList.remove('show'); toggleLabel(); });
+  $('m-onetap').addEventListener('click', () => { oneTap = !oneTap; localStorage.setItem('cot_onetap', oneTap ? 'on' : 'off'); toggleLabel(); });
+  $('m-sfx').addEventListener('click', () => { sfx2 = !sfx2; localStorage.setItem('cot_sfx2', sfx2 ? 'on' : 'off'); toggleLabel(); sfx.score(5); });
   $('m-vol').addEventListener('input', e => { volume = +e.target.value; localStorage.setItem('cot_vol', volume); M.setVolume(volume / 10); });
   $('m-vol').addEventListener('change', () => { tone([523, 659], 'square', 0.08); speak('narrator', 'Volume ' + volume + '.'); });
   $('m-spd').addEventListener('input', e => { speed = +e.target.value; localStorage.setItem('cot_speed', speed); });
@@ -510,7 +556,7 @@
   $('m-about').addEventListener('click', () => openPanel('about'));
 
   function startFrom(state) {
-    A.live.duel = false;
+    A.live.duel = false; M.setVolume(volume / 10);
     s = G.migrate(state); invCount = s.inv.length; item = null; walking = null; pose = null; view = 's'; scene = null; mapOpen = false; setVerb('walk'); closePanels(); busy = false;
     updateScore(); status(); renderItem(); syncMapBtn(); fade = 1; M.start(themeFor()); playing = true;
   }
@@ -571,8 +617,15 @@
   function postScore(force) {
     if (!player || (!force && Date.now() - lastPost < 60000)) return;
     lastPost = Date.now();
-    window.Board.post({ name: player, score: s.score, ending: s.won || '', secs: Math.round(s.secs || 0), deaths: album().length });
+    // The board keeps one row per player, so only ever send their best game: a fresh start must not wipe a finished one.
+    const k = 'cot_best_' + slug(), cur = { score: s.score, ending: s.won || '', secs: Math.round(s.secs || 0) }, rank = e => ({ long: 2, short: 1 }[e] || 0);
+    const beats = (a, b) => a.score !== b.score ? a.score > b.score : rank(a.ending) !== rank(b.ending) ? rank(a.ending) > rank(b.ending) : !!a.ending && a.secs < b.secs;
+    const send = best => { const b = beats(cur, best) ? cur : { score: best.score, ending: best.ending, secs: best.secs }; try { localStorage.setItem(k, JSON.stringify(b)); } catch (e) {} window.Board.post(Object.assign({ name: player, deaths: album().length }, b)); };
+    let best = null; try { best = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+    if (best && typeof best.score === 'number') send(best);
+    else window.Board.list().then(l => send(l.find(r => r.id === myId()) || cur)).catch(() => {});   // first time on this device: ask the board what it already holds; if it cannot be reached, send nothing
   }
+  const myId = () => window.Board.dev() + ':' + player.toLowerCase();
   function openBoard(back) {
     const rows = $('board-rows'); rows.innerHTML = '';
     $('board-note').textContent = window.Board.on ? 'Fetching scores...' : 'The scoreboard is not set up yet.';
@@ -580,7 +633,7 @@
     openPanel('board');
     if (!window.Board.on) return;
     if (playing) postScore(true);
-    const me = window.Board.dev() + ':' + player.toLowerCase();
+    const me = myId();
     window.Board.list().then(list => {
       $('board-note').textContent = list.length ? (player ? '' : 'Type your name on the title screen to join the board.') : 'No scores yet. Be the first!';
       list.slice(0, 30).forEach((r, i) => {
@@ -597,13 +650,16 @@
 
   // ---------- death / endings ----------
   function die(text) {
-    sfx.die(); walking = null; playing = false;
+    sfx.die(); walking = null; playing = false; M.setVolume(volume / 40);   // the island's tune drops away under the bad news
     const title = G.deathTitle(text), got = album(), fresh = title && !got.includes(title);
     if (fresh) { got.push(title); try { localStorage.setItem('cot_album' + (player ? '_' + slug() : ''), JSON.stringify(got)); } catch (e) {} }
+    $('death-name').classList.toggle('fresh', !!fresh);
     $('death-name').textContent = title ? `${fresh ? 'New death! ' : ''}“${title}” — ${got.length} of ${G.DEATHS.length} found` : '';
     $('death-text').textContent = text;
     // each kind of end has its own fall: under the water, off the edge, flattened, or simply down
     pose = /drown|sea |water|bog|sump|sinks|tide|swim|lagoon|bung/i.test(text) ? 'sink' : /drop|fall|chasm|cliff|gap|edge|stair/i.test(text) ? 'drop' : /press|halberd|crush|flat|hammer|gavel/i.test(text) ? 'squash' : 'down';
+    if (pose === 'sink') noise(0.5, 1800, 300); else if (pose === 'drop') noise(0.45, 400, 2400, 0.05); else noise(0.18, 300, 80, 0.14);
+    cv.classList.remove('shake'); void cv.offsetWidth; cv.classList.add('shake');
     poseAt = performance.now(); busy = true; setTimeout(() => { busy = false; openPanel('death'); }, 900);   // he drops where he stands, then the bad news
   }
   $('d-retry').addEventListener('click', () => { if (snapshot) { snapshot.secs = s.secs; for (const k of Object.keys(snapshot.flags)) if (k.startsWith('warn_')) delete snapshot.flags[k];   // after a death you get the warning again
@@ -679,6 +735,9 @@
     const f = s.flags; window.VGA.finish(cx, (typeof scene === 'function' ? 'cine' + INTRO.findIndex(x => A.cine[x[0]] === scene) : s.room) + (f.lit ? 'L' : '') + (f.beaten ? 'B' : '') + (s.won ? 'W' : '') + (f.clock ? 'C' : '') + (f.summoned ? 'S' : '') + (dusk ? 'D' + dusk : ''));
     // A ring where you clicked, so the screen itself answers every tap.
     if (ring) { const a = (now - ring.t) / 280; if (a >= 1) ring = null; else { const r = Math.round(2 + a * 5); cx.strokeStyle = `rgba(255,240,190,${0.9 * (1 - a)})`; cx.lineWidth = 1; cx.strokeRect(Math.round(ring.x) - r + 0.5, Math.round(ring.y) - r + 0.5, r * 2, r * 2); } }
+    if (sparks.length) { sparks = sparks.filter(p => (p.t += dt) < 0.5); for (const p of sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; cx.fillStyle = `rgba(255,${Math.round(240 - p.t * 200)},130,${1 - p.t * 2})`; cx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); } }
+    if (flash > 0) { cx.fillStyle = `rgba(255,236,170,${flash * 0.28})`; cx.fillRect(0, 0, 320, 200); flash = Math.max(0, flash - dt * 7); }
+    if (shown >= 0) { shown = Math.min(s.score, shown + dt * Math.max(10, (s.score - shown) * 5)); $('score').textContent = `Score: ${Math.floor(shown)} of ${G.MAX_SCORE}`; if (shown >= s.score) shown = -1; }
     if (mapOpen) A.chart(mx, s, t, G.ROOMS[s.room].isle);
     if (fade > 0) { cx.fillStyle = `rgba(0,0,0,${fade})`; cx.fillRect(0, 0, 320, 200); fade = Math.max(0, fade - dt * 3); }
     requestAnimationFrame(loop);

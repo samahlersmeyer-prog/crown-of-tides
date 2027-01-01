@@ -54,12 +54,14 @@ const URL = process.argv[2] || 'http://localhost:8765/';
     } else {
       if (await p.isVisible('#map')) await p.click('#map-close');
       if (verb === 'item') { await p.click('#btn-inv'); await p.click('[data-iverb=select]'); await p.click(`.inv-item[data-id=${item}]`); }
+      // ONETAP=1: wherever a plain tap would pick this verb by itself, leave the Walk cursor up and let it
+      else if (process.env.ONETAP && await p.evaluate(([id, v]) => window.Game.smartVerb(window.__s, id) === v, [spot, verb])) { await p.click('[data-verb=walk]'); if (verb !== 'walk') oneTaps++; }
       else await p.click(`[data-verb=${verb}]`);
       await tapSpot(spot);
     }
     await acted(n0); await settle();
   };
-  const t0 = Date.now(); let i = 0;
+  const t0 = Date.now(); let i = 0, oneTaps = 0;
   for (const [room, st] of SOLUTION) {
     i++;
     const here = await p.evaluate(() => window.__s.room);
@@ -78,7 +80,7 @@ const URL = process.argv[2] || 'http://localhost:8765/';
   }
   await p.waitForSelector('#end:not([hidden])', { timeout: 10000 });
   const title = await p.textContent('#end-title'), score = await p.textContent('#end-score');
-  console.log(`e2e: ${SOLUTION.length} steps in ${Math.round((Date.now() - t0) / 1000)}s -> "${title}", ${score}; console errors: ${errs.length}`, errs.slice(0, 3));
+  console.log(`e2e: ${SOLUTION.length} steps in ${Math.round((Date.now() - t0) / 1000)}s -> "${title}", ${score}; console errors: ${errs.length}` + (process.env.ONETAP ? `; ${oneTaps} steps done by one tap` : ""), errs.slice(0, 3));
   await b.close();
   if (!/Happily Ever After/.test(title) || errs.length || !score.includes(await (async () => String(require('../js/game.js').MAX_SCORE))())) process.exit(1);
 })().catch(e => { console.error('E2E FAILED:', e.message); process.exit(1); });

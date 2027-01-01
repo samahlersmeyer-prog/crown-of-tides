@@ -61,7 +61,8 @@ function toTower(s) {
   for (const id of ['land1', 'land2', 'land3']) { assert.strictEqual(s.room, 'stair'); assert.strictEqual(G.stairView(s).id, id); play(s, [[G.stoneFor(s), 'walk']]); }
   recording = was;
   // the sentinel riddle and the landings depend on the game's random layout, so the solver gets them as functions
-  if (recording) { SOLUTION.push(['sentbase', (st, attempt) => attempt(st, c => G.act(c, c.flags.safe, 'walk'))]); for (let i = 0; i < 3; i++) SOLUTION.push(['stair', (st, attempt) => { if (st.room === 'stair') attempt(st, c => G.act(c, G.stoneFor(c), 'walk')); }]); }
+  // (the stair is tried twice: climbed with no question asked, it stops you once first)
+  if (recording) { SOLUTION.push(['sentbase', (st, attempt) => { for (let i = 0; i < 2 && st.room === 'sentbase'; i++) attempt(st, c => G.act(c, c.flags.safe, 'walk')); }]); for (let i = 0; i < 3; i++) SOLUTION.push(['stair', (st, attempt) => { if (st.room === 'stair') attempt(st, c => G.act(c, G.stoneFor(c), 'walk')); }]); }
   assert.strictEqual(s.room, 'ledge');
   assert(!play(s, [['up', 'walk']]).go, 'the goat should block the ledge');
   play(s, [['goat', 'item', 'bun'], ['up', 'walk'],
@@ -134,7 +135,8 @@ for (const liar of ['granite', 'basalt']) for (const safe of ['left', 'right']) 
 // The Riddle Stair and the Warren: every random layout is solvable, a wrong answer warns before it kills, and a wrong turn only costs a walk.
 for (let lore = 0; lore < 3; lore++) for (let steps = 0; steps < 3; steps++) for (let count = 0; count < 3; count++) {
   const u = G.newState(); u.room = 'sentbase'; Object.assign(u.flags, { lore, steps, count });
-  let r = G.act(u, u.flags.safe, 'walk'); assert.strictEqual(r.go.to, 'stair'); G.enter(u, r.go);
+  let r = G.act(u, u.flags.safe, 'walk'); assert(r.say && !r.go && !r.die, 'with nothing asked, even the safe stair stops you once');
+  r = G.act(u, u.flags.safe, 'walk'); assert.strictEqual(r.go.to, 'stair'); G.enter(u, r.go);
   for (const id of ['land1', 'land2', 'land3']) {
     assert.strictEqual(G.stairView(u).id, id);
     const right = G.answer(u, id), ids = G.stairView(u).stones.map(x => x || 'bare');
@@ -171,11 +173,11 @@ for (let route = 0; route < 6; route++) {
 }
 
 // Deaths that must happen.
-const NO_WARNING = ['left', 'right'];
+const NO_WARNING = [];
 const dies = (room, flags, spot, verb, item) => {
   const d = G.newState(); d.room = room; Object.assign(d.flags, flags);
   if (item) d.inv.push(item);
-  // every death but the riddle stair warns once first
+  // every death warns once first, the riddle stair included
   const first = G.act(d, spot, verb, item);
   if (!NO_WARNING.includes(spot)) assert(first.say && !first.die, `expected a warning first: ${room}/${spot}/${verb}`);
   assert((first.die ? first : G.act(d, spot, verb, item)).die, `expected death: ${room}/${spot}/${verb}`);
@@ -416,3 +418,9 @@ console.log('boatman and sump ok');
   h.room = 'sayings'; assert.strictEqual(G.hints(h).q, mainQ); h.inv.push('lantern'); assert(/Sayings/.test(G.hints(h).q));
   h.room = 'beach'; assert.strictEqual(G.hints(h).q, mainQ); }
 console.log('side-isle hints ok');
+
+// The chart's per-isle counts add up to the whole score, and the map can land on any Crown stop.
+{ const t = G.tally(G.newState()), c = G.newState(); c.flags.compass = true;
+  assert.strictEqual(Object.values(t).reduce((a, [, n]) => a + n, 0), G.MAX_SCORE, 'run node tools/chart_points.js write');
+  assert.strictEqual(G.travel(c, 'crown', 'cliffs').go.to, 'cliffs'); assert.strictEqual(G.travel(c, 'crown').go.to, 'docks'); assert(!G.travel(c, 'crown', 'beach').go, 'already on the beach');
+  console.log('chart counts and Crown stops ok'); }

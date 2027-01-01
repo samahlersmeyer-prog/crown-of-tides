@@ -21,29 +21,36 @@
   const freq = n => { const m = n.match(/^([A-G]#?)(\d)$/); return m ? 440 * Math.pow(2, (SEMI[m[1]] + (+m[2] + 1) * 12 - 69) / 12) : 0; };
   const parse = str => str.split(/\s+/).map(tok => { const [n, d] = tok.split(':'); return { f: n === '-' ? 0 : freq(n), d: +d }; });
 
-  let ac = null, cur = null, voices = [], timer = null, on = true;
+  let ac = null, cur = null, run = null, on = true;
+  const FADE = 0.8;   // seconds for one island's tune to give way to the next
   function start(name) {
     if (!on || cur === name || !THEMES[name]) { cur = name; return; }
     stop(); cur = name;
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     if (ac.state === 'suspended') ac.resume();
-    const th = THEMES[name], eighth = 30 / th.bpm;
-    voices = [{ notes: parse(th.mel), i: 0, t: ac.currentTime + 0.1, wave: th.wave || 'square', vol: 0.022 },
+    const th = THEMES[name], eighth = 30 / th.bpm, out = ac.createGain(), me = { out };
+    out.gain.setValueAtTime(0.0001, ac.currentTime); out.gain.exponentialRampToValueAtTime(1, ac.currentTime + FADE); out.connect(ac.destination);
+    const voices = [{ notes: parse(th.mel), i: 0, t: ac.currentTime + 0.1, wave: th.wave || 'square', vol: 0.022 },
       { notes: parse(th.bass), i: 0, t: ac.currentTime + 0.1, wave: 'triangle', vol: 0.05 }];
-    timer = setInterval(() => {
+    run = me; me.timer = setInterval(() => {
       for (const v of voices) while (v.t < ac.currentTime + 0.25) {
         const n = v.notes[v.i], len = n.d * eighth;
         if (n.f) {
           const o = ac.createOscillator(), g = ac.createGain();
           o.type = v.wave; o.frequency.value = n.f;
           g.gain.setValueAtTime(Math.max(0.0002, v.vol * master), v.t); g.gain.exponentialRampToValueAtTime(0.0001, v.t + len * 0.92);
-          o.connect(g).connect(ac.destination); o.start(v.t); o.stop(v.t + len);
+          o.connect(g).connect(out); o.start(v.t); o.stop(v.t + len);
         }
         v.t += len; v.i = (v.i + 1) % v.notes.length;
       }
     }, 50);
   }
-  function stop() { clearInterval(timer); timer = null; voices = []; }
+  // The tune that is leaving plays on and fades under the one arriving, instead of stopping dead.
+  function stop() {
+    const old = run; run = null; if (!old) return;
+    try { const g = old.out.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.exponentialRampToValueAtTime(0.0001, t + FADE); } catch (e) { /* audio is optional */ }
+    setTimeout(() => { clearInterval(old.timer); try { old.out.disconnect(); } catch (e) {} }, FADE * 1000 + 300);
+  }
   let master = 0.7;
   function setVolume(v) { master = v; }
   function setOn(v) { on = v; if (!v) { stop(); } else { const c = cur; cur = null; if (c) start(c); } }

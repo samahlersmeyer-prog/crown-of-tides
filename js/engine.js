@@ -184,7 +184,7 @@
   // Points: the sound, the sparks and the flash grow with the size of the win, and the score counts up to meet it.
   let sparks = [], flash = 0;
   function reward(n) {
-    sfx.score(n); bump(); pop(n); shown = s.score - n;
+    sfx.score(n); bump(); pop(n); shown = s.score - n; A.live.cheer = performance.now() / 1000;
     if (n < 5 || A.live.calm) return;
     flash = 1;
     for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, v = 30 + Math.random() * 50; sparks.push({ x: s.x, y: s.y - 24, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0 }); }
@@ -231,9 +231,15 @@
     });
   }
 
+  // Landing on another isle: its name rises over the scene for a moment, with a short flourish the first time you set foot there.
+  function landfall(isle, first) {
+    const el = $('isle'); el.textContent = G.ISLES[isle].name; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+    if (first) { tone([392, 523, 659, 784], 'triangle', 0.13, 0.06); noise(0.5, 3000, 7000, 0.02); }
+  }
   function changeRoom(go) {
     fade = 1;
-    const before = s.score;
+    const before = s.score, from = G.ROOMS[s.room].isle, to = G.ROOMS[go.to].isle, first = !s.flags['visited_' + to];
+    if (to !== from && G.ISLES[to] && playing) landfall(to, first);
     if (go.to === 'hall' && s.room !== 'tower') try { localStorage.setItem(key('before'), JSON.stringify(s)); } catch (e) {}   // the last moment the whole world is still open
     const lines = G.enter(s, go);
     // Arriving at a screen edge: start just off it and walk in, the way the old games did.
@@ -719,11 +725,13 @@
 
   // ---------- render loop ----------
   A.live.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let last = performance.now();
+  let last = performance.now(), idleFor = 0;
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const t = now / 1000;
-    A.live.t = t; A.live.hx = s.x; A.live.hy = s.y; let dusk = 0; A.live.still = s.flags.clock ? ['armour'] : ['armour', 'baker', 'fishmonger'];   // the Isle of Clocks stands frozen until its clock runs
+    A.live.t = t; A.live.hx = s.x; A.live.hy = s.y; A.live.idle = !walking && !pose && playing;
+    // Left standing for a while, Rowan turns to look out at whoever is holding the mouse, then back, as the old heroes did. Once per stop, not on a loop.
+    if (walking || pose || busy || !playing || A.live.duel || A.live.calm) { if (idleFor > 6 && idleFor <= 8) view = 's'; idleFor = 0; } else { const was = idleFor; idleFor += dt; if (was <= 6 && idleFor > 6) view = 'f'; else if (was <= 8 && idleFor > 8) view = 's'; } let dusk = 0; A.live.still = s.flags.clock ? ['armour'] : ['armour', 'baker', 'fishmonger'];   // the Isle of Clocks stands frozen until its clock runs
     document.body.classList.toggle('cine', !!scene);
     if (typeof scene === 'function') scene(cx, s, t);
     else {
